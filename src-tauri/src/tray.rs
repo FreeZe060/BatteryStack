@@ -37,7 +37,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "refresh" => crate::poller::refresh_now(app),
-            "settings" => crate::open_settings_window(app),
+            "settings" => crate::window::open_settings(app),
             "quit" => app.exit(0),
             _ => {}
         })
@@ -48,7 +48,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
                 ..
             } = event
             {
-                crate::open_settings_window(tray.app_handle());
+                crate::window::open_settings(tray.app_handle());
             }
         })
         .build(app)?;
