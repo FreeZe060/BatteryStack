@@ -3,6 +3,7 @@
 //! Carte des modules (détails dans `docs/architecture.md`) :
 //! - `alerts.rs`   : quand notifier une batterie faible ;
 //! - `sources/`    : lecture des batteries (Bluetooth aujourd'hui, marques plus tard) ;
+//! - `game_mode.rs` : retenir les notifications pendant le plein écran ;
 //! - `poller.rs`   : boucle qui lit les batteries toutes les N secondes ;
 //! - `tray.rs`     : icône de la zone de notification, infobulle, menu ;
 //! - `icon.rs`     : dessin des icônes (pictogramme + pourcentage) ;
@@ -18,6 +19,7 @@
 
 mod alerts;
 mod commands;
+mod game_mode;
 mod icon;
 mod poller;
 pub mod settings;

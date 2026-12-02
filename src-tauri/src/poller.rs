@@ -9,6 +9,7 @@
 //! changé : la plupart des lectures donnent le même résultat que la
 //! précédente, et dans ce cas l'appli ne fait rien d'autre que dormir.
 
+use crate::game_mode::{self, Pending};
 use crate::sources;
 use crate::state::{AppState, Shown};
 use crate::taskbar;
@@ -93,31 +94,49 @@ pub fn refresh_display(app: &AppHandle) {
         widget::update(app, &visible, &settings);
     }
 
+    // Mode jeu : tant qu'une appli est en plein écran, les notifications
+    // attendent ; à la sortie, celles en attente partent en une seule.
+    let hold = settings.quiet_in_fullscreen && game_mode::user_is_busy();
+    if !hold {
+        if let Some((title, body)) = state.release_notifications() {
+            show(app, &title, &body);
+        }
+    }
+    let notify = |item: Pending| {
+        if hold {
+            state.hold_notification(item);
+        } else {
+            show(app, &item.title, &item.body);
+        }
+    };
+
     let newly_low = state.check_alerts(&visible, settings.low_battery_threshold);
     if settings.notify_low_battery {
         for device in newly_low {
-            notify(
-                app,
-                "Batterie faible",
-                &format!("{} : {} %", device.name, device.percent),
-            );
+            notify(Pending {
+                key: format!("low:{}", device.id),
+                title: "Batterie faible".into(),
+                body: format!("{} : {} %", device.name, device.percent),
+                line: format!("{} : batterie faible ({} %)", device.name, device.percent),
+            });
         }
     }
 
     let newly_full = state.check_full_charge(&visible);
     if settings.notify_full_charge {
         for device in newly_full {
-            notify(
-                app,
-                "Charge terminée",
-                &format!("{} est chargé à 100 %, tu peux le débrancher.", device.name),
-            );
+            notify(Pending {
+                key: format!("full:{}", device.id),
+                title: "Charge terminée".into(),
+                body: format!("{} est chargé à 100 %, tu peux le débrancher.", device.name),
+                line: format!("{} : chargé à 100 %", device.name),
+            });
         }
     }
 }
 
 /// Affiche une notification Windows. Un échec (notifications coupées par
 /// l'utilisateur) n'a pas de conséquence : on l'ignore.
-fn notify(app: &AppHandle, title: &str, body: &str) {
+fn show(app: &AppHandle, title: &str, body: &str) {
     let _ = app.notification().builder().title(title).body(body).show();
 }

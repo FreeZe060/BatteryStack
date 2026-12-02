@@ -9,6 +9,7 @@
 //! valeurs à la lecture pour relâcher le verrou tout de suite.
 
 use crate::alerts::{FullChargeAlerts, LowBatteryAlerts};
+use crate::game_mode::{Pending, PendingQueue};
 use crate::icon::Style;
 use crate::settings::Settings;
 use crate::sources::Device;
@@ -36,6 +37,8 @@ pub struct AppState {
     shown: Mutex<Option<Shown>>,
     alerts: Mutex<LowBatteryAlerts>,
     full_charge: Mutex<FullChargeAlerts>,
+    /// Notifications retenues pendant le plein écran (voir `game_mode.rs`).
+    pending: Mutex<PendingQueue>,
     /// Permet de réveiller le thread de lecture (voir `poller.rs`).
     wake: Mutex<Option<Sender<()>>>,
 }
@@ -81,6 +84,15 @@ impl AppState {
     /// Appareils en charge qui viennent d'atteindre 100 %.
     pub fn check_full_charge<'a>(&self, visible: &'a [Device]) -> Vec<&'a Device> {
         self.full_charge.lock().unwrap().check(visible)
+    }
+
+    pub fn hold_notification(&self, item: Pending) {
+        self.pending.lock().unwrap().push(item);
+    }
+
+    /// Les notifications retenues, regroupées, à afficher maintenant.
+    pub fn release_notifications(&self) -> Option<(String, String)> {
+        self.pending.lock().unwrap().flush()
     }
 
     pub fn set_waker(&self, wake: Sender<()>) {
