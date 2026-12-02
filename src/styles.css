@@ -1,101 +1,651 @@
+/*
+ * Design system de BatteryStack : « verre » de Windows 11.
+ *
+ * Le fond de la fenêtre est le matériau Mica, dessiné par Windows (voir
+ * src-tauri/src/window.rs). Par-dessus, des couches de verre dépoli
+ * semi-transparentes, de plus en plus marquées selon leur importance :
+ *   fond Mica  →  cartes de réglages (--layer)  →  cartes d'appareil (--layer-raised)
+ *
+ * Toutes les couleurs passent par les variables ci-dessous ; le thème sombre
+ * ne fait que les redéfinir. Le guide complet est dans docs/design-system.md.
+ */
+
+/* ------------------------------------------------------------------------ */
+/* Jetons (tokens)                                                          */
+/* ------------------------------------------------------------------------ */
+
 :root {
-  --bg: #ffffff;
-  --fg: #1f2328;
-  --muted: #59636e;
-  --border: #d1d9e0;
-  --card: #f6f8fa;
-  --ok: #2ea043;
-  --mid: #db8211;
-  --low: #cf222e;
   color-scheme: light dark;
-  font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-  font-size: 14px;
+
+  /* Typographie : la police système de Windows 11. « Display » pour les
+     grandes tailles, « Text » pour le reste (Windows choisit l'optique). */
+  --font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui,
+    sans-serif;
+
+  /* Fond opaque quand Mica n'est pas là (Windows 10, navigateur). */
+  --backdrop: #f3f3f3;
+
+  /* Texte */
+  --text: #1b1b1b;
+  --text-secondary: #5f5f5f;
+  --text-tertiary: #8a8a8a;
+
+  /* Couches de verre */
+  --layer: rgb(255 255 255 / 0.62);
+  --layer-raised: rgb(255 255 255 / 0.82);
+  --layer-stroke: rgb(0 0 0 / 0.06);
+  --layer-highlight: rgb(255 255 255 / 0.9); /* liseré de lumière en haut */
+  --divider: rgb(0 0 0 / 0.06);
+  --subtle: rgb(0 0 0 / 0.04); /* fonds discrets : tuile, piste de jauge */
+
+  /* Ombres douces, en deux couches : contact + diffusion. */
+  --shadow-layer: 0 1px 2px rgb(0 0 0 / 0.04);
+  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.05), 0 8px 24px -8px rgb(0 0 0 / 0.14);
+
+  /* Contrôles (boutons, listes, interrupteurs) */
+  --control: rgb(255 255 255 / 0.7);
+  --control-hover: rgb(249 249 249 / 0.6);
+  --control-stroke: rgb(0 0 0 / 0.06);
+  --control-stroke-bottom: rgb(0 0 0 / 0.16);
+  --control-strong: rgb(0 0 0 / 0.45); /* bord d'un interrupteur éteint */
+  --accent: #005fb8;
+  --accent-hover: #1a6fc0;
+  --on-accent: #ffffff;
+  --focus: #1b1b1b;
+
+  /* Niveaux de batterie : mêmes couleurs que les icônes du tray (icon.rs). */
+  --good: #0f7b0f;
+  --warning: #9d5d00;
+  --critical: #c42b1c;
+  --good-fill: #3ca33c;
+  --warning-fill: #e39a1a;
+  --critical-fill: #d93a2b;
+
+  /* Rayons : plus l'objet est important, plus il est arrondi. */
+  --radius-control: 4px;
+  --radius-card: 8px;
+  --radius-raised: 12px;
+
+  /* Rythme : multiples de 4 px, comme WinUI. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+
+  --ease: cubic-bezier(0.16, 1, 0.3, 1); /* décélération des animations Fluent */
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1f1f1f;
-    --fg: #e6edf3;
-    --muted: #9198a1;
-    --border: #3d444d;
-    --card: #2a2a2a;
+    --backdrop: #202020;
+
+    --text: #ffffff;
+    --text-secondary: #c8c8c8;
+    --text-tertiary: #9a9a9a;
+
+    --layer: rgb(255 255 255 / 0.045);
+    --layer-raised: rgb(255 255 255 / 0.075);
+    --layer-stroke: rgb(255 255 255 / 0.07);
+    --layer-highlight: rgb(255 255 255 / 0.1);
+    --divider: rgb(255 255 255 / 0.07);
+    --subtle: rgb(255 255 255 / 0.07);
+
+    --shadow-layer: 0 1px 2px rgb(0 0 0 / 0.2);
+    --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.25), 0 8px 24px -8px rgb(0 0 0 / 0.5);
+
+    --control: rgb(255 255 255 / 0.06);
+    --control-hover: rgb(255 255 255 / 0.085);
+    --control-stroke: rgb(255 255 255 / 0.07);
+    --control-stroke-bottom: rgb(255 255 255 / 0.04);
+    --control-strong: rgb(255 255 255 / 0.6);
+    --accent: #60cdff;
+    --accent-hover: #5bbbe8;
+    --on-accent: #000000;
+    --focus: #ffffff;
+
+    --good: #6ccb5f;
+    --warning: #fce100;
+    --critical: #ff99a4;
+    --good-fill: #6ccb5f;
+    --warning-fill: #f2c94c;
+    --critical-fill: #ff7b88;
   }
 }
 
-* { box-sizing: border-box; }
+/* ------------------------------------------------------------------------ */
+/* Base                                                                     */
+/* ------------------------------------------------------------------------ */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text);
+  background: var(--backdrop);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Avec Mica, la page est transparente : Windows dessine le fond. */
+html.mica {
+  background: transparent;
+}
 
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--fg);
+  /* Une appli, pas une page web : on ne sélectionne pas les libellés. */
+  user-select: none;
+  cursor: default;
 }
 
-.app { padding: 16px 20px 24px; }
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Barre de défilement fine, comme dans les applis Windows 11. */
+::-webkit-scrollbar {
+  width: 12px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--control-strong);
+  border: 4px solid transparent;
+  border-radius: 6px;
+  background-clip: content-box;
+  opacity: 0.6;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Mise en page                                                             */
+/* ------------------------------------------------------------------------ */
+
+.app {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-5) var(--space-6);
+}
 
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
 }
 
-h1 { font-size: 20px; margin: 0; }
+h1 {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
 
-h2 {
+.subtitle {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.loading {
+  color: var(--text-secondary);
+  padding: var(--space-6) 0;
+  text-align: center;
+}
+
+.section + .section {
+  margin-top: var(--space-6);
+}
+
+.section-title {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  margin: 0 0 var(--space-2) var(--space-1);
+}
+
+/* ------------------------------------------------------------------------ */
+/* Couches de verre                                                         */
+/* ------------------------------------------------------------------------ */
+
+.card {
+  background: var(--layer);
+  border: 1px solid var(--layer-stroke);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-layer);
+}
+
+/* Ligne de réglage : texte à gauche, contrôle à droite. */
+.setting-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: var(--space-4);
+  row-gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+}
+
+.setting-row + .setting-row {
+  border-top: 1px solid var(--divider);
+}
+
+.setting-title {
+  line-height: 20px;
+}
+
+.setting-description {
+  color: var(--text-secondary);
   font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-  margin: 24px 0 8px;
+  line-height: 16px;
+  margin-top: 2px;
 }
 
-button, select {
-  font: inherit;
-  color: inherit;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 4px 10px;
+.setting-below {
+  grid-column: 1 / -1;
 }
 
-button:hover { border-color: var(--muted); }
+.value-badge {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 
-.muted { color: var(--muted); }
+.empty {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+  padding: var(--space-4);
+}
 
-.devices {
+.info-bar {
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--layer-stroke);
+  background: color-mix(in srgb, var(--critical) 12%, var(--layer-raised));
+  user-select: text;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Cartes d'appareil (l'élément phare de la fenêtre)                         */
+/* ------------------------------------------------------------------------ */
+
+.device-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  display: grid;
+  gap: var(--space-3);
 }
 
-.devices li {
+.device-card {
+  position: relative;
+  padding: var(--space-4) var(--space-4) 0;
+  background: var(--layer-raised);
+  border: 1px solid var(--layer-stroke);
+  border-radius: var(--radius-raised);
+  box-shadow: inset 0 1px 0 var(--layer-highlight), var(--shadow-raised);
+}
+
+.device-head {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
+  gap: var(--space-3);
 }
 
-.devices li + li { border-top: 1px solid var(--border); }
-.devices li.hidden .name, .devices li.hidden .level { opacity: 0.45; }
+.device-tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-card);
+  background: var(--subtle);
+  color: var(--text);
+  transition: background-color 0.3s, color 0.3s;
+}
 
-.level {
-  min-width: 52px;
-  text-align: center;
+.device-card.critical .device-tile {
+  background: color-mix(in srgb, var(--critical) 14%, transparent);
+  color: var(--critical);
+}
+
+.pictogram {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pictogram .fill {
+  fill: currentColor;
+  stroke: none;
+}
+
+.device-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.device-name {
   font-weight: 600;
-  color: #fff;
-  border-radius: 6px;
-  padding: 2px 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.level.ok { background: var(--ok); }
-.level.mid { background: var(--mid); }
-.level.low { background: var(--low); }
 
-.name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.device-meta {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+  margin-top: 2px;
+}
 
-.toggle { display: flex; align-items: center; gap: 4px; color: var(--muted); }
+.device-status {
+  color: var(--critical);
+  font-weight: 600;
+}
 
-.row { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
-.row.inline { flex-direction: row; align-items: center; gap: 8px; }
+.device-percent {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.3s;
+}
+.device-percent .unit {
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  margin-left: 2px;
+}
+.device-card.critical .device-percent {
+  color: var(--critical);
+}
 
-.error { color: var(--low); }
+/* Appareil masqué du tray : la carte reste là, mais en retrait. */
+.device-card.muted .device-head,
+.device-card.muted .gauge {
+  opacity: 0.45;
+}
+
+.device-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-3) calc(-1 * var(--space-4)) 0;
+  padding: 6px var(--space-4);
+  border-top: 1px solid var(--divider);
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+/* Jauge en forme de pile : corps + petit téton à droite. */
+.gauge {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: var(--space-3);
+}
+
+.gauge-body {
+  position: relative;
+  flex: 1;
+  height: 12px;
+  padding: 2px;
+  border-radius: 5px;
+  background: var(--subtle);
+  box-shadow: inset 0 0 0 1px var(--layer-stroke);
+}
+
+.gauge-fill {
+  height: 100%;
+  width: var(--percent);
+  min-width: 4px;
+  border-radius: 3px;
+  background: var(--fill);
+  /* Reflet vitré : un dégradé blanc très léger sur le haut du remplissage. */
+  background-image: linear-gradient(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0) 60%);
+  background-color: var(--fill);
+  transition: width 0.6s var(--ease), background-color 0.3s;
+  animation: gauge-in 0.9s var(--ease) both;
+}
+
+.gauge.good {
+  --fill: var(--good-fill);
+}
+.gauge.warning {
+  --fill: var(--warning-fill);
+}
+.gauge.critical {
+  --fill: var(--critical-fill);
+}
+
+/* Repère du seuil d'alerte : suit le curseur des réglages en direct. */
+.gauge-threshold {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: calc(2px + (100% - 4px) * var(--threshold) / 100%);
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--text-secondary);
+  box-shadow: 0 0 0 1.5px var(--layer-raised);
+  transition: left 0.25s var(--ease);
+}
+
+.gauge-cap {
+  width: 3px;
+  height: 6px;
+  border-radius: 0 2px 2px 0;
+  background: var(--subtle);
+  box-shadow: inset 0 0 0 1px var(--layer-stroke);
+}
+
+/* Le seul mouvement non demandé : les jauges se remplissent à l'ouverture. */
+@keyframes gauge-in {
+  from {
+    width: 4px;
+  }
+}
+
+/* ------------------------------------------------------------------------ */
+/* Contrôles                                                                */
+/* ------------------------------------------------------------------------ */
+
+.button,
+.select select {
+  font: inherit;
+  color: var(--text);
+  height: 32px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--control-stroke);
+  border-bottom-color: var(--control-stroke-bottom);
+  background: var(--control);
+  box-shadow: var(--shadow-layer);
+}
+
+.button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+}
+.button:hover:not(:disabled) {
+  background: var(--control-hover);
+}
+.button:active:not(:disabled) {
+  color: var(--text-secondary);
+}
+.button svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.button.spinning svg {
+  animation: spin 0.8s linear infinite;
+}
+.button:disabled {
+  opacity: 1;
+  color: var(--text-secondary);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Liste déroulante : chevron dessiné avec deux bords d'un carré tourné. */
+.select {
+  position: relative;
+  display: inline-block;
+}
+.select select {
+  appearance: none;
+  padding: 0 36px 0 11px;
+  min-width: 140px;
+}
+.select select:hover {
+  background: var(--control-hover);
+}
+.select::after {
+  content: "";
+  position: absolute;
+  right: 14px;
+  top: 11px;
+  width: 6px;
+  height: 6px;
+  border-right: 1.4px solid var(--text-secondary);
+  border-bottom: 1.4px solid var(--text-secondary);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.select option {
+  background: var(--backdrop);
+  color: var(--text);
+}
+
+/* Interrupteur WinUI : piste 40 × 20, pastille qui glisse et grossit au survol.
+   La pastille est un dégradé radial positionné, pour ne pas dépendre de
+   pseudo-éléments sur un <input>. */
+.switch {
+  --knob: var(--text-secondary);
+  --knob-size: 6px;
+  appearance: none;
+  flex: none;
+  margin: 0;
+  width: 40px;
+  height: 20px;
+  border-radius: 10px;
+  border: 1px solid var(--control-strong);
+  background-color: var(--control);
+  background-image: radial-gradient(
+    circle,
+    var(--knob) var(--knob-size),
+    transparent calc(var(--knob-size) + 0.5px)
+  );
+  background-size: 18px 18px;
+  background-repeat: no-repeat;
+  background-position: 0 50%;
+  transition: background-position 0.2s var(--ease), background-color 0.15s, border-color 0.15s;
+}
+.switch:hover {
+  --knob-size: 7px;
+}
+.switch:checked {
+  --knob: var(--on-accent);
+  border-color: var(--accent);
+  background-color: var(--accent);
+  background-position: 100% 50%;
+}
+.switch:checked:hover {
+  background-color: var(--accent-hover);
+}
+.switch:focus-visible {
+  outline-offset: 3px;
+}
+
+/* Curseur WinUI : piste fine remplie d'accent jusqu'au pouce. */
+.slider {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+}
+.slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--accent) var(--fill),
+    var(--control-strong) var(--fill)
+  );
+}
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 50%;
+  border: 1px solid var(--control-stroke);
+  background: radial-gradient(circle, var(--accent) 6px, var(--layer-raised) 6.5px);
+  background-color: var(--backdrop);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+  transition: background 0.15s;
+}
+.slider:hover::-webkit-slider-thumb {
+  background: radial-gradient(circle, var(--accent) 7px, var(--layer-raised) 7.5px);
+  background-color: var(--backdrop);
+}
+.slider:active::-webkit-slider-thumb {
+  background: radial-gradient(circle, var(--accent) 5px, var(--layer-raised) 5.5px);
+  background-color: var(--backdrop);
+}
+
+/* ------------------------------------------------------------------------ */
+/* Accessibilité                                                            */
+/* ------------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Contraste élevé de Windows : on laisse le système choisir les couleurs. */
+@media (forced-colors: active) {
+  .card,
+  .device-card {
+    border-color: CanvasText;
+  }
+  .gauge-fill {
+    background: Highlight;
+  }
+}
