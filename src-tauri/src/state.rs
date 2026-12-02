@@ -9,9 +9,11 @@
 //! valeurs à la lecture pour relâcher le verrou tout de suite.
 
 use crate::alerts::{FullChargeAlerts, LowBatteryAlerts};
+use crate::history::{HistoryStore, Sample};
 use crate::icon::Style;
 use crate::settings::Settings;
 use crate::sources::Device;
+use std::collections::BTreeMap;
 use std::sync::mpsc::Sender;
 use std::sync::Mutex;
 
@@ -36,6 +38,8 @@ pub struct AppState {
     shown: Mutex<Option<Shown>>,
     alerts: Mutex<LowBatteryAlerts>,
     full_charge: Mutex<FullChargeAlerts>,
+    /// Historique des 7 derniers jours (voir `history.rs`).
+    history: Mutex<HistoryStore>,
     /// Permet de réveiller le thread de lecture (voir `poller.rs`).
     wake: Mutex<Option<Sender<()>>>,
 }
@@ -81,6 +85,32 @@ impl AppState {
     /// Appareils en charge qui viennent d'atteindre 100 %.
     pub fn check_full_charge<'a>(&self, visible: &'a [Device]) -> Vec<&'a Device> {
         self.full_charge.lock().unwrap().check(visible)
+    }
+
+    /// Remplace tout l'historique (au démarrage).
+    pub fn set_history(&self, store: HistoryStore) {
+        *self.history.lock().unwrap() = store;
+    }
+
+    /// Ajoute une lecture à l'historique. Renvoie le JSON à écrire sur le
+    /// disque s'il est temps de le faire. L'écriture elle-même se fait hors
+    /// du verrou, pour ne bloquer personne pendant l'accès au disque.
+    pub fn record_history(&self, devices: &[Device], now: u64) -> Option<String> {
+        let mut store = self.history.lock().unwrap();
+        if store.record(devices, now) {
+            store.take_pending_json()
+        } else {
+            None
+        }
+    }
+
+    /// Ce qui reste à écrire (à la fermeture de l'appli).
+    pub fn pending_history_json(&self) -> Option<String> {
+        self.history.lock().unwrap().take_pending_json()
+    }
+
+    pub fn history(&self) -> BTreeMap<String, Vec<Sample>> {
+        self.history.lock().unwrap().history.snapshot()
     }
 
     pub fn set_waker(&self, wake: Sender<()>) {
