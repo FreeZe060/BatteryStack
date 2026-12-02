@@ -38,6 +38,9 @@ windows = { version = "0.61", features = [
   "Win32_Devices_DeviceAndDriverInstallation",
   "Win32_Devices_Properties",
 ] }
+# Accès HID (USB) pour parler aux dongles des marques (Razer, HyperX…).
+# Backend `windows-native` : 100 % Rust, pas de bibliothèque C à compiler.
+hidapi = { version = "2.6", default-features = false, features = ["windows-native"] }
 
 # Profil de release orienté « petit .exe » plutôt que vitesse maximale :
 # l'appli passe 99 % de son temps à dormir.
