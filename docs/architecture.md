@@ -29,6 +29,8 @@ Si tu viens de Node : `src-tauri/` joue le rôle d'un back qui tourne en continu
 | `taskbar.rs` | thème clair/sombre (registre) et taille des icônes du tray selon le DPI | oui |
 | `settings.rs` | réglages lus et écrits en JSON (testé) | non |
 | `commands.rs` | fonctions appelées par React avec `invoke()` | non |
+| `widget/render.rs` | dessin du widget : pastilles en verre, pictogramme, pourcentage, jauge (testé sans Windows) | non |
+| `widget/win32.rs` | fenêtre native du widget : position, premier plan, plein écran, souris | oui |
 | `window.rs` | ouverture de la fenêtre de réglages | non |
 | `sources/mod.rs` | trait `BatterySource` + liste des sources actives | non |
 | `sources/bluetooth.rs` | lecture de `DEVPKEY_Bluetooth_Battery` via SetupAPI | **oui** |
@@ -79,6 +81,16 @@ Windows reconnaît une icône de tray à l'exécutable et à un numéro attribu�
 
 Au-delà de 8 appareils, un nouveau venu reprend l'emplacement d'un appareil absent.
 
+## Le widget de la barre des tâches
+
+Optionnel (`taskbarWidget` dans les réglages). C'est une fenêtre Win32 sans WebView : `render.rs` produit une image BGRA prémultipliée, `win32.rs` la donne à Windows avec `UpdateLayeredWindow` (transparence par pixel). Le texte est dessiné par GDI en niveaux de gris puis colorié par nos soins ; tout le reste (pastilles, pictogrammes, jauges) vient de nos propres fonctions de dessin.
+
+- Tout se passe sur le thread principal (celui de la boucle de messages) : `widget::update` y envoie les données avec `run_on_main_thread`.
+- Position : à gauche de `TrayNotifyWnd` (la zone de notification), centré dans `Shell_TrayWnd` (la barre des tâches). Écran principal seulement.
+- La barre des tâches repasse devant nous quand on clique dessus : on se remet au premier plan à chaque changement de fenêtre active (`SetWinEventHook`) et toutes les 5 secondes.
+- Caché en plein écran (`SHQueryUserNotificationState`) et en masquage automatique (`SHAppBarMessage`).
+- Quand il est actif, `tray.rs` masque les icônes par appareil et garde l'icône principale pour le menu.
+
 ## Pourquoi c'est sobre
 
 - **Pas de WebView au repos** : la fenêtre React est créée au clic et détruite à la fermeture. `lib.rs` empêche seulement l'appli de quitter quand cette fenêtre se ferme.
@@ -106,3 +118,4 @@ Tray, infobulle, notifications et réglages fonctionnent sans autre changement.
 - Certains appareils Bluetooth Low Energy ne remplissent pas `DEVPKEY_Bluetooth_Battery`. Il faudra une source GATT (service « Battery ») s'ils sont concernés.
 - La source Bluetooth parcourt tous les périphériques présents à chaque lecture. C'est rapide en pratique (quelques millisecondes attendues, à mesurer), mais on pourra la limiter aux énumérateurs Bluetooth si besoin.
 - Deux appareils avec exactement le même nom sont fusionnés en un seul.
+- Le widget ne s'affiche que sur la barre des tâches de l'écran principal. Si une autre appli place elle aussi quelque chose à gauche de la zone de notification, les deux peuvent se chevaucher.
