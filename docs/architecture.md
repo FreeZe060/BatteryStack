@@ -1,0 +1,88 @@
+# Architecture de BatteryStack
+
+Ce document explique comment l'appli est construite, pour qu'un nouveau développeur s'y retrouve en quelques minutes. Pour lancer le projet, voir le [README](../README.md).
+
+## En une phrase
+
+Un programme Rust tourne en permanence sans fenêtre : il lit les batteries toutes les minutes et met à jour une icône de la zone de notification. La fenêtre de réglages (React) n'existe que quand on l'ouvre.
+
+## Les deux moitiés
+
+| Dossier | Langage | Quand ça tourne | Rôle |
+| --- | --- | --- | --- |
+| `src-tauri/` | Rust | tout le temps | tray, lecture des batteries, notifications, réglages sur disque |
+| `src/` | React + TypeScript | seulement quand la fenêtre est ouverte | interface des réglages |
+
+Si tu viens de Node : `src-tauri/` joue le rôle d'un back qui tourne en continu, `src/` celui d'une page web qui l'appelle.
+
+## Les modules Rust (`src-tauri/src/`)
+
+| Fichier | Rôle | Dépend de Windows ? |
+| --- | --- | --- |
+| `main.rs` | lance `lib::run()`, rien d'autre | non |
+| `lib.rs` | démarre Tauri, ses plugins, le tray et la boucle de lecture | non |
+| `state.rs` | `AppState` : état partagé entre threads (réglages, dernière lecture…) | non |
+| `poller.rs` | boucle de lecture + mise à jour de l'affichage | non |
+| `alerts.rs` | règle « quand notifier une batterie faible » (logique pure, testée) | non |
+| `tray.rs` | icône, infobulle, menu clic droit | non |
+| `icon.rs` | dessin de l'icône 32×32 avec le pourcentage (logique pure, testée) | non |
+| `settings.rs` | réglages lus et écrits en JSON (testé) | non |
+| `commands.rs` | fonctions appelées par React avec `invoke()` | non |
+| `window.rs` | ouverture de la fenêtre de réglages | non |
+| `sources/mod.rs` | trait `BatterySource` + liste des sources actives | non |
+| `sources/bluetooth.rs` | lecture de `DEVPKEY_Bluetooth_Battery` via SetupAPI | **oui** |
+
+Tout ce qui parle à Windows est isolé dans `sources/` derrière `#[cfg(windows)]`. Le reste est du Rust ordinaire.
+
+## Le flux de données
+
+```mermaid
+flowchart LR
+    subgraph Rust["Cœur Rust (toujours actif)"]
+        S["sources/*<br/>read()"] --> P["poller.rs<br/>boucle toutes les N s"]
+        P --> ST["state.rs<br/>dernière lecture"]
+        ST --> D["refresh_display()"]
+        D --> T["tray.rs<br/>icône + infobulle"]
+        D --> A["alerts.rs<br/>notification"]
+    end
+    subgraph UI["Fenêtre React (à la demande)"]
+        R["App.tsx"]
+    end
+    P -- "événement devices-updated" --> R
+    R -- "invoke('save_settings')" --> C["commands.rs"]
+    C --> ST
+    C --> D
+```
+
+1. Le thread de `poller.rs` se réveille, appelle `read()` sur chaque source et obtient une liste de `Device`.
+2. Si la liste a changé, il la stocke dans `AppState` et émet l'événement `devices-updated` vers React (s'il n'y a pas de fenêtre, personne n'écoute, ça ne coûte rien).
+3. `refresh_display()` retire les appareils masqués, redessine l'icône **seulement si l'affichage change**, et demande à `alerts.rs` s'il faut notifier.
+4. Dans l'autre sens, React appelle `save_settings`. Rust enregistre le JSON puis appelle `refresh_display()` : la dernière lecture est réaffichée sans interroger le matériel.
+
+Les types sont partagés à la main entre `Device` / `Settings` (Rust) et `src/api.ts` (TypeScript). `#[serde(rename_all = "camelCase")]` convertit `low_battery_threshold` en `lowBatteryThreshold`. Si tu modifies une struct, modifie le type TS dans la même PR.
+
+## Pourquoi c'est sobre
+
+- **Pas de WebView au repos** : la fenêtre React est créée au clic et détruite à la fermeture. `lib.rs` empêche seulement l'appli de quitter quand cette fenêtre se ferme.
+- **Un thread qui dort** : pas de runtime async, pas de timer qui tourne. Entre deux lectures, le thread est bloqué sur `recv_timeout` et ne consomme pas de CPU.
+- **Rien n'est refait si rien ne change** : icône, infobulle et événement React ne sont mis à jour que si la lecture diffère de la précédente.
+- **Lecture directe** de la propriété Windows, sans lancer PowerShell ni aucun processus.
+- **Profil release** (`Cargo.toml`) : optimisé pour la taille (`opt-level = "s"`, LTO, symboles retirés).
+
+À mesurer sur une vraie machine (Gestionnaire des tâches) et à noter ici : RAM au repos, taille du `.exe`, durée d'une lecture.
+
+## Ajouter une source (une marque)
+
+1. Créer `src-tauri/src/sources/ma_marque.rs` avec une struct qui implémente `BatterySource` :
+   - `name()` renvoie un nom court (`"logitech"`), utilisé comme préfixe des identifiants ;
+   - `read()` renvoie la liste des `Device` trouvés, ou une liste vide en cas d'échec (jamais de panique).
+2. Dans `sources/mod.rs` : déclarer `mod ma_marque;` et l'ajouter dans `all_sources()`.
+3. Mettre le code Windows ou HID derrière `#[cfg(windows)]` si besoin, comme dans `bluetooth.rs`.
+
+Tray, infobulle, notifications et réglages fonctionnent sans autre changement.
+
+## Limites connues
+
+- Certains appareils Bluetooth Low Energy ne remplissent pas `DEVPKEY_Bluetooth_Battery`. Il faudra une source GATT (service « Battery ») s'ils sont concernés.
+- La source Bluetooth parcourt tous les périphériques présents à chaque lecture. C'est rapide en pratique (quelques millisecondes attendues, à mesurer), mais on pourra la limiter aux énumérateurs Bluetooth si besoin.
+- Deux appareils avec exactement le même nom sont fusionnés en un seul.
