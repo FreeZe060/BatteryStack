@@ -12,6 +12,7 @@ import {
   saveSettings,
 } from "./api";
 import { DeviceCard } from "./components/DeviceCard";
+import { ShortcutField } from "./components/ShortcutField";
 import { HistoryChart } from "./components/HistoryChart";
 import { Pictogram } from "./components/Pictogram";
 import { Section, Select, SettingRow, Slider, Switch } from "./components/controls";
@@ -273,6 +274,16 @@ export default function App() {
                 value={settings.pollIntervalSecs}
                 options={INTERVALS}
                 onChange={(secs) => update({ pollIntervalSecs: secs })}
+              />
+            }
+          />
+          <SettingRow
+            title="Résumé des batteries"
+            description="Ce raccourci affiche toutes les batteries d'un coup, de n'importe où. Retour arrière pour le désactiver."
+            control={
+              <ShortcutField
+                value={settings.summaryShortcut}
+                onChange={(shortcut) => update({ summaryShortcut: shortcut })}
               />
             }
           />

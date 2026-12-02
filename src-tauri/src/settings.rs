@@ -27,6 +27,9 @@ pub struct Settings {
     pub notify_low_battery: bool,
     /// Afficher une notification quand un appareil en charge atteint 100 %.
     pub notify_full_charge: bool,
+    /// Raccourci clavier global qui ouvre le résumé des batteries
+    /// (ex. « Ctrl+Alt+B »). Vide : pas de raccourci.
+    pub summary_shortcut: String,
     /// Mode jeu : retenir les notifications tant qu'une appli est en plein
     /// écran, et les envoyer (regroupées) à la sortie.
     pub quiet_in_fullscreen: bool,
@@ -44,6 +47,7 @@ impl Default for Settings {
             low_battery_threshold: 20,
             notify_low_battery: true,
             notify_full_charge: true,
+            summary_shortcut: crate::summary::DEFAULT_SHORTCUT.to_string(),
             quiet_in_fullscreen: true,
             hidden_devices: Vec::new(),
             taskbar_widget: false,
