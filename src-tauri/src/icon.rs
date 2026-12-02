@@ -261,7 +261,7 @@ impl Canvas {
 
 /// Couverture d'un pixel par un trait : 1 si sa distance au tracé est
 /// inférieure à `half_width`, 0 au-delà, avec un pixel de dégradé.
-fn coverage(distance: f32, half_width: f32) -> f32 {
+pub(crate) fn coverage(distance: f32, half_width: f32) -> f32 {
     (half_width - distance + 0.5).clamp(0.0, 1.0)
 }
 
@@ -408,7 +408,7 @@ fn arc_distance(px: f32, py: f32, cx: f32, cy: f32, r: f32, from: f32, to: f32) 
 
 /// Distance signée à un rectangle arrondi centré sur l'origine
 /// (formule classique d'Inigo Quilez).
-fn round_rect_sdf(x: f32, y: f32, hw: f32, hh: f32, r: f32) -> f32 {
+pub(crate) fn round_rect_sdf(x: f32, y: f32, hw: f32, hh: f32, r: f32) -> f32 {
     let qx = x.abs() - (hw - r);
     let qy = y.abs() - (hh - r);
     let outside = (qx.max(0.0).powi(2) + qy.max(0.0).powi(2)).sqrt();
