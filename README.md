@@ -19,6 +19,7 @@ Un appareil qui s'éteint ou qui est masqué dans les réglages voit son icône 
 ## Ce qui est géré aujourd'hui
 
 - **Appareils Bluetooth** dont Windows connaît déjà la batterie, c'est-à-dire ceux dont le pourcentage apparaît dans Paramètres > Bluetooth et appareils. La valeur est lue directement dans la propriété Windows `DEVPKEY_Bluetooth_Battery`, sans PowerShell ni processus externe. Seuls les appareils connectés sont affichés.
+- Mode jeu : aucune notification pendant un jeu, une vidéo ou une présentation en plein écran (Windows le signale lui-même, sans surveillance en tâche de fond). Elles arrivent à la sortie, regroupées.
 - Historique : une courbe de batterie sur 7 jours par appareil, avec l'autonomie en usage, les recharges et une tendance d'usure (une batterie qui se vide de plus en plus vite).
 - Réglages : seuil d'alerte, notifications (batterie faible, charge terminée), fréquence de lecture, appareils à masquer, lancement au démarrage.
 
