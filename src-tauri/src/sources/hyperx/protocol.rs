@@ -44,9 +44,8 @@ impl Command {
 }
 
 /// Valeur de la réponse à [`Command::Connection`] qui signifie
-/// « casque non connecté » (éteint ou hors de portée). Un casque allumé
-/// répond `0x02` (vérifié sur le matériel) ; `0x01` vient de la
-/// documentation de HeadsetControl et reste à vérifier casque éteint.
+/// « casque non connecté » (éteint ou hors de portée). Vérifié sur le
+/// matériel : `0x02` casque allumé, `0x01` casque éteint.
 pub const NOT_CONNECTED: u8 = 0x01;
 
 /// Fabrique le rapport à écrire pour une commande.
@@ -103,6 +102,17 @@ mod tests {
             Some(NOT_CONNECTED)
         );
         assert_eq!(parse_reply(&battery, Command::Battery), Some(45));
+    }
+
+    #[test]
+    fn reponse_reelle_casque_eteint() {
+        // Relevée avec `hid_scan`, casque éteint : le dongle répond 0x01
+        // à la commande de connexion (et ne répond plus à la batterie).
+        let connection = [0x21, 0xbb, 0x03, 0x01, 0x00, 0x00, 0x00, 0x00];
+        assert_eq!(
+            parse_reply(&connection, Command::Connection),
+            Some(NOT_CONNECTED)
+        );
     }
 
     #[test]
