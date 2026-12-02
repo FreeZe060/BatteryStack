@@ -19,6 +19,9 @@ Un appareil qui s'éteint ou qui est masqué dans les réglages voit son icône 
 ## Ce qui est géré aujourd'hui
 
 - **Appareils Bluetooth** dont Windows connaît déjà la batterie, c'est-à-dire ceux dont le pourcentage apparaît dans Paramètres > Bluetooth et appareils. La valeur est lue directement dans la propriété Windows `DEVPKEY_Bluetooth_Battery`, sans PowerShell ni processus externe. Seuls les appareils connectés sont affichés.
+- **Ctrl+Alt+B** (modifiable) : un panneau en verre affiche toutes les batteries d'un coup, au-dessus de la zone de notification. Échap ou un clic ailleurs le ferme.
+- Mode jeu : aucune notification pendant un jeu, une vidéo ou une présentation en plein écran (Windows le signale lui-même, sans surveillance en tâche de fond). Elles arrivent à la sortie, regroupées.
+- Historique : une courbe de batterie sur 7 jours par appareil, avec l'autonomie en usage, les recharges et une tendance d'usure (une batterie qui se vide de plus en plus vite).
 - Réglages : seuil d'alerte (par défaut, et propre à chaque appareil si besoin : 15 % pour la souris, 30 % pour le casque…), notifications (batterie faible, charge terminée), fréquence de lecture, appareils à masquer, lancement au démarrage.
 
 - **Casques HyperX avec dongle** : HyperX Cloud Alpha Wireless. Un casque éteint ou hors de portée disparaît du tray.
