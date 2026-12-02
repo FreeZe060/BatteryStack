@@ -24,9 +24,12 @@ Si tu viens de Node : `src-tauri/` joue le rôle d'un back qui tourne en continu
 | `state.rs` | `AppState` : état partagé entre threads (réglages, dernière lecture…) | non |
 | `poller.rs` | boucle de lecture + mise à jour de l'affichage | non |
 | `alerts.rs` | règles « quand notifier une batterie faible » et « charge terminée » (logique pure, testée) | non |
+| `game_mode.rs` | mode jeu : demande à Windows si une appli est en plein écran (`SHQueryUserNotificationState`) et met les notifications en file d'attente, regroupées à la sortie (file testée) | oui |
+| `history.rs` | historique 7 jours : un point par changement (ou toutes les 30 min), purge, écriture de `history.json` au plus toutes les 15 min et à la fermeture (logique testée) | non |
 | `tray.rs` | une icône par appareil (emplacements stables), infobulle, menu clic droit | non |
 | `icon.rs` | dessin des icônes : pictogramme au trait du type d'appareil et pourcentage en 7 segments, anticrénelés, à n'importe quelle taille (logique pure, testée) | non |
 | `taskbar.rs` | thème clair/sombre (registre) et taille des icônes du tray selon le DPI | oui |
+| `summary.rs` | raccourci clavier global (`RegisterHotKey` via le plugin `global-shortcut`) et panneau du résumé, créé à la demande en acrylique et détruit dès qu'il perd le focus | non |
 | `settings.rs` | réglages lus et écrits en JSON (testé) | non |
 | `commands.rs` | fonctions appelées par React avec `invoke()` | non |
 | `widget/render.rs` | dessin du widget : pastilles en verre, pictogramme, pourcentage, jauge (testé sans Windows) | non |

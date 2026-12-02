@@ -26,6 +26,9 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 - Widget optionnel dans la barre des tâches : une pastille translucide par appareil (pictogramme, pourcentage, jauge) à gauche de la zone de notification, caché en plein écran.
 - État de charge : éclair sur l'icône et dans les réglages quand un appareil charge (HyperX, Razer), notification « Charge terminée » à 100 %, et pas d'alerte de batterie faible pendant la charge.
 - Seuil d'alerte par appareil : chaque appareil peut avoir son propre seuil, réglé sur une jauge dans les réglages ; les autres suivent le seuil par défaut.
+- Raccourci clavier global (Ctrl+Alt+B par défaut, modifiable dans les réglages) qui ouvre un résumé de toutes les batteries : panneau en verre acrylique au-dessus de la zone de notification, une cellule remplie par appareil, fermé par Échap ou un clic ailleurs.
+- Mode jeu (activé par défaut) : aucune notification tant qu'un jeu, une vidéo ou une présentation est en plein écran ; elles partent à la sortie, regroupées en une seule.
+- Historique sur 7 jours : courbe de batterie par appareil dans les réglages (recharges en vert, seuil en pointillés, survol pour lire un point), autonomie en usage, nombre de recharges et tendance d'usure. Fichier compact `history.json`, écrit au plus toutes les 15 minutes, points de plus de 7 jours supprimés.
 - Mode démo (`npm run dev:demo`) : appareils factices qui varient toutes les 3 secondes, pour tester l'interface sans périphériques.
 - Fenêtre de réglages au style de Windows 11 : fond Mica natif (Windows 11), cartes en verre dépoli, thèmes clair et sombre, police Segoe UI Variable.
 - Carte par appareil avec pictogramme, grand pourcentage et jauge en forme de pile ; un repère sur chaque jauge suit le seuil d'alerte en direct.
