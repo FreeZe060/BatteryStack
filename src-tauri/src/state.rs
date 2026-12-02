@@ -15,15 +15,19 @@ use crate::sources::Device;
 use std::sync::mpsc::Sender;
 use std::sync::Mutex;
 
+/// Ce qui est affiché dans le tray : appareils visibles, leurs seuils et
+/// le style de la barre des tâches.
+type Shown = (Vec<Device>, Vec<u8>, Style);
+
 #[derive(Default)]
 pub struct AppState {
     settings: Mutex<Settings>,
     /// Dernière lecture, tous appareils confondus (y compris masqués,
     /// pour pouvoir les ré-afficher depuis les réglages).
     devices: Mutex<Vec<Device>>,
-    /// Ce qui est affiché dans le tray (appareils visibles, seuil, style
-    /// de la barre des tâches), pour ne redessiner que si ça change.
-    shown: Mutex<Option<(Vec<Device>, u8, Style)>>,
+    /// Ce qui est affiché dans le tray (appareils visibles, leurs seuils,
+    /// style de la barre des tâches), pour ne redessiner que si ça change.
+    shown: Mutex<Option<Shown>>,
     alerts: Mutex<LowBatteryAlerts>,
     /// Permet de réveiller le thread de lecture (voir `poller.rs`).
     wake: Mutex<Option<Sender<()>>>,
@@ -53,20 +57,27 @@ impl AppState {
     }
 
     /// Enregistre ce qui est affiché. Renvoie `true` si ça a changé.
-    pub fn set_shown(&self, visible: &[Device], threshold: u8, style: Style) -> bool {
+    pub fn set_shown(&self, visible: &[Device], settings: &Settings, style: Style) -> bool {
+        let thresholds: Vec<u8> = visible
+            .iter()
+            .map(|d| settings.threshold_for(&d.id))
+            .collect();
         let mut shown = self.shown.lock().unwrap();
         let unchanged = matches!(&*shown,
-            Some((d, t, s)) if d == visible && *t == threshold && *s == style);
+            Some((d, t, s)) if d == visible && *t == thresholds && *s == style);
         if unchanged {
             return false;
         }
-        *shown = Some((visible.to_vec(), threshold, style));
+        *shown = Some((visible.to_vec(), thresholds, style));
         true
     }
 
-    /// Appareils qui viennent de passer sous le seuil (voir `alerts.rs`).
-    pub fn check_alerts<'a>(&self, visible: &'a [Device], threshold: u8) -> Vec<&'a Device> {
-        self.alerts.lock().unwrap().check(visible, threshold)
+    /// Appareils qui viennent de passer sous leur seuil (voir `alerts.rs`).
+    pub fn check_alerts<'a>(&self, visible: &'a [Device], settings: &Settings) -> Vec<&'a Device> {
+        self.alerts
+            .lock()
+            .unwrap()
+            .check(visible, |d| settings.threshold_for(&d.id))
     }
 
     pub fn set_waker(&self, wake: Sender<()>) {
