@@ -1,0 +1,33 @@
+name: Bug report / Bug
+description: Something does not work as expected (icons, notifications, settings…).
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A device that is not detected? Use the "Device not detected" template instead.
+        Tu peux écrire en français.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, what you got. Screenshots welcome.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: BatteryStack version
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version and display scale
+      placeholder: Windows 11 24H2, 150 %
+  - type: textarea
+    id: devices
+    attributes:
+      label: Devices
+      description: The wireless devices connected when it happened.
