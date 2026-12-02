@@ -16,6 +16,7 @@ use serde::Serialize;
 pub mod bluetooth;
 pub mod demo;
 pub mod hyperx;
+pub mod logitech;
 pub mod razer;
 
 /// Un appareil dont on connaît la batterie.
@@ -130,6 +131,7 @@ pub fn all_sources() -> Vec<Box<dyn BatterySource>> {
         // Sources de marque (dongles 2,4 GHz).
         Box::new(razer::RazerSource::new()),
         Box::new(hyperx::HyperXSource::new()),
+        Box::new(logitech::LogitechSource::new()),
     ]
 }
 
