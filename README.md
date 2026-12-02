@@ -54,7 +54,7 @@ npm run tauri build
 
 L'installateur est créé dans `src-tauri/target/release/bundle/nsis/`, et le `.exe` seul dans `src-tauri/target/release/`. Il s'installe pour l'utilisateur courant, sans droits administrateur.
 
-Chaque push sur GitHub compile aussi l'appli sous Windows : le `.exe` est téléchargeable dans l'onglet **Actions**, sur le run concerné, rubrique « Artifacts ».
+Chaque push sur `main` compile aussi l'appli sous Windows : le `.exe` est téléchargeable dans l'onglet **Actions**, sur le run concerné, rubrique « Artifacts ». Pour une autre branche, lance le workflow **CI** à la main (bouton « Run workflow »). Sur les pull requests, la CI se limite au format, au lint et aux tests, pour aller plus vite.
 
 ## Windows 11 : l'icône est cachée au premier lancement
 
