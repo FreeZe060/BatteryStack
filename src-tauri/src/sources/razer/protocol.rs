@@ -1,0 +1,184 @@
+//! Le protocole des périphériques Razer : des « feature reports » HID de 90 octets.
+//!
+//! Le principe, documenté publiquement par le projet OpenRazer :
+//! on envoie au périphérique un rapport de 90 octets qui contient une
+//! commande (une « classe » et un « identifiant »), puis on relit un rapport
+//! de 90 octets qui contient la réponse.
+//!
+//! Disposition d'un rapport :
+//!
+//! | octet  | contenu                                                   |
+//! |--------|-----------------------------------------------------------|
+//! | 0      | statut (0 dans une requête, voir [`Status`] en réponse)   |
+//! | 1      | identifiant de transaction (dépend du modèle)             |
+//! | 2-3    | paquets restants (toujours 0 ici)                         |
+//! | 4      | type de protocole (toujours 0)                            |
+//! | 5      | taille des données utiles                                 |
+//! | 6      | classe de commande                                        |
+//! | 7      | identifiant de commande                                   |
+//! | 8-87   | arguments (80 octets)                                     |
+//! | 88     | somme de contrôle : XOR des octets 2 à 87                 |
+//! | 89     | réservé (0)                                               |
+//!
+//! Ce fichier ne fait que fabriquer et lire des tableaux d'octets :
+//! aucune dépendance à Windows ou au matériel, donc tout est testable.
+
+/// Taille d'un rapport Razer (sans l'octet d'identifiant de rapport HID).
+pub const REPORT_LEN: usize = 90;
+
+const STATUS: usize = 0;
+const TRANSACTION_ID: usize = 1;
+const DATA_SIZE: usize = 5;
+const COMMAND_CLASS: usize = 6;
+const COMMAND_ID: usize = 7;
+const ARGS: usize = 8;
+const CRC: usize = 88;
+
+/// Une commande Razer : classe, identifiant et taille des données attendues.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Command {
+    pub class: u8,
+    pub id: u8,
+    pub data_size: u8,
+}
+
+/// « Donne-moi le niveau de batterie » (classe 0x07, commande 0x80).
+/// La réponse contient le niveau sur 0-255 dans le 2e argument.
+pub const GET_BATTERY: Command = Command {
+    class: 0x07,
+    id: 0x80,
+    data_size: 0x02,
+};
+
+/// Statut renvoyé dans l'octet 0 d'une réponse.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Status {
+    /// Le périphérique n'a pas encore fini : il faut relire un peu plus tard.
+    Busy,
+    Success,
+    /// Échec, délai dépassé, commande non supportée, ou valeur inconnue.
+    /// Une souris sans fil endormie répond souvent ainsi.
+    Error(u8),
+}
+
+impl From<u8> for Status {
+    fn from(byte: u8) -> Self {
+        match byte {
+            0x01 => Status::Busy,
+            0x02 => Status::Success,
+            other => Status::Error(other),
+        }
+    }
+}
+
+/// Somme de contrôle d'un rapport : XOR des octets 2 à 87.
+pub fn crc(report: &[u8; REPORT_LEN]) -> u8 {
+    report[2..CRC].iter().fold(0, |acc, byte| acc ^ byte)
+}
+
+/// Fabrique le rapport de requête pour une commande.
+pub fn build_request(transaction_id: u8, command: Command) -> [u8; REPORT_LEN] {
+    let mut report = [0u8; REPORT_LEN];
+    report[TRANSACTION_ID] = transaction_id;
+    report[DATA_SIZE] = command.data_size;
+    report[COMMAND_CLASS] = command.class;
+    report[COMMAND_ID] = command.id;
+    report[CRC] = crc(&report);
+    report
+}
+
+/// Ce qu'on peut tirer d'une réponse.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reply {
+    /// Réponse valide : les 80 octets d'arguments.
+    Ok([u8; 80]),
+    /// Le périphérique est occupé, il faut relire.
+    Busy,
+    /// Erreur renvoyée par le périphérique, ou réponse à une autre commande.
+    Invalid,
+}
+
+/// Lit une réponse brute (90 octets) à la commande `command`.
+pub fn parse_reply(report: &[u8], command: Command) -> Reply {
+    if report.len() < REPORT_LEN {
+        return Reply::Invalid;
+    }
+    match Status::from(report[STATUS]) {
+        Status::Busy => Reply::Busy,
+        Status::Error(_) => Reply::Invalid,
+        Status::Success => {
+            // On vérifie que c'est bien la réponse à notre question.
+            if report[COMMAND_CLASS] != command.class || report[COMMAND_ID] != command.id {
+                return Reply::Invalid;
+            }
+            let mut args = [0u8; 80];
+            args.copy_from_slice(&report[ARGS..ARGS + 80]);
+            Reply::Ok(args)
+        }
+    }
+}
+
+/// Convertit les arguments de [`GET_BATTERY`] en pourcentage (0-255 → 0-100).
+pub fn battery_percent(args: &[u8; 80]) -> u8 {
+    // Arrondi au plus proche : 255 → 100, 128 → 50.
+    ((u16::from(args[1]) * 100 + 127) / 255) as u8
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn la_requete_batterie_a_la_bonne_forme() {
+        let r = build_request(0x1f, GET_BATTERY);
+        assert_eq!(r[0], 0x00);
+        assert_eq!(r[1], 0x1f);
+        assert_eq!(r[5], 0x02);
+        assert_eq!(r[6], 0x07);
+        assert_eq!(r[7], 0x80);
+        // XOR de 0x02, 0x07 et 0x80.
+        assert_eq!(r[88], 0x02 ^ 0x07 ^ 0x80);
+    }
+
+    fn reply(status: u8, class: u8, id: u8, level: u8) -> [u8; REPORT_LEN] {
+        let mut r = [0u8; REPORT_LEN];
+        r[0] = status;
+        r[6] = class;
+        r[7] = id;
+        r[9] = level;
+        r
+    }
+
+    #[test]
+    fn une_reponse_valide_donne_le_pourcentage() {
+        match parse_reply(&reply(0x02, 0x07, 0x80, 255), GET_BATTERY) {
+            Reply::Ok(args) => assert_eq!(battery_percent(&args), 100),
+            other => panic!("réponse inattendue : {other:?}"),
+        }
+        match parse_reply(&reply(0x02, 0x07, 0x80, 128), GET_BATTERY) {
+            Reply::Ok(args) => assert_eq!(battery_percent(&args), 50),
+            other => panic!("réponse inattendue : {other:?}"),
+        }
+    }
+
+    #[test]
+    fn occupe_puis_erreur() {
+        assert_eq!(
+            parse_reply(&reply(0x01, 0x07, 0x80, 0), GET_BATTERY),
+            Reply::Busy
+        );
+        assert_eq!(
+            parse_reply(&reply(0x04, 0x07, 0x80, 0), GET_BATTERY),
+            Reply::Invalid
+        );
+    }
+
+    #[test]
+    fn refuse_la_reponse_a_une_autre_commande() {
+        assert_eq!(
+            parse_reply(&reply(0x02, 0x07, 0x84, 1), GET_BATTERY),
+            Reply::Invalid
+        );
+        assert_eq!(parse_reply(&[0u8; 10], GET_BATTERY), Reply::Invalid);
+    }
+}
