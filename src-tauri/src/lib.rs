@@ -7,6 +7,7 @@
 //! - `tray.rs`     : icône de la zone de notification, infobulle, menu ;
 //! - `icon.rs`     : dessin des icônes (pictogramme + pourcentage) ;
 //! - `taskbar.rs`  : thème et taille des icônes de la barre des tâches ;
+//! - `summary.rs`  : résumé de toutes les batteries, ouvert par un raccourci clavier ;
 //! - `settings.rs` : réglages enregistrés en JSON ;
 //! - `state.rs`    : état partagé entre threads ;
 //! - `commands.rs` : fonctions appelées par React ;
@@ -23,6 +24,7 @@ mod poller;
 pub mod settings;
 pub mod sources;
 mod state;
+mod summary;
 mod taskbar;
 mod tray;
 mod widget;
@@ -43,17 +45,24 @@ pub fn run() {
             None,
         ))
         .plugin(tauri_plugin_notification::init())
+        .plugin(summary::plugin())
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![
             commands::get_settings,
             commands::save_settings,
             commands::get_devices,
-            commands::refresh
+            commands::refresh,
+            commands::open_settings,
+            commands::close_summary
         ])
         .setup(|app| {
             let handle = app.handle().clone();
             let state = app.state::<AppState>();
-            state.set_settings(settings::load(&handle));
+            let settings = settings::load(&handle);
+            // Raccourci déjà pris par une autre appli : on démarre quand
+            // même, sans raccourci ; les réglages permettent d'en choisir un autre.
+            let _ = summary::apply(&handle, &settings.summary_shortcut);
+            state.set_settings(settings);
             tray::create(&handle)?;
             widget::init(&handle);
             state.set_waker(poller::start(handle));
