@@ -1,31 +1,81 @@
-//! L'icône de la zone de notification : création, menu clic droit,
-//! clic gauche, et mise à jour de l'icône et de l'infobulle.
+//! Les icônes de la zone de notification : une par appareil, avec son
+//! pictogramme (casque, souris, manette…) et son pourcentage, plus une
+//! icône « BatteryStack » quand aucun appareil n'est visible.
+//!
+//! ## Pourquoi des « emplacements » (slots) ?
+//!
+//! Windows retient pour chaque icône si l'utilisateur l'a sortie du menu
+//! « ^ » (icônes cachées). Il reconnaît une icône à son exécutable et à un
+//! numéro que la bibliothèque `tray-icon` attribue dans l'ordre de création
+//! (1re icône créée = 1, 2e = 2…). Si on créait et détruisait les icônes au
+//! gré des appareils, ces numéros changeraient d'un lancement à l'autre et
+//! Windows « oublierait » les icônes épinglées.
+//!
+//! Donc :
+//! - l'icône principale est toujours créée en premier ;
+//! - chaque appareil reçoit un emplacement numéroté (`slot-0`, `slot-1`…),
+//!   mémorisé dans `tray-slots.json` pour retrouver le même au prochain lancement ;
+//! - les emplacements sont créés dans l'ordre, jamais détruits : quand un
+//!   appareil disparaît, son icône est seulement masquée.
 
 use crate::icon;
 use crate::settings::Settings;
 use crate::sources::Device;
+use std::path::PathBuf;
+use std::sync::Mutex;
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
-use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::AppHandle;
+use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Manager};
 
-/// Identifiant de notre icône, pour la retrouver avec `app.tray_by_id`.
-const TRAY_ID: &str = "main";
+/// Identifiant de l'icône principale, pour la retrouver avec `app.tray_by_id`.
+const MAIN_ID: &str = "main";
+
+/// Au-delà, un nouvel appareil reprend l'emplacement d'un appareil absent.
+const MAX_SLOTS: usize = 8;
 
 /// Windows coupe l'infobulle d'une icône de tray au-delà de 127 caractères.
 const TOOLTIP_MAX_CHARS: usize = 127;
 
-/// Crée l'icône et son menu. Appelé une seule fois, au démarrage.
-pub fn create(app: &AppHandle) -> tauri::Result<()> {
-    // Menu du clic droit. Chaque entrée a un identifiant qu'on retrouve
-    // dans `on_menu_event`.
-    let refresh = MenuItem::with_id(app, "refresh", "Actualiser", true, None::<&str>)?;
-    let settings = MenuItem::with_id(app, "settings", "Réglages…", true, None::<&str>)?;
-    let separator = PredefinedMenuItem::separator(app)?;
-    let quit = MenuItem::with_id(app, "quit", "Quitter", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&refresh, &settings, &separator, &quit])?;
+/// Fichier où l'on retient quel appareil occupe quel emplacement.
+const SLOTS_FILE: &str = "tray-slots.json";
 
-    TrayIconBuilder::with_id(TRAY_ID)
+/// État des emplacements, enregistré auprès de Tauri avec `.manage()`.
+/// Le `Mutex` est nécessaire car `update` est appelé depuis le thread de
+/// lecture et depuis les commandes React.
+#[derive(Default)]
+pub struct TraySlots {
+    inner: Mutex<Slots>,
+}
+
+#[derive(Default)]
+struct Slots {
+    /// `assigned[i]` = identifiant de l'appareil de l'emplacement `i`.
+    assigned: Vec<String>,
+    /// Icônes déjà créées, dans l'ordre des emplacements.
+    icons: Vec<TrayIcon>,
+}
+
+/// Crée l'icône principale et branche le menu. Appelé une seule fois,
+/// au démarrage, avant toute autre icône.
+pub fn create(app: &AppHandle) -> tauri::Result<()> {
+    app.manage(TraySlots {
+        inner: Mutex::new(Slots {
+            assigned: load_assignments(app),
+            icons: Vec::new(),
+        }),
+    });
+
+    // Toutes les icônes partagent les mêmes entrées de menu (mêmes
+    // identifiants) : un seul gestionnaire, au niveau de l'appli, suffit.
+    app.on_menu_event(|app, event| match event.id.as_ref() {
+        "refresh" => crate::poller::refresh_now(app),
+        "settings" => crate::window::open_settings(app),
+        "quit" => app.exit(0),
+        _ => {}
+    });
+
+    base_builder(app, MAIN_ID)?
         // Icône grise « - » le temps de la première lecture.
         .icon(Image::new_owned(
             icon::placeholder(),
@@ -33,15 +83,24 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
             icon::SIZE,
         ))
         .tooltip("BatteryStack\nRecherche des appareils…")
+        .build(app)?;
+    Ok(())
+}
+
+/// Réglages communs à toutes nos icônes : menu clic droit, clic gauche.
+fn base_builder(app: &AppHandle, id: &str) -> tauri::Result<TrayIconBuilder<tauri::Wry>> {
+    // Chaque icône a son propre menu (Windows l'attache à la fenêtre cachée
+    // de l'icône), mais les identifiants sont les mêmes partout.
+    let refresh = MenuItem::with_id(app, "refresh", "Actualiser", true, None::<&str>)?;
+    let settings = MenuItem::with_id(app, "settings", "Réglages…", true, None::<&str>)?;
+    let separator = PredefinedMenuItem::separator(app)?;
+    let quit = MenuItem::with_id(app, "quit", "Quitter", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&refresh, &settings, &separator, &quit])?;
+
+    Ok(TrayIconBuilder::with_id(id)
         .menu(&menu)
         // Le clic gauche ouvre les réglages, seul le clic droit ouvre le menu.
         .show_menu_on_left_click(false)
-        .on_menu_event(|app, event| match event.id.as_ref() {
-            "refresh" => crate::poller::refresh_now(app),
-            "settings" => crate::window::open_settings(app),
-            "quit" => app.exit(0),
-            _ => {}
-        })
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
@@ -51,35 +110,142 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
             {
                 crate::window::open_settings(tray.app_handle());
             }
-        })
-        .build(app)?;
-    Ok(())
+        }))
 }
 
-/// Met à jour l'icône et l'infobulle avec la dernière lecture.
+/// Met à jour les icônes avec la dernière lecture.
 /// `devices` ne contient que les appareils visibles (non masqués).
 pub fn update(app: &AppHandle, devices: &[Device], settings: &Settings) {
-    let Some(tray) = app.tray_by_id(TRAY_ID) else {
+    let Some(state) = app.try_state::<TraySlots>() else {
         return;
     };
-    // L'icône montre l'appareil le plus faible : c'est celui qui compte.
-    let lowest = devices.iter().map(|d| d.percent).min();
-    let pixels = icon::render(lowest, settings.low_battery_threshold);
-    let _ = tray.set_icon(Some(Image::new_owned(pixels, icon::SIZE, icon::SIZE)));
-    let _ = tray.set_tooltip(Some(tooltip_text(devices)));
+    let mut slots = state.inner.lock().unwrap();
+
+    // 1. Trouver (ou attribuer) l'emplacement de chaque appareil.
+    let visible_ids: Vec<&str> = devices.iter().map(|d| d.id.as_str()).collect();
+    let before = slots.assigned.clone();
+    let wanted: Vec<Option<usize>> = devices
+        .iter()
+        .map(|d| assign_slot(&mut slots.assigned, &d.id, &visible_ids, MAX_SLOTS))
+        .collect();
+    if slots.assigned != before {
+        save_assignments(app, &slots.assigned);
+    }
+
+    // 2. Créer les emplacements manquants, dans l'ordre (voir en tête de fichier).
+    let needed = wanted.iter().flatten().map(|i| i + 1).max().unwrap_or(0);
+    while slots.icons.len() < needed {
+        let index = slots.icons.len();
+        match create_slot(app, index) {
+            Ok(icon) => slots.icons.push(icon),
+            Err(_) => break,
+        }
+    }
+
+    // 3. Dessiner chaque appareil dans son emplacement.
+    let mut used = vec![false; slots.icons.len()];
+    for (device, slot) in devices.iter().zip(&wanted) {
+        let Some(index) = *slot else {
+            continue;
+        };
+        let Some(icon) = slots.icons.get(index) else {
+            continue;
+        };
+        used[index] = true;
+        let pixels =
+            icon::render_device(device.percent, settings.low_battery_threshold, device.kind);
+        let _ = icon.set_icon(Some(Image::new_owned(pixels, icon::SIZE, icon::SIZE)));
+        let _ = icon.set_tooltip(Some(truncate(
+            &format!("{} : {} %", device.name, device.percent),
+            TOOLTIP_MAX_CHARS,
+        )));
+        let _ = icon.set_visible(true);
+    }
+
+    // 4. Masquer les emplacements libres, et n'afficher l'icône principale
+    //    que s'il n'y a aucun appareil.
+    for (icon, used) in slots.icons.iter().zip(used) {
+        if !used {
+            let _ = icon.set_visible(false);
+        }
+    }
+    if let Some(main) = app.tray_by_id(MAIN_ID) {
+        let shows_devices = wanted.iter().any(Option::is_some);
+        if !shows_devices {
+            let _ = main.set_icon(Some(Image::new_owned(
+                icon::placeholder(),
+                icon::SIZE,
+                icon::SIZE,
+            )));
+            let _ = main.set_tooltip(Some("BatteryStack\nAucun appareil avec batterie détecté"));
+        }
+        let _ = main.set_visible(!shows_devices);
+    }
 }
 
-/// Texte de l'infobulle, une ligne par appareil.
-fn tooltip_text(devices: &[Device]) -> String {
-    if devices.is_empty() {
-        return "BatteryStack\nAucun appareil avec batterie détecté".to_string();
+/// Crée l'icône de l'emplacement `index`, masquée en attendant d'être dessinée.
+fn create_slot(app: &AppHandle, index: usize) -> tauri::Result<TrayIcon> {
+    let icon = base_builder(app, &format!("slot-{index}"))?
+        .icon(Image::new_owned(
+            icon::placeholder(),
+            icon::SIZE,
+            icon::SIZE,
+        ))
+        .build(app)?;
+    let _ = icon.set_visible(false);
+    Ok(icon)
+}
+
+/// Renvoie l'emplacement de `id`, en lui en attribuant un s'il n'en a pas :
+/// d'abord un nouvel emplacement, puis, si on est au maximum, celui d'un
+/// appareil qui n'est pas affiché en ce moment. `None` si tout est occupé.
+fn assign_slot(
+    assigned: &mut Vec<String>,
+    id: &str,
+    visible_ids: &[&str],
+    max: usize,
+) -> Option<usize> {
+    if let Some(i) = assigned.iter().position(|a| a == id) {
+        return Some(i);
     }
-    let text = devices
+    if assigned.len() < max {
+        assigned.push(id.to_string());
+        return Some(assigned.len() - 1);
+    }
+    let free = assigned
         .iter()
-        .map(|d| format!("{} : {} %", d.name, d.percent))
-        .collect::<Vec<_>>()
-        .join("\n");
-    truncate(&text, TOOLTIP_MAX_CHARS)
+        .position(|a| !visible_ids.contains(&a.as_str()))?;
+    assigned[free] = id.to_string();
+    Some(free)
+}
+
+fn slots_path(app: &AppHandle) -> Option<PathBuf> {
+    app.path()
+        .app_config_dir()
+        .ok()
+        .map(|dir| dir.join(SLOTS_FILE))
+}
+
+/// Fichier absent ou illisible : on repart de zéro, ce n'est pas grave.
+fn load_assignments(app: &AppHandle) -> Vec<String> {
+    slots_path(app)
+        .and_then(|path| std::fs::read_to_string(path).ok())
+        .and_then(|json| serde_json::from_str::<Vec<String>>(&json).ok())
+        .unwrap_or_default()
+}
+
+/// En cas d'échec d'écriture, on garde l'attribution en mémoire : seules
+/// les icônes épinglées risquent de changer au prochain lancement.
+fn save_assignments(app: &AppHandle, assigned: &[String]) {
+    let Some(path) = slots_path(app) else {
+        return;
+    };
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    if let Ok(json) = serde_json::to_string_pretty(assigned) {
+        let _ = std::fs::write(path, json);
+    }
 }
 
 /// Coupe proprement en nombre de caractères (et pas d'octets : « é » fait
@@ -97,26 +263,48 @@ fn truncate(text: &str, max: usize) -> String {
 mod tests {
     use super::*;
 
-    fn device(name: &str, percent: u8) -> Device {
-        Device {
-            id: name.into(),
-            name: name.into(),
-            percent,
-            source: "test",
-        }
+    fn ids(list: &[&str]) -> Vec<String> {
+        list.iter().map(|s| s.to_string()).collect()
     }
 
     #[test]
-    fn une_ligne_par_appareil() {
-        let text = tooltip_text(&[device("Casque", 80), device("Manette", 35)]);
-        assert_eq!(text, "Casque : 80 %\nManette : 35 %");
+    fn un_appareil_connu_garde_son_emplacement() {
+        let mut assigned = ids(&["souris", "casque"]);
+        assert_eq!(
+            assign_slot(&mut assigned, "casque", &["casque"], 8),
+            Some(1)
+        );
+        assert_eq!(assigned, ids(&["souris", "casque"]));
     }
 
     #[test]
-    fn l_infobulle_ne_depasse_pas_la_limite_windows() {
-        let many: Vec<Device> = (0..20)
-            .map(|i| device(&format!("Appareil é{i}"), 50))
-            .collect();
-        assert!(tooltip_text(&many).chars().count() <= TOOLTIP_MAX_CHARS);
+    fn un_nouvel_appareil_prend_l_emplacement_suivant() {
+        let mut assigned = ids(&["souris"]);
+        assert_eq!(
+            assign_slot(&mut assigned, "manette", &["manette"], 8),
+            Some(1)
+        );
+        assert_eq!(assigned, ids(&["souris", "manette"]));
+    }
+
+    #[test]
+    fn au_maximum_on_reprend_l_emplacement_d_un_absent() {
+        let mut assigned = ids(&["a", "b"]);
+        assert_eq!(assign_slot(&mut assigned, "c", &["a", "c"], 2), Some(1));
+        assert_eq!(assigned, ids(&["a", "c"]));
+    }
+
+    #[test]
+    fn au_maximum_sans_absent_pas_d_emplacement() {
+        let mut assigned = ids(&["a", "b"]);
+        assert_eq!(assign_slot(&mut assigned, "c", &["a", "b", "c"], 2), None);
+    }
+
+    #[test]
+    fn l_infobulle_est_coupee_en_caracteres() {
+        let long = "é".repeat(200);
+        let cut = truncate(&long, TOOLTIP_MAX_CHARS);
+        assert_eq!(cut.chars().count(), TOOLTIP_MAX_CHARS);
+        assert!(cut.ends_with('…'));
     }
 }

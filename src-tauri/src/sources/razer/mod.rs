@@ -10,7 +10,7 @@
 
 pub mod protocol;
 
-use super::{BatterySource, Device};
+use super::{BatterySource, Device, DeviceKind};
 
 /// Identifiant fabricant USB de Razer.
 pub const RAZER_VID: u16 = 0x1532;
@@ -24,6 +24,7 @@ pub struct Model {
     /// l'appareil garde le même identifiant (et donc ses réglages).
     pub key: &'static str,
     pub name: &'static str,
+    pub kind: DeviceKind,
     /// Identifiant de transaction attendu par le modèle (octet 1 du rapport).
     /// Les souris sans fil récentes utilisent 0x1F.
     pub transaction_id: u8,
@@ -40,18 +41,21 @@ pub const MODELS: &[Model] = &[
         pid: 0x00e8,
         key: "naga-v3-pro",
         name: "Razer Naga V3 Pro",
+        kind: DeviceKind::Mouse,
         transaction_id: 0x1f,
     },
     Model {
         pid: 0x0090,
         key: "naga-pro",
         name: "Razer Naga Pro",
+        kind: DeviceKind::Mouse,
         transaction_id: 0x1f,
     },
     Model {
         pid: 0x008f,
         key: "naga-pro",
         name: "Razer Naga Pro",
+        kind: DeviceKind::Mouse,
         transaction_id: 0x1f,
     },
 ];
@@ -158,6 +162,7 @@ pub mod hid {
                         name: model.name.to_string(),
                         percent,
                         source: "razer",
+                        kind: model.kind,
                     });
                 }
             }
