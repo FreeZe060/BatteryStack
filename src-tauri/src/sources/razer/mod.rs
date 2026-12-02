@@ -1,0 +1,202 @@
+//! Source Razer : batterie des souris sans fil Razer, via le dongle USB.
+//!
+//! Le dongle (« HyperSpeed ») apparaît comme un périphérique HID avec
+//! l'identifiant fabricant Razer (`0x1532`) et un identifiant produit propre
+//! au modèle. On lui envoie la commande « niveau de batterie » décrite
+//! dans [`protocol`], et il relaie la question à la souris.
+//!
+//! Ajouter un modèle Razer = ajouter une ligne dans [`MODELS`], avec son
+//! identifiant produit (visible avec `cargo run --example hid_scan`).
+
+pub mod protocol;
+
+use super::{BatterySource, Device};
+
+/// Identifiant fabricant USB de Razer.
+pub const RAZER_VID: u16 = 0x1532;
+
+/// Un modèle Razer pris en charge.
+#[derive(Debug, Clone, Copy)]
+pub struct Model {
+    /// Identifiant produit USB (du dongle, ou de la souris branchée en câble).
+    pub pid: u16,
+    /// Clé stable, partagée entre le mode dongle et le mode câble, pour que
+    /// l'appareil garde le même identifiant (et donc ses réglages).
+    pub key: &'static str,
+    pub name: &'static str,
+    /// Identifiant de transaction attendu par le modèle (octet 1 du rapport).
+    /// Les souris sans fil récentes utilisent 0x1F.
+    pub transaction_id: u8,
+}
+
+/// Modèles connus.
+///
+/// Vérifié sur une vraie machine : Naga V3 Pro (dongle HyperSpeed, `0x00E8`),
+/// qui répond sur la collection usage `0001:0003` avec la transaction 0x1F.
+/// Les autres lignes viennent de la documentation publique d'OpenRazer et
+/// restent à confirmer avec `hid_scan`.
+pub const MODELS: &[Model] = &[
+    Model {
+        pid: 0x00e8,
+        key: "naga-v3-pro",
+        name: "Razer Naga V3 Pro",
+        transaction_id: 0x1f,
+    },
+    Model {
+        pid: 0x0090,
+        key: "naga-pro",
+        name: "Razer Naga Pro",
+        transaction_id: 0x1f,
+    },
+    Model {
+        pid: 0x008f,
+        key: "naga-pro",
+        name: "Razer Naga Pro",
+        transaction_id: 0x1f,
+    },
+];
+
+pub fn model_for(pid: u16) -> Option<&'static Model> {
+    MODELS.iter().find(|m| m.pid == pid)
+}
+
+#[derive(Default)]
+pub struct RazerSource {
+    #[cfg(windows)]
+    hid: hid::RazerHid,
+}
+
+impl RazerSource {
+    pub fn new() -> Self {
+        Self::default()
+    }
+}
+
+impl BatterySource for RazerSource {
+    fn name(&self) -> &'static str {
+        "razer"
+    }
+
+    fn read(&mut self) -> Vec<Device> {
+        #[cfg(windows)]
+        {
+            self.hid.read()
+        }
+        #[cfg(not(windows))]
+        {
+            Vec::new()
+        }
+    }
+}
+
+/// Tout l'accès au matériel, compilé uniquement sous Windows
+/// (le crate `hidapi` n'est déclaré que pour Windows dans `Cargo.toml`).
+#[cfg(windows)]
+pub mod hid {
+    use super::protocol::{self, Command, Reply, REPORT_LEN};
+    use super::{model_for, Model, RAZER_VID};
+    use crate::sources::Device;
+    use hidapi::{HidApi, HidDevice};
+    use std::collections::HashMap;
+    use std::ffi::CString;
+    use std::thread::sleep;
+    use std::time::Duration;
+
+    /// Attente entre l'envoi d'une commande et la lecture de la réponse :
+    /// le dongle doit relayer la question à la souris par radio.
+    const REPLY_DELAY: Duration = Duration::from_millis(50);
+    /// Nombre de relectures si le périphérique répond « occupé ».
+    const BUSY_RETRIES: usize = 5;
+
+    #[derive(Default)]
+    pub struct RazerHid {
+        /// Créé à la première lecture. Garder l'instance évite de la
+        /// réinitialiser à chaque fois.
+        api: Option<HidApi>,
+        /// Un dongle expose plusieurs « collections » HID, et une seule
+        /// répond aux commandes. On mémorise celle qui a marché, par modèle,
+        /// pour l'essayer en premier la fois suivante.
+        working_path: HashMap<&'static str, CString>,
+    }
+
+    impl RazerHid {
+        pub fn read(&mut self) -> Vec<Device> {
+            if self.api.is_none() {
+                // `new()` liste tout le HID une fois ; les lectures suivantes
+                // ne relistent que Razer (voir plus bas).
+                self.api = HidApi::new().ok();
+            }
+            let Some(api) = self.api.as_mut() else {
+                return Vec::new();
+            };
+            // On ne liste que les périphériques Razer : bien plus rapide que
+            // de parcourir tout le HID de la machine.
+            if api.reset_devices().is_err() || api.add_devices(RAZER_VID, 0).is_err() {
+                return Vec::new();
+            }
+
+            // Les collections de chaque modèle présent, (modèle, chemin).
+            let mut candidates: Vec<(&'static Model, CString)> = api
+                .device_list()
+                .filter_map(|info| Some((model_for(info.product_id())?, info.path().to_owned())))
+                .collect();
+            // Le chemin qui a marché la dernière fois passe en premier.
+            candidates.sort_by_key(|(model, path)| self.working_path.get(model.key) != Some(path));
+
+            let mut devices: Vec<Device> = Vec::new();
+            for (model, path) in candidates {
+                if devices.iter().any(|d| d.id == device_id(model)) {
+                    continue; // déjà lu via une autre collection
+                }
+                let Ok(handle) = api.open_path(&path) else {
+                    continue;
+                };
+                if let Some(percent) = read_battery(&handle, model.transaction_id) {
+                    self.working_path.insert(model.key, path);
+                    devices.push(Device {
+                        id: device_id(model),
+                        name: model.name.to_string(),
+                        percent,
+                        source: "razer",
+                    });
+                }
+            }
+            devices
+        }
+    }
+
+    fn device_id(model: &Model) -> String {
+        format!("razer:{}", model.key)
+    }
+
+    /// Envoie une commande et attend la réponse. `None` si le périphérique ne
+    /// répond pas correctement (souris éteinte ou endormie, mauvaise collection…).
+    pub fn query(handle: &HidDevice, transaction_id: u8, command: Command) -> Option<[u8; 80]> {
+        // hidapi attend l'identifiant de rapport HID en premier octet
+        // (0 : le périphérique n'utilise pas de rapports numérotés),
+        // suivi des 90 octets du rapport Razer.
+        let mut request = [0u8; REPORT_LEN + 1];
+        request[1..].copy_from_slice(&protocol::build_request(transaction_id, command));
+        handle.send_feature_report(&request).ok()?;
+
+        for _ in 0..BUSY_RETRIES {
+            sleep(REPLY_DELAY);
+            let mut reply = [0u8; REPORT_LEN + 1];
+            let read = handle.get_feature_report(&mut reply).ok()?;
+            if read < REPORT_LEN + 1 {
+                return None;
+            }
+            match protocol::parse_reply(&reply[1..], command) {
+                Reply::Ok(args) => return Some(args),
+                Reply::Busy => continue,
+                Reply::Invalid => return None,
+            }
+        }
+        None
+    }
+
+    fn read_battery(handle: &HidDevice, transaction_id: u8) -> Option<u8> {
+        let args = query(handle, transaction_id, protocol::GET_BATTERY)?;
+        Some(protocol::battery_percent(&args))
+    }
+}

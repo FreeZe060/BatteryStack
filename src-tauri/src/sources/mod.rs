@@ -14,6 +14,7 @@
 use serde::Serialize;
 
 pub mod bluetooth;
+pub mod razer;
 
 /// Un appareil dont on connaît la batterie.
 ///
@@ -55,8 +56,8 @@ pub trait BatterySource: Send {
 pub fn all_sources() -> Vec<Box<dyn BatterySource>> {
     vec![
         Box::new(bluetooth::BluetoothSource::new()),
-        // Les sources de marque (dongles 2,4 GHz) viendront ici, par exemple :
-        // Box::new(logitech::LogitechSource::new()),
+        // Sources de marque (dongles 2,4 GHz).
+        Box::new(razer::RazerSource::new()),
     ]
 }
 

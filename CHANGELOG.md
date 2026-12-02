@@ -17,5 +17,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 - Fenêtre de réglages React : seuil d'alerte, notifications, fréquence de lecture, appareils masqués, lancement au démarrage.
 - Notification Windows quand une batterie passe sous le seuil.
 - Exemple `scan` pour diagnostiquer ce que Windows remonte.
+- Source Razer : batterie de la Razer Naga V3 Pro (et de la Naga Pro, à confirmer) via son dongle HyperSpeed, par le protocole HID de Razer.
+- Exemple `hid_scan` pour lister les périphériques HID et tester la commande batterie Razer.
 
 [Non publié]: https://github.com/FreeZe060/BatteryStack/commits/main
