@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
+import DeviceThreshold from "./components/DeviceThreshold";
 import {
   type Device,
   type Settings,
@@ -29,6 +30,8 @@ export default function App() {
   const [autostart, setAutostart] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [thresholdDraft, setThresholdDraft] = useState<number | null>(null);
+  // Appareil dont le réglage de seuil est ouvert (un seul à la fois).
+  const [editing, setEditing] = useState<string | null>(null);
 
   // Chargement initial + écoute des mises à jour envoyées par Rust.
   useEffect(() => {
@@ -70,6 +73,13 @@ export default function App() {
     update({ hiddenDevices: hidden });
   };
 
+  const setDeviceThreshold = (id: string, value: number | undefined) => {
+    if (!settings) return;
+    // Copie sans l'appareil, puis on le remet s'il a un seuil propre.
+    const { [id]: _previous, ...others } = settings.deviceThresholds;
+    update({ deviceThresholds: value === undefined ? others : { ...others, [id]: value } });
+  };
+
   const toggleAutostart = async () => {
     try {
       if (autostart) await disable();
@@ -102,16 +112,43 @@ export default function App() {
           <ul className="devices">
             {devices.map((d) => {
               const hidden = settings.hiddenDevices.includes(d.id);
+              const own = settings.deviceThresholds[d.id];
+              const deviceThreshold = own ?? threshold;
+              const open = editing === d.id;
               return (
                 <li key={d.id} className={hidden ? "hidden" : undefined}>
-                  <span className={`level ${levelClass(d.percent, threshold)}`}>
-                    {d.percent} %
-                  </span>
-                  <span className="name">{d.name}</span>
-                  <label className="toggle" title="Afficher dans le tray">
-                    <input type="checkbox" checked={!hidden} onChange={() => toggleHidden(d.id)} />
-                    Afficher
-                  </label>
+                  <div className="device-row">
+                    <span className={`level ${levelClass(d.percent, deviceThreshold)}`}>
+                      {d.percent} %
+                    </span>
+                    <span className="name">{d.name}</span>
+                    <button
+                      type="button"
+                      className={`chip${own !== undefined ? " custom" : ""}`}
+                      aria-expanded={open}
+                      title="Seuil d'alerte de cet appareil"
+                      onClick={() => setEditing(open ? null : d.id)}
+                    >
+                      Alerte {deviceThreshold} %
+                    </button>
+                    <label className="toggle" title="Afficher dans le tray">
+                      <input
+                        type="checkbox"
+                        checked={!hidden}
+                        onChange={() => toggleHidden(d.id)}
+                      />
+                      Afficher
+                    </label>
+                  </div>
+                  {open && (
+                    <DeviceThreshold
+                      name={d.name}
+                      percent={d.percent}
+                      own={own}
+                      fallback={settings.lowBatteryThreshold}
+                      onChange={(value) => setDeviceThreshold(d.id, value)}
+                    />
+                  )}
                 </li>
               );
             })}
@@ -122,7 +159,7 @@ export default function App() {
       <section>
         <h2>Alertes</h2>
         <label className="row">
-          Seuil de batterie faible : <strong>{threshold} %</strong>
+          Seuil de batterie faible par défaut : <strong>{threshold} %</strong>
           {/* Le curseur ne met à jour que l'affichage pendant le glissement ;
               on enregistre une seule fois, quand on le lâche. */}
           <input
@@ -145,6 +182,9 @@ export default function App() {
           />
           Notification Windows sous le seuil
         </label>
+        <p className="muted hint">
+          Chaque appareil peut avoir son propre seuil : clique sur « Alerte » à côté de son nom.
+        </p>
       </section>
 
       <section>
