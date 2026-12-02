@@ -1,155 +1,156 @@
+<div align="center">
+
+<img src="app-icon.png" width="96" alt="BatteryStack icon">
+
 # BatteryStack
 
-Affiche la batterie de tes périphériques sans fil (casque, manette, souris…) dans la zone de notification Windows, à côté de l'horloge : une icône par appareil, dans le style des icônes de Windows 11 (micro, volume). Le pictogramme de l'appareil (casque, souris, manette, clavier) prend presque toute la place, le pourcentage est écrit en petit dans le coin en bas à droite. Le pictogramme est blanc ou noir selon le thème de la barre des tâches, et l'icône est dessinée à la taille exacte de l'écran (100 %, 125 %, 150 %…) pour rester nette. Le nom de l'appareil s'affiche dans l'infobulle au survol.
+**The battery of every wireless device you own, right next to the Windows clock.**
 
-Objectif : consommer le moins possible. Au repos, il n'y a ni fenêtre ni navigateur, seulement les icônes et un thread qui se réveille toutes les minutes.
+Headset, mouse, controller, keyboard: one tiny icon each, in the Windows 11 style.
+No bloated vendor software, no Electron, no background browser.
 
-| Couleur du pourcentage | Signification |
-| --- | --- |
-| Vert | plus de 50 % |
-| Jaune (orangé sur barre claire) | entre le seuil d'alerte et 50 % |
-| Rouge | sous le seuil d'alerte (20 % par défaut, réglable appareil par appareil), avec une notification Windows |
+[**Download for Windows**](https://github.com/FreeZe060/BatteryStack/releases/latest) ·
+[Supported devices](#supported-devices) ·
+[FAQ](#faq) ·
+[Version française](README.fr.md)
 
-Un petit éclair vert en haut à droite de l'icône indique que l'appareil charge (casques HyperX et souris Razer ; le Bluetooth de Windows ne donne pas cette information). Quand il atteint 100 %, une notification « Charge terminée » te dit que tu peux le débrancher. Un appareil en charge ne déclenche jamais l'alerte de batterie faible.
+![Taskbar widget showing headset, mouse, controller and keyboard batteries](docs/images/taskbar-widget-dark.png)
 
-Quand aucun appareil n'est détecté, une seule icône reste : une batterie vide, sans pourcentage.
+</div>
 
-Un appareil qui s'éteint ou qui est masqué dans les réglages voit son icône disparaître, puis revenir au même endroit. Clic gauche : réglages. Clic droit : Actualiser, Réglages, Quitter.
+## Why
 
-## Ce qui est géré aujourd'hui
+Razer Synapse, HyperX NGENUITY, Logitech G HUB, SteelSeries GG, iCUE… each brand wants its own heavy app running all day, just to tell you that your headset is about to die. Windows itself only shows Bluetooth batteries, buried in Settings.
 
-- **Appareils Bluetooth** dont Windows connaît déjà la batterie, c'est-à-dire ceux dont le pourcentage apparaît dans Paramètres > Bluetooth et appareils. La valeur est lue directement dans la propriété Windows `DEVPKEY_Bluetooth_Battery`, sans PowerShell ni processus externe. Seuls les appareils connectés sont affichés.
-- **Ctrl+Alt+B** (modifiable) : un panneau en verre affiche toutes les batteries d'un coup, au-dessus de la zone de notification. Échap ou un clic ailleurs le ferme.
-- Mode jeu : aucune notification pendant un jeu, une vidéo ou une présentation en plein écran (Windows le signale lui-même, sans surveillance en tâche de fond). Elles arrivent à la sortie, regroupées.
-- Historique : une courbe de batterie sur 7 jours par appareil, avec l'autonomie en usage, les recharges et une tendance d'usure (une batterie qui se vide de plus en plus vite).
-- Réglages : seuil d'alerte (par défaut, et propre à chaque appareil si besoin : 15 % pour la souris, 30 % pour le casque…), notifications (batterie faible, charge terminée), fréquence de lecture, appareils à masquer, lancement au démarrage.
+BatteryStack reads the battery straight from the USB dongle or from Windows, and shows it where you look anyway: the taskbar.
 
-- **Casques HyperX avec dongle** : HyperX Cloud Alpha Wireless. Un casque éteint ou hors de portée disparaît du tray.
-- **Souris Razer avec dongle** : Razer Naga V3 Pro (vérifiée), Razer Naga Pro (à confirmer). La batterie est demandée au dongle par le protocole HID de Razer.
+## Features
 
-Pas encore géré : les autres marques à dongle 2,4 GHz (Logitech, SteelSeries, Corsair…). Chaque marque a son protocole et arrive comme une nouvelle « source » (voir [Architecture](#architecture)).
+- **One tray icon per device**, drawn like the native Windows 11 icons: a big line pictogram (headset, mouse, controller, keyboard) with the percentage in small, color-coded digits. Sharp at every display scale (100 %, 125 %, 150 %…), white or black depending on the taskbar theme.
+- **Optional taskbar widget**: translucent pills next to the tray, like the Windows weather widget. Hidden when a game or video is fullscreen.
+- **Low battery alerts** with a threshold per device (15 % for the mouse, 30 % for the headset…), and a "fully charged" notification so you know when to unplug.
+- **Charging indicator**: a small lightning bolt on the icon while the device charges.
+- **Game mode**: no notification while a game, a video or a presentation is fullscreen. They arrive grouped when you exit.
+- **Ctrl+Alt+B** (configurable) opens a glass panel with every battery at once.
+- **7-day history**: battery curve per device, real-world battery life, number of charges and a wear trend.
+- **Settings window** in the Windows 11 style: native Mica background, light and dark themes, keyboard accessible, high contrast supported.
 
-## Installer et lancer
+<table>
+  <tr>
+    <td><img src="docs/images/tray-icons-dark.png" alt="Tray icons"></td>
+    <td><img src="docs/images/summary-shortcut.png" alt="Ctrl+Alt+B summary panel"></td>
+  </tr>
+  <tr>
+    <td align="center">Tray icons</td>
+    <td align="center">Ctrl+Alt+B summary</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/settings-dark.png" width="360" alt="Settings window"></td>
+    <td><img src="docs/images/history.png" alt="7-day history"></td>
+  </tr>
+  <tr>
+    <td align="center">Settings</td>
+    <td align="center">7-day history</td>
+  </tr>
+</table>
 
-### Prérequis (une seule fois)
+> The interface is in French for now. An English translation is planned, and help is welcome.
 
-1. **Rust** : installe [rustup](https://rustup.rs/). Sous Windows, il propose d'installer les « Build Tools » de Visual Studio (C++). Accepte, c'est le compilateur dont Rust a besoin.
-2. **Node.js** 20 ou plus (uniquement pour compiler la fenêtre de réglages, pas pour faire tourner l'appli).
-3. **WebView2** : déjà présent sur Windows 10 à jour et Windows 11.
+## Lightweight by design
 
-### Développement
+| | BatteryStack | Typical vendor app (Electron or similar) |
+| --- | --- | --- |
+| Runtime | Native Rust, no Node, no PowerShell | Bundled Chromium + Node |
+| Window when idle | None: only the tray icons | Hidden window or background browser |
+| Settings UI | WebView created on open, destroyed on close | Always loaded |
+| Polling | Once a minute by default (configurable) | Varies |
+| Install | Current user, no admin rights | Often a system service |
+
+Battery values change slowly, so BatteryStack sleeps most of the time: a single thread wakes up, reads every source, updates the icons and goes back to sleep.
+
+## Install
+
+1. Download `BatteryStack_x.y.z_x64-setup.exe` from the [latest release](https://github.com/FreeZe060/BatteryStack/releases/latest).
+2. Run it. It installs for your user only, no admin rights needed. If Windows shows a blue SmartScreen window, see the [FAQ](#windows-protected-your-pc-smartscreen).
+3. BatteryStack starts in the notification area. Left click opens the settings, right click shows the menu.
+4. To start it with Windows, open the settings and turn on **Général > Lancer au démarrage de Windows** (Launch at Windows startup).
+
+Requirements: Windows 10 or 11, x64. WebView2 is already part of Windows 11 and up-to-date Windows 10; the installer fetches it otherwise.
+
+Uninstall from **Windows Settings > Apps > Installed apps > BatteryStack**.
+
+## Supported devices
+
+"Tested" means confirmed on real hardware. "Not tested" means implemented from public protocol documentation and covered by unit tests, but nobody has confirmed it yet. If you own one of these, [tell us if it works](https://github.com/FreeZe060/BatteryStack/issues/new/choose)!
+
+| Brand | Devices | Connection | Charging state | Status |
+| --- | --- | --- | --- | --- |
+| Razer | Naga V3 Pro | HyperSpeed dongle | Yes | ✅ Tested |
+| Razer | Naga Pro | HyperSpeed dongle | Yes | ❔ Not tested |
+| HyperX | Cloud Alpha Wireless | Dongle | Yes | ✅ Tested |
+| Bluetooth | Any device whose battery shows in Windows Settings > Bluetooth & devices | Bluetooth | No (Windows does not expose it) | ✅ Tested |
+| Logitech | HID++ 2.0 mice, keyboards and headsets (name and type read from the device) | Unifying, Bolt, Lightspeed receiver or USB | Yes | ❔ Not tested |
+| SteelSeries | Arctis 1, 7, 7X, 7P, 9, 7+, Nova 5 / 5X, Nova 7 / 7X / 7P / 7 Gen 2, Nova Pro Wireless | Dongle | Yes | ❔ Not tested |
+| Corsair | Void, Void Pro, Void Elite, HS70, Void Wireless v2, Virtuoso Max, HS80 Max | Dongle | No | ❔ Not tested |
+| Sony | DualShock 4, DualSense, DualSense Edge | USB, DS4 wireless adapter, Bluetooth\* | Yes | ❔ Not tested |
+| Microsoft | Xbox controllers | Xbox Wireless Adapter, Bluetooth, cable | Yes | ❔ Not tested |
+
+\* In Bluetooth, PlayStation controllers only report their battery once another program (Steam, for example) has enabled their full reports.
+
+Your device is missing? [Open a "Device not detected" issue](https://github.com/FreeZe060/BatteryStack/issues/new?template=device-not-detected.yml): with its USB identifiers, it can often be added quickly.
+
+## FAQ
+
+### "Windows protected your PC" (SmartScreen)
+
+BatteryStack is not signed with a paid code-signing certificate yet, so Windows does not know the file. Click **More info**, then **Run anyway**. The installer is built by [GitHub Actions](.github/workflows/release.yml) straight from the source code of the tagged version, and you can build it yourself (see [Build from source](#build-from-source)).
+
+### The icons are hidden behind the `^` arrow
+
+On Windows 11, every new tray icon starts hidden; no app can force it. Go to **Settings > Personalization > Taskbar > Other system tray icons** and turn on **BatteryStack**, or drag the icons from the `^` arrow onto the taskbar. You only do it once per device: each device keeps the same slot between launches, so Windows remembers.
+
+### My device is not detected
+
+Check that its dongle is plugged in and the device is on. Bluetooth devices only show up if Windows itself displays their battery. Otherwise, open an issue with the [device template](https://github.com/FreeZe060/BatteryStack/issues/new?template=device-not-detected.yml).
+
+### Does it conflict with the vendor software?
+
+It should not: BatteryStack only sends the battery request that the vendor app also sends. If you see an issue while both run, please report it.
+
+### Does it send data anywhere?
+
+No. BatteryStack has no network access, no telemetry and no account. Settings and history stay in `%APPDATA%\fr.freeze060.batterystack`.
+
+## Build from source
+
+You need [Rust](https://rustup.rs/) (with the Visual Studio C++ Build Tools it offers to install) and Node.js 20+ (only to build the settings UI).
 
 ```powershell
 npm install
-npm run tauri dev
+npm run tauri dev     # run in development
+npm run dev:demo      # run with fake devices that change every 3 seconds
+npm run tauri build   # NSIS installer in src-tauri/target/release/bundle/nsis/
 ```
 
-La première compilation Rust prend quelques minutes, les suivantes quelques secondes. L'icône apparaît dans la zone de notification. En mode dev, une console reste ouverte avec les logs.
+Architecture details are in [docs/architecture.md](docs/architecture.md).
 
-### Tester l'interface sans appareils (mode démo)
+## Contributing
 
-```powershell
-npm run dev:demo
-```
+The most useful contribution is **support for a new device**. Each brand is a "source" that implements the `BatterySource` trait in `src-tauri/src/sources/`.
 
-Comme `npm run tauri dev`, mais avec trois appareils factices relus toutes les 3 secondes, au lieu de tes vrais périphériques :
+1. Plug in the dongle and run the HID diagnostic tool:
+   ```powershell
+   cd src-tauri
+   cargo run --example hid_scan
+   ```
+   It lists every HID device with its vendor ID, product ID and usage page, and tries the known battery commands.
+2. Find your device's protocol in public documentation (for example [Solaar](https://github.com/pwr-Solaar/Solaar) for Logitech, [OpenRazer](https://github.com/openrazer/openrazer) for Razer, [HeadsetControl](https://github.com/Sapd/HeadsetControl) for headsets). Read and rewrite: do not copy GPL code into this MIT project.
+3. Add the model to an existing source, or create `src-tauri/src/sources/<brand>/` with a struct that implements `name()` and `read()`, then register it in `all_sources()` in `sources/mod.rs`. Tray, tooltip, notifications and settings work without any other change.
 
-- **Casque démo** descend de 100 % à 0 % puis repart : son icône passe du vert à l'orange puis au rouge, et une notification part sous le seuil ;
-- **Souris démo** charge de 64 % à 100 % (éclair sur l'icône, puis notification « Charge terminée »), reste branchée un moment, est débranchée, puis recommence ;
-- **Manette démo** (35 %) se déconnecte et revient régulièrement : son icône disparaît puis réapparaît.
+Branch, commit and release conventions are in [CONTRIBUTING.md](CONTRIBUTING.md) (in French; commit messages in English are fine for outside contributions).
 
-Tu vois donc trois icônes (casque, souris, manette). Survole une icône pour l'infobulle, clic gauche pour les réglages, clic droit pour le menu. Les modifications du code React ou Rust se rechargent comme en dev normal. Pense à quitter la version installée avant, sinon la version de dev se ferme (une seule instance à la fois).
+You can also help by testing a "Not tested" device, translating the interface, or starring the repository so more people find it.
 
-On peut aussi activer ce mode avec l'argument `--demo` ou la variable d'environnement `BATTERYSTACK_DEMO=1`.
+## License
 
-### Diagnostic Bluetooth
-
-Pour voir ce que Windows remonte pour tes appareils, sans lancer l'appli :
-
-```powershell
-cd src-tauri
-cargo run --example scan
-```
-
-Pour les périphériques à dongle (USB HID), l'équivalent est :
-
-```powershell
-cd src-tauri
-cargo run --example hid_scan
-```
-
-Il liste les périphériques HID (identifiants fabricant et produit) et teste les commandes batterie sur les périphériques Razer et HyperX.
-
-### Installateur
-
-```powershell
-npm run tauri build
-```
-
-L'installateur est créé dans `src-tauri/target/release/bundle/nsis/`, et le `.exe` seul dans `src-tauri/target/release/`. Il s'installe pour l'utilisateur courant, sans droits administrateur.
-
-Chaque push sur `main` compile aussi l'appli sous Windows : le `.exe` est téléchargeable dans l'onglet **Actions**, sur le run concerné, rubrique « Artifacts ». Pour une autre branche, lance le workflow **CI** à la main (bouton « Run workflow »). Sur les pull requests, la CI se limite au format, au lint et aux tests, pour aller plus vite.
-
-## Widget dans la barre des tâches
-
-Dans les réglages, **Affichage > Widget dans la barre des tâches** remplace les icônes par appareil par une rangée de pastilles posée juste à gauche de la zone de notification, comme le widget météo : pictogramme, pourcentage et petite jauge colorée pour chaque appareil. Le fond des pastilles est translucide, on voit la barre des tâches au travers.
-
-- Survol : la pastille s'éclaire. Clic : ouvre les réglages. Le menu (Actualiser, Quitter) reste sur l'icône BatteryStack de la zone de notification, dont l'infobulle liste les appareils.
-- Il suit le thème clair ou sombre et l'échelle de l'écran.
-- Il se cache quand une appli est en plein écran (jeu, vidéo) et quand la barre des tâches est en masquage automatique.
-- C'est une fenêtre Windows native, sans navigateur : elle ne coûte presque rien en mémoire et ne fait rien tant que les batteries ne changent pas.
-
-## Windows 11 : les icônes sont cachées au premier lancement
-
-Sur Windows 11, toute nouvelle icône de la zone de notification est rangée derrière la flèche `^`. Aucune application ne peut forcer son affichage, c'est un choix de Windows. Pour la garder visible :
-
-- **Paramètres > Personnalisation > Barre des tâches > Autres icônes de la barre d'état système**, puis active **BatteryStack** ;
-- ou fais glisser chaque icône depuis la flèche `^` vers la barre des tâches.
-
-C'est à faire une seule fois par appareil : BatteryStack attribue à chaque appareil le même emplacement d'un lancement à l'autre (fichier `tray-slots.json` à côté des réglages), donc Windows se souvient de ton choix.
-
-## Architecture
-
-```
-src-tauri/src/
-  lib.rs                 démarrage de Tauri et branchement des modules
-  state.rs               état partagé entre threads
-  poller.rs              boucle de lecture toutes les N secondes
-  alerts.rs              quand notifier une batterie faible
-  tray.rs                une icône par appareil, infobulle, menu clic droit
-  icon.rs                dessin des icônes (pictogramme + pourcentage)
-  taskbar.rs             thème clair/sombre et taille des icônes du tray
-  settings.rs            réglages en JSON (%APPDATA%\fr.freeze060.batterystack)
-  commands.rs            fonctions appelées par React
-  widget/                widget de la barre des tâches (dessin + fenêtre Win32)
-  window.rs              fenêtre de réglages, créée à la demande
-  sources/mod.rs         trait BatterySource + liste des sources actives
-  sources/bluetooth.rs   source Bluetooth (DEVPKEY_Bluetooth_Battery)
-  sources/razer/         source Razer (protocol.rs : format des rapports HID)
-  sources/hyperx/        source HyperX (même découpage)
-src-tauri/examples/      outils de diagnostic (scan, hid_scan)
-src/                     fenêtre de réglages React
-```
-
-Le détail (rôle de chaque module, flux de données, choix de sobriété) est dans [docs/architecture.md](docs/architecture.md).
-
-Pourquoi ces choix :
-
-- **Rust + Tauri v2** plutôt qu'Electron : un `.exe` de quelques Mo, quelques Mo de RAM au repos, pas de runtime Node.
-- **React** seulement pour les réglages : la WebView est créée à l'ouverture de la fenêtre et détruite à sa fermeture.
-- **Lecture toutes les 60 secondes** par défaut : la batterie évolue lentement, interroger plus souvent ne sert à rien.
-
-### Ajouter une source (une marque de dongle)
-
-1. Crée `src-tauri/src/sources/ma_marque.rs` avec une struct qui implémente `BatterySource` (`name()` et `read()`).
-2. Déclare le module dans `src-tauri/src/sources/mod.rs` et ajoute-le dans `all_sources()`.
-
-Le tray, l'infobulle, les notifications et les réglages fonctionnent sans autre changement.
-
-## Contribuer
-
-Convention de commits, branches et versions : voir [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Licence
-
-[MIT](LICENSE)
+[MIT](LICENSE) © Tim Vannson
