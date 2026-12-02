@@ -5,10 +5,13 @@
 //! et appelée côté front dans `src/api.ts`. Les arguments et les valeurs
 //! de retour sont convertis en JSON automatiquement grâce à serde.
 
+use crate::history::Sample;
 use crate::poller;
 use crate::settings::{self, Settings};
 use crate::sources::Device;
 use crate::state::AppState;
+use crate::summary;
+use std::collections::BTreeMap;
 use tauri::{AppHandle, State};
 
 #[tauri::command]
@@ -23,8 +26,17 @@ pub fn save_settings(
     settings: Settings,
 ) -> Result<Settings, String> {
     let settings = settings.sanitized();
-    settings::save(&app, &settings)?;
     let previous = state.settings();
+    // Nouveau raccourci : on l'enregistre auprès de Windows avant de
+    // sauvegarder, pour refuser tout de suite un raccourci déjà pris.
+    if settings.summary_shortcut != previous.summary_shortcut {
+        if let Err(error) = summary::apply(&app, &settings.summary_shortcut) {
+            // On remet l'ancien, qui marchait.
+            let _ = summary::apply(&app, &previous.summary_shortcut);
+            return Err(error);
+        }
+    }
+    settings::save(&app, &settings)?;
     state.set_settings(settings.clone());
     // Seuil ou appareils masqués : on réaffiche la dernière lecture,
     // inutile d'interroger le matériel.
@@ -45,4 +57,24 @@ pub fn get_devices(state: State<AppState>) -> Vec<Device> {
 #[tauri::command]
 pub fn refresh(state: State<AppState>) {
     state.wake_poller();
+}
+
+/// Le résumé demande l'ouverture des réglages (bouton en bas du panneau).
+#[tauri::command]
+pub fn open_settings(app: AppHandle) {
+    summary::close(&app);
+    crate::window::open_settings(&app);
+}
+
+/// Le résumé se ferme (touche Échap).
+#[tauri::command]
+pub fn close_summary(app: AppHandle) {
+    summary::close(&app);
+}
+
+/// Historique des 7 derniers jours, pour les courbes des réglages.
+/// Chaque point arrive en JS sous la forme `[horodatage, pourcentage, enCharge]`.
+#[tauri::command]
+pub fn get_history(state: State<AppState>) -> BTreeMap<String, Vec<Sample>> {
+    state.history()
 }
