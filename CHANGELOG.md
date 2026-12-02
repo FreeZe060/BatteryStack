@@ -23,6 +23,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 - `hid_scan` teste aussi les commandes HyperX et affiche les réponses brutes.
 - Une icône par appareil dans la zone de notification, avec un pictogramme selon le type (casque, souris, manette, clavier) et le pourcentage ; chaque appareil garde le même emplacement d'un lancement à l'autre.
 - Widget optionnel dans la barre des tâches : une pastille translucide par appareil (pictogramme, pourcentage, jauge) à gauche de la zone de notification, caché en plein écran.
+- Source Xbox : batterie et état de charge des manettes Xbox (adaptateur sans fil, Bluetooth ou câble) via l'API Windows des manettes, sans processus externe. Non vérifié sur du vrai matériel.
 - État de charge : éclair sur l'icône et dans les réglages quand un appareil charge (HyperX, Razer), notification « Charge terminée » à 100 %, et pas d'alerte de batterie faible pendant la charge.
 - Mode démo (`npm run dev:demo`) : appareils factices qui varient toutes les 3 secondes, pour tester l'interface sans périphériques.
 - Fenêtre de réglages au style de Windows 11 : fond Mica natif (Windows 11), cartes en verre dépoli, thèmes clair et sombre, police Segoe UI Variable.
