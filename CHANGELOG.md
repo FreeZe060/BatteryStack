@@ -20,11 +20,20 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 - Source Razer : batterie de la Razer Naga V3 Pro (et de la Naga Pro, à confirmer) via son dongle HyperSpeed, par le protocole HID de Razer.
 - Exemple `hid_scan` pour lister les périphériques HID et tester la commande batterie Razer.
 - Source HyperX : batterie du HyperX Cloud Alpha Wireless via son dongle ; le casque disparaît du tray quand il est éteint.
+- Source Logitech : batterie et état de charge des appareils HID++ 2.0 (souris, claviers, casques) derrière un récepteur Unifying, Bolt ou Lightspeed, ou branchés en USB ; nom et type lus sur l'appareil. Non vérifié sur du vrai matériel.
 - `hid_scan` teste aussi les commandes HyperX et affiche les réponses brutes.
+- Source SteelSeries : batterie et état de charge des casques sans fil Arctis (7, 1, 7X, 7P, 9, 7+, Nova 5, Nova 7, Nova Pro Wireless) via leur dongle. Non vérifié sur du vrai matériel.
 - Une icône par appareil dans la zone de notification, avec un pictogramme selon le type (casque, souris, manette, clavier) et le pourcentage ; chaque appareil garde le même emplacement d'un lancement à l'autre.
+- Source Corsair : batterie des casques sans fil Corsair (Void, Void Pro, Void Elite, HS70, Void Wireless v2, Virtuoso Max, HS80 Max) via leur dongle. Non vérifié sur du vrai matériel.
+- Icônes du tray dans le style de Windows 11 : grand pictogramme au trait, blanc ou noir selon le thème de la barre des tâches, pourcentage en petit et coloré dans le coin, dessin à la taille exacte de l'écran (125 %, 150 %…).
 - Widget optionnel dans la barre des tâches : une pastille translucide par appareil (pictogramme, pourcentage, jauge) à gauche de la zone de notification, caché en plein écran.
 - Source Xbox : batterie et état de charge des manettes Xbox (adaptateur sans fil, Bluetooth ou câble) via l'API Windows des manettes, sans processus externe. Non vérifié sur du vrai matériel.
 - État de charge : éclair sur l'icône et dans les réglages quand un appareil charge (HyperX, Razer), notification « Charge terminée » à 100 %, et pas d'alerte de batterie faible pendant la charge.
+- Source PlayStation : batterie et état de charge des manettes DualShock 4 et DualSense en USB ou avec l'adaptateur sans fil DualShock 4 ; en Bluetooth, seulement si un autre logiciel (Steam…) a déjà activé les rapports complets. Non vérifié sur du vrai matériel.
+- Seuil d'alerte par appareil : chaque appareil peut avoir son propre seuil, réglé sur une jauge dans les réglages ; les autres suivent le seuil par défaut.
+- Raccourci clavier global (Ctrl+Alt+B par défaut, modifiable dans les réglages) qui ouvre un résumé de toutes les batteries : panneau en verre acrylique au-dessus de la zone de notification, une cellule remplie par appareil, fermé par Échap ou un clic ailleurs.
+- Mode jeu (activé par défaut) : aucune notification tant qu'un jeu, une vidéo ou une présentation est en plein écran ; elles partent à la sortie, regroupées en une seule.
+- Historique sur 7 jours : courbe de batterie par appareil dans les réglages (recharges en vert, seuil en pointillés, survol pour lire un point), autonomie en usage, nombre de recharges et tendance d'usure. Fichier compact `history.json`, écrit au plus toutes les 15 minutes, points de plus de 7 jours supprimés.
 - Mode démo (`npm run dev:demo`) : appareils factices qui varient toutes les 3 secondes, pour tester l'interface sans périphériques.
 - Fenêtre de réglages au style de Windows 11 : fond Mica natif (Windows 11), cartes en verre dépoli, thèmes clair et sombre, police Segoe UI Variable.
 - Carte par appareil avec pictogramme, grand pourcentage et jauge en forme de pile ; un repère sur chaque jauge suit le seuil d'alerte en direct.
