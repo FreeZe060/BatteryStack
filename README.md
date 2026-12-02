@@ -1,5 +1,100 @@
 # BatteryStack
 
-Affiche la batterie de tes périphériques sans fil (souris, casque, manette…) dans une icône de la zone de notification Windows, à côté de l'horloge.
+Affiche la batterie de tes périphériques sans fil (casque, manette, souris…) dans une icône de la zone de notification Windows, à côté de l'horloge. Le pourcentage est dessiné dans l'icône, et le détail de chaque appareil s'affiche dans l'infobulle au survol.
 
-> Projet en cours de démarrage. Le code arrive dans les prochaines pull requests.
+Objectif : consommer le moins possible. Au repos, il n'y a ni fenêtre ni navigateur, seulement l'icône et un thread qui se réveille toutes les minutes.
+
+| Couleur de l'icône | Signification |
+| --- | --- |
+| Vert | plus de 50 % |
+| Orange | entre le seuil d'alerte et 50 % |
+| Rouge | sous le seuil d'alerte (20 % par défaut), avec une notification Windows |
+| Gris « - » | aucun appareil détecté |
+
+L'icône montre l'appareil le plus faible. Clic gauche : réglages. Clic droit : Actualiser, Réglages, Quitter.
+
+## Ce qui est géré aujourd'hui
+
+- **Appareils Bluetooth** dont Windows connaît déjà la batterie, c'est-à-dire ceux dont le pourcentage apparaît dans Paramètres > Bluetooth et appareils. La valeur est lue directement dans la propriété Windows `DEVPKEY_Bluetooth_Battery`, sans PowerShell ni processus externe. Seuls les appareils connectés sont affichés.
+- Réglages : seuil d'alerte, notifications, fréquence de lecture, appareils à masquer, lancement au démarrage.
+
+Pas encore géré : les souris, claviers et casques avec un dongle 2,4 GHz (Logitech, Razer, SteelSeries…). Chaque marque a son protocole. Ils arriveront comme de nouvelles « sources » (voir [Architecture](#architecture)).
+
+## Installer et lancer
+
+### Prérequis (une seule fois)
+
+1. **Rust** : installe [rustup](https://rustup.rs/). Sous Windows, il propose d'installer les « Build Tools » de Visual Studio (C++). Accepte, c'est le compilateur dont Rust a besoin.
+2. **Node.js** 20 ou plus (uniquement pour compiler la fenêtre de réglages, pas pour faire tourner l'appli).
+3. **WebView2** : déjà présent sur Windows 10 à jour et Windows 11.
+
+### Développement
+
+```powershell
+npm install
+npm run tauri dev
+```
+
+La première compilation Rust prend quelques minutes, les suivantes quelques secondes. L'icône apparaît dans la zone de notification. En mode dev, une console reste ouverte avec les logs.
+
+### Diagnostic Bluetooth
+
+Pour voir ce que Windows remonte pour tes appareils, sans lancer l'appli :
+
+```powershell
+cd src-tauri
+cargo run --example scan
+```
+
+### Installateur
+
+```powershell
+npm run tauri build
+```
+
+L'installateur est créé dans `src-tauri/target/release/bundle/nsis/`, et le `.exe` seul dans `src-tauri/target/release/`. Il s'installe pour l'utilisateur courant, sans droits administrateur.
+
+Chaque push sur GitHub compile aussi l'appli sous Windows : le `.exe` est téléchargeable dans l'onglet **Actions**, sur le run concerné, rubrique « Artifacts ».
+
+## Windows 11 : l'icône est cachée au premier lancement
+
+Sur Windows 11, toute nouvelle icône de la zone de notification est rangée derrière la flèche `^`. Aucune application ne peut forcer son affichage, c'est un choix de Windows. Pour la garder visible :
+
+- **Paramètres > Personnalisation > Barre des tâches > Autres icônes de la barre d'état système**, puis active **BatteryStack** ;
+- ou fais glisser l'icône depuis la flèche `^` vers la barre des tâches.
+
+## Architecture
+
+```
+src-tauri/                 cœur Rust (aucune fenêtre au repos)
+  src/lib.rs               démarrage, état partagé, commandes appelées par React
+  src/poller.rs            boucle de lecture toutes les N secondes + notifications
+  src/tray.rs              icône, infobulle, menu clic droit
+  src/icon.rs              dessin de l'icône 32×32 avec le pourcentage
+  src/settings.rs          réglages en JSON (%APPDATA%\fr.freeze060.batterystack)
+  src/sources/mod.rs       trait BatterySource + liste des sources actives
+  src/sources/bluetooth.rs source Bluetooth (DEVPKEY_Bluetooth_Battery)
+  examples/scan.rs         outil de diagnostic
+src/                       fenêtre de réglages React, créée seulement à l'ouverture
+```
+
+Pourquoi ces choix :
+
+- **Rust + Tauri v2** plutôt qu'Electron : un `.exe` de quelques Mo, quelques Mo de RAM au repos, pas de runtime Node.
+- **React** seulement pour les réglages : la WebView est créée à l'ouverture de la fenêtre et détruite à sa fermeture.
+- **Lecture toutes les 60 secondes** par défaut : la batterie évolue lentement, interroger plus souvent ne sert à rien.
+
+### Ajouter une source (une marque de dongle)
+
+1. Crée `src-tauri/src/sources/ma_marque.rs` avec une struct qui implémente `BatterySource` (`name()` et `read()`).
+2. Déclare le module dans `src-tauri/src/sources/mod.rs` et ajoute-le dans `all_sources()`.
+
+Le tray, l'infobulle, les notifications et les réglages fonctionnent sans autre changement.
+
+## Contribuer
+
+Convention de commits, branches et versions : voir [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licence
+
+[MIT](LICENSE)
