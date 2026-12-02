@@ -86,6 +86,16 @@ se remplissent l'une après l'autre à l'ouverture.
 - `src/components/ShortcutField.tsx` : champ qui enregistre un raccourci
   (clic, puis la combinaison ; Échap annule, Retour arrière désactive).
 
+### `src/components/HistoryChart.tsx`
+
+- `HistoryChart` : la courbe de 7 jours d'un appareil, avec des onglets pour
+  passer d'un appareil à l'autre. Une seule série par courbe, en `--accent`
+  (pas de légende) ; recharges en bandes `--good-fill` très légères, seuil
+  d'alerte en pointillés `--critical`. Les textes (repères 100/50, jours,
+  bulle de survol) sont en HTML pour rester nets quelle que soit la largeur.
+- Les calculs (autonomie, recharges, usure) sont dans `src/history.ts`,
+  fonctions pures.
+
 ### `src/components/Pictogram.tsx`
 
 Pictogrammes au trait des types d'appareil, sur la même grille 24 × 24 que les
