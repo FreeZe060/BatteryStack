@@ -1,0 +1,19 @@
+# Dépendances et builds du front (React / Vite)
+node_modules/
+dist/
+
+# Builds Rust / Tauri
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Éditeurs et OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Secrets éventuels
+.env
+.env.*
+!.env.example
