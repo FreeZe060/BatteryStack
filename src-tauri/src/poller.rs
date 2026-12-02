@@ -10,9 +10,10 @@
 //! précédente, et dans ce cas l'appli ne fait rien d'autre que dormir.
 
 use crate::sources;
-use crate::state::AppState;
+use crate::state::{AppState, Shown};
 use crate::taskbar;
 use crate::tray;
+use crate::widget;
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
@@ -81,8 +82,15 @@ pub fn refresh_display(app: &AppHandle) {
 
     // Redessiner les icônes coûte peu, mais rien est encore moins cher :
     // on ne le fait que si ce qui est affiché change vraiment.
-    if state.set_shown(&visible, settings.low_battery_threshold, style) {
+    let shown = Shown {
+        devices: visible.clone(),
+        threshold: settings.low_battery_threshold,
+        style,
+        widget: settings.taskbar_widget,
+    };
+    if state.set_shown(shown) {
         tray::update(app, &visible, &settings, style);
+        widget::update(app, &visible, &settings);
     }
 
     let newly_low = state.check_alerts(&visible, settings.low_battery_threshold);

@@ -122,6 +122,41 @@ pub fn render_device(percent: u8, low_threshold: u8, kind: DeviceKind, style: St
     canvas.pixels
 }
 
+/// Pictogramme seul, sans pourcentage, sur `size` × `size` pixels (RGBA).
+/// Utilisé par le widget de la barre des tâches.
+pub fn pictogram_image(kind: DeviceKind, size: u32, light_taskbar: bool) -> Vec<u8> {
+    let style = Style {
+        size,
+        light_taskbar,
+    };
+    let mut canvas = Canvas::new(size);
+    draw_pictogram(
+        &mut canvas,
+        &Transform::fit(size, 1.0),
+        kind,
+        palette(style).foreground,
+    );
+    canvas.pixels
+}
+
+/// Couleur du texte et des traits : blanc sur barre sombre, noir sur barre claire.
+pub fn foreground(light_taskbar: bool) -> [u8; 3] {
+    palette(Style {
+        size: DEFAULT_SIZE,
+        light_taskbar,
+    })
+    .foreground
+}
+
+/// Couleur d'un niveau de batterie (vert, jaune ou rouge) pour ce thème.
+pub fn level_rgb(percent: u8, low_threshold: u8, light_taskbar: bool) -> [u8; 3] {
+    let style = Style {
+        size: DEFAULT_SIZE,
+        light_taskbar,
+    };
+    level_color(percent, low_threshold, palette(style))
+}
+
 /// Part du côté de l'icône occupée par le pictogramme.
 const PICTO_SHARE: f32 = 0.9;
 
@@ -186,7 +221,7 @@ impl Canvas {
 
 /// Couverture d'un pixel par un trait : 1 si sa distance au tracé est
 /// inférieure à `half_width`, 0 au-delà, avec un pixel de dégradé.
-fn coverage(distance: f32, half_width: f32) -> f32 {
+pub(crate) fn coverage(distance: f32, half_width: f32) -> f32 {
     (half_width - distance + 0.5).clamp(0.0, 1.0)
 }
 
@@ -333,7 +368,7 @@ fn arc_distance(px: f32, py: f32, cx: f32, cy: f32, r: f32, from: f32, to: f32) 
 
 /// Distance signée à un rectangle arrondi centré sur l'origine
 /// (formule classique d'Inigo Quilez).
-fn round_rect_sdf(x: f32, y: f32, hw: f32, hh: f32, r: f32) -> f32 {
+pub(crate) fn round_rect_sdf(x: f32, y: f32, hw: f32, hh: f32, r: f32) -> f32 {
     let qx = x.abs() - (hw - r);
     let qy = y.abs() - (hh - r);
     let outside = (qx.max(0.0).powi(2) + qy.max(0.0).powi(2)).sqrt();
