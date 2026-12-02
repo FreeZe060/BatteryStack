@@ -18,7 +18,7 @@
 //! - les emplacements sont créés dans l'ordre, jamais détruits : quand un
 //!   appareil disparaît, son icône est seulement masquée.
 
-use crate::icon;
+use crate::icon::{self, Style};
 use crate::settings::Settings;
 use crate::sources::Device;
 use std::path::PathBuf;
@@ -76,12 +76,8 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     });
 
     base_builder(app, MAIN_ID)?
-        // Icône grise « - » le temps de la première lecture.
-        .icon(Image::new_owned(
-            icon::placeholder(),
-            icon::SIZE,
-            icon::SIZE,
-        ))
+        // Une batterie sans pourcentage le temps de la première lecture.
+        .icon(placeholder_image(crate::taskbar::current_style()))
         .tooltip("BatteryStack\nRecherche des appareils…")
         .build(app)?;
     Ok(())
@@ -115,7 +111,7 @@ fn base_builder(app: &AppHandle, id: &str) -> tauri::Result<TrayIconBuilder<taur
 
 /// Met à jour les icônes avec la dernière lecture.
 /// `devices` ne contient que les appareils visibles (non masqués).
-pub fn update(app: &AppHandle, devices: &[Device], settings: &Settings) {
+pub fn update(app: &AppHandle, devices: &[Device], settings: &Settings, style: Style) {
     let Some(state) = app.try_state::<TraySlots>() else {
         return;
     };
@@ -136,7 +132,7 @@ pub fn update(app: &AppHandle, devices: &[Device], settings: &Settings) {
     let needed = wanted.iter().flatten().map(|i| i + 1).max().unwrap_or(0);
     while slots.icons.len() < needed {
         let index = slots.icons.len();
-        match create_slot(app, index) {
+        match create_slot(app, index, style) {
             Ok(icon) => slots.icons.push(icon),
             Err(_) => break,
         }
@@ -152,9 +148,13 @@ pub fn update(app: &AppHandle, devices: &[Device], settings: &Settings) {
             continue;
         };
         used[index] = true;
-        let pixels =
-            icon::render_device(device.percent, settings.low_battery_threshold, device.kind);
-        let _ = icon.set_icon(Some(Image::new_owned(pixels, icon::SIZE, icon::SIZE)));
+        let pixels = icon::render_device(
+            device.percent,
+            settings.low_battery_threshold,
+            device.kind,
+            style,
+        );
+        let _ = icon.set_icon(Some(Image::new_owned(pixels, style.size, style.size)));
         let _ = icon.set_tooltip(Some(truncate(
             &format!("{} : {} %", device.name, device.percent),
             TOOLTIP_MAX_CHARS,
@@ -172,11 +172,7 @@ pub fn update(app: &AppHandle, devices: &[Device], settings: &Settings) {
     if let Some(main) = app.tray_by_id(MAIN_ID) {
         let shows_devices = wanted.iter().any(Option::is_some);
         if !shows_devices {
-            let _ = main.set_icon(Some(Image::new_owned(
-                icon::placeholder(),
-                icon::SIZE,
-                icon::SIZE,
-            )));
+            let _ = main.set_icon(Some(placeholder_image(style)));
             let _ = main.set_tooltip(Some("BatteryStack\nAucun appareil avec batterie détecté"));
         }
         let _ = main.set_visible(!shows_devices);
@@ -184,16 +180,16 @@ pub fn update(app: &AppHandle, devices: &[Device], settings: &Settings) {
 }
 
 /// Crée l'icône de l'emplacement `index`, masquée en attendant d'être dessinée.
-fn create_slot(app: &AppHandle, index: usize) -> tauri::Result<TrayIcon> {
+fn create_slot(app: &AppHandle, index: usize, style: Style) -> tauri::Result<TrayIcon> {
     let icon = base_builder(app, &format!("slot-{index}"))?
-        .icon(Image::new_owned(
-            icon::placeholder(),
-            icon::SIZE,
-            icon::SIZE,
-        ))
+        .icon(placeholder_image(style))
         .build(app)?;
     let _ = icon.set_visible(false);
     Ok(icon)
+}
+
+fn placeholder_image(style: Style) -> Image<'static> {
+    Image::new_owned(icon::placeholder(style), style.size, style.size)
 }
 
 /// Renvoie l'emplacement de `id`, en lui en attribuant un s'il n'en a pas :
