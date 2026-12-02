@@ -23,7 +23,7 @@ Si tu viens de Node : `src-tauri/` joue le rôle d'un back qui tourne en continu
 | `lib.rs` | démarre Tauri, ses plugins, le tray et la boucle de lecture | non |
 | `state.rs` | `AppState` : état partagé entre threads (réglages, dernière lecture…) | non |
 | `poller.rs` | boucle de lecture + mise à jour de l'affichage | non |
-| `alerts.rs` | règle « quand notifier une batterie faible » (logique pure, testée) | non |
+| `alerts.rs` | règles « quand notifier une batterie faible » et « charge terminée » (logique pure, testée) | non |
 | `tray.rs` | une icône par appareil (emplacements stables), infobulle, menu clic droit | non |
 | `icon.rs` | dessin des icônes : pictogramme au trait du type d'appareil et pourcentage en 7 segments, anticrénelés, à n'importe quelle taille (logique pure, testée) | non |
 | `taskbar.rs` | thème clair/sombre (registre) et taille des icônes du tray selon le DPI | oui |
@@ -70,6 +70,8 @@ Les types sont partagés à la main entre `Device` / `Settings` (Rust) et `src/a
 ## Une icône par appareil
 
 Chaque `Device` porte un `kind` (casque, souris, manette, clavier, autre) qui choisit le pictogramme dessiné par `icon.rs`. Les sources de marque le connaissent (modèle Razer = souris), le Bluetooth le devine d'après le nom.
+
+`Device` porte aussi `charging: Option<bool>` : `Some(true)` en charge, `Some(false)` sur batterie, `None` quand la source ne le sait pas (Bluetooth). `icon.rs` ajoute alors un éclair en haut à droite, et `alerts.rs` coupe l'alerte de batterie faible et prévient une fois à 100 %.
 
 Windows reconnaît une icône de tray à l'exécutable et à un numéro attribué dans l'ordre de création ; c'est ce couple qui lui sert à retenir si l'utilisateur l'a sortie du menu `^`. `tray.rs` garde donc ce numéro stable :
 
