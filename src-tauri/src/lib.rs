@@ -5,7 +5,8 @@
 //! - `sources/`    : lecture des batteries (Bluetooth aujourd'hui, marques plus tard) ;
 //! - `poller.rs`   : boucle qui lit les batteries toutes les N secondes ;
 //! - `tray.rs`     : icône de la zone de notification, infobulle, menu ;
-//! - `icon.rs`     : dessin de l'icône avec le pourcentage ;
+//! - `icon.rs`     : dessin des icônes (pictogramme + pourcentage) ;
+//! - `taskbar.rs`  : thème et taille des icônes de la barre des tâches ;
 //! - `settings.rs` : réglages enregistrés en JSON ;
 //! - `state.rs`    : état partagé entre threads ;
 //! - `commands.rs` : fonctions appelées par React ;
@@ -21,6 +22,7 @@ mod poller;
 pub mod settings;
 pub mod sources;
 mod state;
+mod taskbar;
 mod tray;
 mod window;
 

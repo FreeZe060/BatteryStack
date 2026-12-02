@@ -1,15 +1,16 @@
 # BatteryStack
 
-Affiche la batterie de tes périphériques sans fil (casque, manette, souris…) dans la zone de notification Windows, à côté de l'horloge : une icône par appareil, avec son pictogramme (casque, souris, manette, clavier) et son pourcentage. Le nom de l'appareil s'affiche dans l'infobulle au survol.
+Affiche la batterie de tes périphériques sans fil (casque, manette, souris…) dans la zone de notification Windows, à côté de l'horloge : une icône par appareil, dans le style des icônes de Windows 11 (micro, volume). Le pictogramme de l'appareil (casque, souris, manette, clavier) prend presque toute la place, le pourcentage est écrit en petit dans le coin en bas à droite. Le pictogramme est blanc ou noir selon le thème de la barre des tâches, et l'icône est dessinée à la taille exacte de l'écran (100 %, 125 %, 150 %…) pour rester nette. Le nom de l'appareil s'affiche dans l'infobulle au survol.
 
 Objectif : consommer le moins possible. Au repos, il n'y a ni fenêtre ni navigateur, seulement les icônes et un thread qui se réveille toutes les minutes.
 
-| Couleur de l'icône | Signification |
+| Couleur du pourcentage | Signification |
 | --- | --- |
 | Vert | plus de 50 % |
-| Orange | entre le seuil d'alerte et 50 % |
+| Jaune (orangé sur barre claire) | entre le seuil d'alerte et 50 % |
 | Rouge | sous le seuil d'alerte (20 % par défaut), avec une notification Windows |
-| Gris « - » | aucun appareil détecté (une seule icône BatteryStack) |
+
+Quand aucun appareil n'est détecté, une seule icône reste : une batterie vide, sans pourcentage.
 
 Un appareil qui s'éteint ou qui est masqué dans les réglages voit son icône disparaître, puis revenir au même endroit. Clic gauche : réglages. Clic droit : Actualiser, Réglages, Quitter.
 
@@ -102,7 +103,8 @@ src-tauri/src/
   poller.rs              boucle de lecture toutes les N secondes
   alerts.rs              quand notifier une batterie faible
   tray.rs                une icône par appareil, infobulle, menu clic droit
-  icon.rs                dessin des icônes 32×32 (pictogramme + pourcentage)
+  icon.rs                dessin des icônes (pictogramme + pourcentage)
+  taskbar.rs             thème clair/sombre et taille des icônes du tray
   settings.rs            réglages en JSON (%APPDATA%\fr.freeze060.batterystack)
   commands.rs            fonctions appelées par React
   window.rs              fenêtre de réglages, créée à la demande

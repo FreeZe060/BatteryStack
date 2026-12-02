@@ -25,7 +25,8 @@ Si tu viens de Node : `src-tauri/` joue le rôle d'un back qui tourne en continu
 | `poller.rs` | boucle de lecture + mise à jour de l'affichage | non |
 | `alerts.rs` | règle « quand notifier une batterie faible » (logique pure, testée) | non |
 | `tray.rs` | une icône par appareil (emplacements stables), infobulle, menu clic droit | non |
-| `icon.rs` | dessin des icônes 32×32 : pictogramme du type d'appareil et pourcentage (logique pure, testée) | non |
+| `icon.rs` | dessin des icônes : pictogramme au trait du type d'appareil et pourcentage en 7 segments, anticrénelés, à n'importe quelle taille (logique pure, testée) | non |
+| `taskbar.rs` | thème clair/sombre (registre) et taille des icônes du tray selon le DPI | oui |
 | `settings.rs` | réglages lus et écrits en JSON (testé) | non |
 | `commands.rs` | fonctions appelées par React avec `invoke()` | non |
 | `window.rs` | ouverture de la fenêtre de réglages | non |
@@ -72,7 +73,7 @@ Chaque `Device` porte un `kind` (casque, souris, manette, clavier, autre) qui ch
 
 Windows reconnaît une icône de tray à l'exécutable et à un numéro attribué dans l'ordre de création ; c'est ce couple qui lui sert à retenir si l'utilisateur l'a sortie du menu `^`. `tray.rs` garde donc ce numéro stable :
 
-- l'icône principale (grise, affichée seulement quand aucun appareil n'est visible) est créée en premier ;
+- l'icône principale (une batterie sans pourcentage, affichée seulement quand aucun appareil n'est visible) est créée en premier ;
 - chaque appareil reçoit un emplacement (`slot-0`, `slot-1`…) mémorisé dans `tray-slots.json` ;
 - les emplacements sont créés dans l'ordre et jamais détruits : un appareil absent est seulement masqué (`set_visible(false)`).
 
