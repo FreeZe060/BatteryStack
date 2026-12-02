@@ -81,11 +81,11 @@ pub fn refresh_display(app: &AppHandle) {
 
     // Redessiner les icônes coûte peu, mais rien est encore moins cher :
     // on ne le fait que si ce qui est affiché change vraiment.
-    if state.set_shown(&visible, settings.low_battery_threshold, style) {
+    if state.set_shown(&visible, &settings, style) {
         tray::update(app, &visible, &settings, style);
     }
 
-    let newly_low = state.check_alerts(&visible, settings.low_battery_threshold);
+    let newly_low = state.check_alerts(&visible, &settings);
     if settings.notify_low_battery {
         for device in newly_low {
             let _ = app

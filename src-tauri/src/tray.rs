@@ -150,7 +150,7 @@ pub fn update(app: &AppHandle, devices: &[Device], settings: &Settings, style: S
         used[index] = true;
         let pixels = icon::render_device(
             device.percent,
-            settings.low_battery_threshold,
+            settings.threshold_for(&device.id),
             device.kind,
             style,
         );

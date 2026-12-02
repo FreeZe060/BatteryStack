@@ -28,9 +28,18 @@ impl LowBatteryAlerts {
     /// La durée de vie `'a` dit au compilateur que les références renvoyées
     /// pointent dans `devices` : pas de copie, et Rust vérifie qu'on ne les
     /// utilise pas après que `devices` a disparu.
-    pub fn check<'a>(&mut self, devices: &'a [Device], threshold: u8) -> Vec<&'a Device> {
+    ///
+    /// `threshold_of` donne le seuil de chaque appareil (chacun peut avoir le
+    /// sien). `impl Fn(&Device) -> u8` accepte n'importe quelle fonction ou
+    /// fermeture de cette forme, comme un callback en JS.
+    pub fn check<'a>(
+        &mut self,
+        devices: &'a [Device],
+        threshold_of: impl Fn(&Device) -> u8,
+    ) -> Vec<&'a Device> {
         let mut newly_low = Vec::new();
         for device in devices {
+            let threshold = threshold_of(device);
             if device.percent <= threshold {
                 // `insert` renvoie `false` si l'appareil était déjà signalé.
                 if self.alerted.insert(device.id.clone()) {
@@ -59,7 +68,23 @@ mod tests {
     }
 
     fn alerts_for(alerts: &mut LowBatteryAlerts, percent: u8) -> usize {
-        alerts.check(&[device(percent)], 20).len()
+        alerts.check(&[device(percent)], |_| 20).len()
+    }
+
+    #[test]
+    fn chaque_appareil_a_son_propre_seuil() {
+        let mut alerts = LowBatteryAlerts::default();
+        let mouse = Device {
+            id: "souris".into(),
+            ..device(25)
+        };
+        let headset = device(25);
+        // Souris à 15 %, casque à 30 % : à 25 %, seul le casque est faible.
+        let threshold = |d: &Device| if d.id == "souris" { 15 } else { 30 };
+        let devices = [mouse, headset];
+        let low = alerts.check(&devices, threshold);
+        assert_eq!(low.len(), 1);
+        assert_eq!(low[0].id, "casque");
     }
 
     #[test]
