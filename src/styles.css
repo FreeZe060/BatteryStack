@@ -99,3 +99,4 @@ button:hover { border-color: var(--muted); }
 .row.inline { flex-direction: row; align-items: center; gap: 8px; }
 
 .error { color: var(--low); }
+.hint { font-size: 12px; margin: -4px 0 0 26px; }
