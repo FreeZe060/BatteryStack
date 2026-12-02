@@ -26,8 +26,9 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let menu = Menu::with_items(app, &[&refresh, &settings, &separator, &quit])?;
 
     TrayIconBuilder::with_id(TRAY_ID)
+        // Icône grise « - » le temps de la première lecture.
         .icon(Image::new_owned(
-            icon::render(None, 20),
+            icon::placeholder(),
             icon::SIZE,
             icon::SIZE,
         ))
