@@ -11,7 +11,7 @@
 
 pub mod protocol;
 
-use super::{BatterySource, Device};
+use super::{BatterySource, Device, DeviceKind};
 
 /// Identifiant fabricant USB de HP (dongles HyperX récents).
 pub const HP_VID: u16 = 0x03f0;
@@ -21,6 +21,7 @@ pub struct Model {
     pub pid: u16,
     pub key: &'static str,
     pub name: &'static str,
+    pub kind: DeviceKind,
 }
 
 /// Modèles connus. Cloud Alpha Wireless (`03f0:098d`) vérifié avec
@@ -29,6 +30,7 @@ pub const MODELS: &[Model] = &[Model {
     pid: 0x098d,
     key: "cloud-alpha-wireless",
     name: "HyperX Cloud Alpha Wireless",
+    kind: DeviceKind::Headset,
 }];
 
 pub fn model_for(pid: u16) -> Option<&'static Model> {
@@ -124,6 +126,7 @@ pub mod hid {
                         name: model.name.to_string(),
                         percent,
                         source: "hyperx",
+                        kind: model.kind,
                     });
                 }
             }

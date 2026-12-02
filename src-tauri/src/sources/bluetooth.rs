@@ -80,7 +80,7 @@ impl BatterySource for BluetoothSource {
 #[cfg(windows)]
 mod win {
     use super::ScannedDevice;
-    use crate::sources::Device;
+    use crate::sources::{Device, DeviceKind};
     use std::collections::HashSet;
     use windows::core::GUID;
     use windows::Win32::Devices::DeviceAndDriverInstallation::{
@@ -153,12 +153,14 @@ mod win {
             let instance_id = read_string(&list, &info, &DEVPKEY_Device_InstanceId)
                 .unwrap_or_else(|| name.clone());
 
+            let kind = DeviceKind::guess_from_name(&name);
             found.push(ScannedDevice {
                 device: Device {
                     id: format!("bluetooth:{instance_id}"),
                     name,
                     percent: percent.min(100),
                     source: "bluetooth",
+                    kind,
                 },
                 connected: is_connected(info.DevInst),
             });

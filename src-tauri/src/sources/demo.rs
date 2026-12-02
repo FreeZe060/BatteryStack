@@ -7,7 +7,7 @@
 //! En mode démo, les vraies sources sont ignorées et la lecture se fait
 //! toutes les quelques secondes au lieu d'une minute.
 
-use super::{BatterySource, Device};
+use super::{BatterySource, Device, DeviceKind};
 use std::time::Duration;
 
 /// Intervalle entre deux lectures en mode démo, pour voir les changements vite.
@@ -38,26 +38,33 @@ impl DemoSource {
             demo_device(
                 "casque",
                 "Casque démo",
+                DeviceKind::Headset,
                 100u32.saturating_sub((tick % 14) * 8) as u8,
             ),
             // Reste stable à 64 % : montre un appareil « vert » fixe.
-            demo_device("souris", "Souris démo", 64),
+            demo_device("souris", "Souris démo", DeviceKind::Mouse, 64),
         ];
         // Connectée 4 lectures sur 6 : montre un appareil qui disparaît du
         // tray puis revient (déconnexion, mise en veille).
         if tick % 6 < 4 {
-            devices.push(demo_device("manette", "Manette démo", 35));
+            devices.push(demo_device(
+                "manette",
+                "Manette démo",
+                DeviceKind::Controller,
+                35,
+            ));
         }
         devices
     }
 }
 
-fn demo_device(key: &str, name: &str, percent: u8) -> Device {
+fn demo_device(key: &str, name: &str, kind: DeviceKind, percent: u8) -> Device {
     Device {
         id: format!("demo:{key}"),
         name: name.to_string(),
         percent,
         source: "demo",
+        kind,
     }
 }
 

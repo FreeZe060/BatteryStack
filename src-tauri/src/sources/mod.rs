@@ -35,6 +35,58 @@ pub struct Device {
     pub percent: u8,
     /// Nom de la source qui a trouvé l'appareil (ex. « bluetooth »).
     pub source: &'static str,
+    /// Type d'appareil, pour choisir le pictogramme de l'icône.
+    pub kind: DeviceKind,
+}
+
+/// Type d'appareil. Côté JS, il arrive en texte : `"headset"`, `"mouse"`…
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DeviceKind {
+    Headset,
+    Mouse,
+    Keyboard,
+    Controller,
+    /// Type inconnu : l'icône montre une batterie générique.
+    Other,
+}
+
+impl DeviceKind {
+    /// Devine le type d'après le nom, pour les sources qui ne le connaissent
+    /// pas (le Bluetooth ne donne que le nom). Les sources de marque, elles,
+    /// connaissent le type exact de chaque modèle.
+    pub fn guess_from_name(name: &str) -> Self {
+        let name = name.to_lowercase();
+        let has = |words: &[&str]| words.iter().any(|w| name.contains(w));
+        if has(&[
+            "headset",
+            "headphone",
+            "casque",
+            "earbud",
+            "buds",
+            "airpods",
+            "wh-",
+            "wf-",
+        ]) {
+            DeviceKind::Headset
+        } else if has(&[
+            "controller",
+            "manette",
+            "gamepad",
+            "xbox",
+            "dualsense",
+            "dualshock",
+            "joy-con",
+        ]) {
+            DeviceKind::Controller
+        } else if has(&["keyboard", "clavier", "keys"]) {
+            DeviceKind::Keyboard
+        } else if has(&["mouse", "souris", "mx master", "mx anywhere"]) {
+            DeviceKind::Mouse
+        } else {
+            DeviceKind::Other
+        }
+    }
 }
 
 /// Ce qu'une source doit savoir faire.
@@ -74,4 +126,33 @@ pub fn read_all(sources: &mut [Box<dyn BatterySource>]) -> Vec<Device> {
     let mut devices: Vec<Device> = sources.iter_mut().flat_map(|s| s.read()).collect();
     devices.sort_by_key(|d| d.name.to_lowercase());
     devices
+}
+
+#[cfg(test)]
+mod tests {
+    use super::DeviceKind;
+
+    #[test]
+    fn devine_le_type_d_apres_le_nom() {
+        assert_eq!(
+            DeviceKind::guess_from_name("WH-1000XM4"),
+            DeviceKind::Headset
+        );
+        assert_eq!(
+            DeviceKind::guess_from_name("Xbox Wireless Controller"),
+            DeviceKind::Controller
+        );
+        assert_eq!(
+            DeviceKind::guess_from_name("MX Master 3S"),
+            DeviceKind::Mouse
+        );
+        assert_eq!(
+            DeviceKind::guess_from_name("Clavier K380"),
+            DeviceKind::Keyboard
+        );
+        assert_eq!(
+            DeviceKind::guess_from_name("Pixel Watch"),
+            DeviceKind::Other
+        );
+    }
 }
