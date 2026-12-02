@@ -91,7 +91,10 @@ pub fn refresh_display(app: &AppHandle) {
     // on ne le fait que si ce qui est affiché change vraiment.
     let shown = Shown {
         devices: visible.clone(),
-        threshold: settings.low_battery_threshold,
+        thresholds: visible
+            .iter()
+            .map(|d| settings.threshold_for(&d.id))
+            .collect(),
         style,
         widget: settings.taskbar_widget,
     };
@@ -116,7 +119,7 @@ pub fn refresh_display(app: &AppHandle) {
         }
     };
 
-    let newly_low = state.check_alerts(&visible, settings.low_battery_threshold);
+    let newly_low = state.check_alerts(&visible, &settings);
     if settings.notify_low_battery {
         for device in newly_low {
             notify(Pending {

@@ -8,7 +8,7 @@ Objectif : consommer le moins possible. Au repos, il n'y a ni fenêtre ni naviga
 | --- | --- |
 | Vert | plus de 50 % |
 | Jaune (orangé sur barre claire) | entre le seuil d'alerte et 50 % |
-| Rouge | sous le seuil d'alerte (20 % par défaut), avec une notification Windows |
+| Rouge | sous le seuil d'alerte (20 % par défaut, réglable appareil par appareil), avec une notification Windows |
 
 Un petit éclair vert en haut à droite de l'icône indique que l'appareil charge (casques HyperX et souris Razer ; le Bluetooth de Windows ne donne pas cette information). Quand il atteint 100 %, une notification « Charge terminée » te dit que tu peux le débrancher. Un appareil en charge ne déclenche jamais l'alerte de batterie faible.
 
@@ -22,7 +22,7 @@ Un appareil qui s'éteint ou qui est masqué dans les réglages voit son icône 
 - **Ctrl+Alt+B** (modifiable) : un panneau en verre affiche toutes les batteries d'un coup, au-dessus de la zone de notification. Échap ou un clic ailleurs le ferme.
 - Mode jeu : aucune notification pendant un jeu, une vidéo ou une présentation en plein écran (Windows le signale lui-même, sans surveillance en tâche de fond). Elles arrivent à la sortie, regroupées.
 - Historique : une courbe de batterie sur 7 jours par appareil, avec l'autonomie en usage, les recharges et une tendance d'usure (une batterie qui se vide de plus en plus vite).
-- Réglages : seuil d'alerte, notifications (batterie faible, charge terminée), fréquence de lecture, appareils à masquer, lancement au démarrage.
+- Réglages : seuil d'alerte (par défaut, et propre à chaque appareil si besoin : 15 % pour la souris, 30 % pour le casque…), notifications (batterie faible, charge terminée), fréquence de lecture, appareils à masquer, lancement au démarrage.
 
 - **Casques HyperX avec dongle** : HyperX Cloud Alpha Wireless. Un casque éteint ou hors de portée disparaît du tray.
 - **Souris Razer avec dongle** : Razer Naga V3 Pro (vérifiée), Razer Naga Pro (à confirmer). La batterie est demandée au dongle par le protocole HID de Razer.

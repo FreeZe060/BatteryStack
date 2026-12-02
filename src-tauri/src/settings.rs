@@ -7,6 +7,7 @@
 //! `autostart`, qui écrit directement dans le registre Windows.
 
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
 
@@ -22,7 +23,14 @@ pub struct Settings {
     /// Secondes entre deux lectures de batterie.
     pub poll_interval_secs: u64,
     /// En dessous de ce pourcentage, l'icône passe en rouge et on notifie.
+    /// Seuil par défaut, pour les appareils sans seuil propre.
     pub low_battery_threshold: u8,
+    /// Seuil propre à certains appareils (identifiant → pourcentage), par
+    /// exemple 15 % pour la souris et 30 % pour le casque.
+    ///
+    /// `BTreeMap` est un dictionnaire trié par clé (comme un objet JS) : le
+    /// JSON enregistré garde toujours le même ordre, ce qui le rend lisible.
+    pub device_thresholds: BTreeMap<String, u8>,
     /// Afficher une notification Windows quand une batterie devient faible.
     pub notify_low_battery: bool,
     /// Afficher une notification quand un appareil en charge atteint 100 %.
@@ -45,6 +53,7 @@ impl Default for Settings {
         Settings {
             poll_interval_secs: 60,
             low_battery_threshold: 20,
+            device_thresholds: BTreeMap::new(),
             notify_low_battery: true,
             notify_full_charge: true,
             summary_shortcut: crate::summary::DEFAULT_SHORTCUT.to_string(),
@@ -60,7 +69,19 @@ impl Settings {
     pub fn sanitized(mut self) -> Self {
         self.poll_interval_secs = self.poll_interval_secs.clamp(MIN_POLL_SECS, 3600);
         self.low_battery_threshold = self.low_battery_threshold.min(100);
+        // `values_mut` donne accès en écriture à chaque valeur du dictionnaire.
+        for threshold in self.device_thresholds.values_mut() {
+            *threshold = (*threshold).min(100);
+        }
         self
+    }
+
+    /// Seuil d'alerte d'un appareil : le sien s'il en a un, sinon celui par défaut.
+    pub fn threshold_for(&self, device_id: &str) -> u8 {
+        self.device_thresholds
+            .get(device_id)
+            .copied()
+            .unwrap_or(self.low_battery_threshold)
     }
 
     pub fn is_hidden(&self, device_id: &str) -> bool {
@@ -104,6 +125,24 @@ mod tests {
         let s: Settings = serde_json::from_str(r#"{ "lowBatteryThreshold": 10 }"#).unwrap();
         assert_eq!(s.low_battery_threshold, 10);
         assert_eq!(s.poll_interval_secs, 60);
+    }
+
+    #[test]
+    fn chaque_appareil_peut_avoir_son_seuil() {
+        let s: Settings = serde_json::from_str(
+            r#"{ "lowBatteryThreshold": 20, "deviceThresholds": { "razer:souris": 15, "hyperx:casque": 30 } }"#,
+        )
+        .unwrap();
+        assert_eq!(s.threshold_for("razer:souris"), 15);
+        assert_eq!(s.threshold_for("hyperx:casque"), 30);
+        assert_eq!(s.threshold_for("bluetooth:manette"), 20);
+    }
+
+    #[test]
+    fn un_seuil_d_appareil_trop_haut_est_corrige() {
+        let mut s = Settings::default();
+        s.device_thresholds.insert("x".into(), 250);
+        assert_eq!(s.sanitized().threshold_for("x"), 100);
     }
 
     #[test]
