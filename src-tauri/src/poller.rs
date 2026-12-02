@@ -6,7 +6,8 @@
 //! asynchrone : c'est ce qu'il y a de plus léger pour « attendre puis agir ».
 
 use crate::sources::{self, Device};
-use crate::{tray, AppState};
+use crate::state::AppState;
+use crate::tray;
 use std::collections::HashSet;
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::time::Duration;
