@@ -5,11 +5,13 @@
 //! et appelée côté front dans `src/api.ts`. Les arguments et les valeurs
 //! de retour sont convertis en JSON automatiquement grâce à serde.
 
+use crate::history::Sample;
 use crate::poller;
 use crate::settings::{self, Settings};
 use crate::sources::Device;
 use crate::state::AppState;
 use crate::summary;
+use std::collections::BTreeMap;
 use tauri::{AppHandle, State};
 
 #[tauri::command]
@@ -68,4 +70,11 @@ pub fn open_settings(app: AppHandle) {
 #[tauri::command]
 pub fn close_summary(app: AppHandle) {
     summary::close(&app);
+}
+
+/// Historique des 7 derniers jours, pour les courbes des réglages.
+/// Chaque point arrive en JS sous la forme `[horodatage, pourcentage, enCharge]`.
+#[tauri::command]
+pub fn get_history(state: State<AppState>) -> BTreeMap<String, Vec<Sample>> {
+    state.history()
 }
