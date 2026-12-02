@@ -148,6 +148,22 @@ export default function App() {
       </section>
 
       <section>
+        <h2>Affichage</h2>
+        <label className="row inline">
+          <input
+            type="checkbox"
+            checked={settings.taskbarWidget}
+            onChange={(e) => update({ taskbarWidget: e.target.checked })}
+          />
+          Widget dans la barre des tâches
+        </label>
+        <p className="muted hint">
+          Une pastille par appareil, à gauche de l'horloge, au lieu d'une icône par appareil dans la
+          zone de notification.
+        </p>
+      </section>
+
+      <section>
         <h2>Général</h2>
         <label className="row">
           Vérifier la batterie toutes les
