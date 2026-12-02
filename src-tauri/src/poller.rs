@@ -11,6 +11,7 @@
 
 use crate::sources;
 use crate::state::AppState;
+use crate::taskbar;
 use crate::tray;
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::time::Duration;
@@ -74,10 +75,14 @@ pub fn refresh_display(app: &AppHandle) {
         .filter(|d| !settings.is_hidden(&d.id))
         .collect();
 
-    // Redessiner l'icône coûte peu, mais rien est encore moins cher :
+    // Thème clair/sombre et échelle de l'écran : relus à chaque fois (une
+    // lecture du registre, quasi gratuite) pour suivre les changements.
+    let style = taskbar::current_style();
+
+    // Redessiner les icônes coûte peu, mais rien est encore moins cher :
     // on ne le fait que si ce qui est affiché change vraiment.
-    if state.set_shown(&visible, settings.low_battery_threshold) {
-        tray::update(app, &visible, &settings);
+    if state.set_shown(&visible, settings.low_battery_threshold, style) {
+        tray::update(app, &visible, &settings, style);
     }
 
     let newly_low = state.check_alerts(&visible, settings.low_battery_threshold);

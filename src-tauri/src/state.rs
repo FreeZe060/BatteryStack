@@ -9,6 +9,7 @@
 //! valeurs à la lecture pour relâcher le verrou tout de suite.
 
 use crate::alerts::LowBatteryAlerts;
+use crate::icon::Style;
 use crate::settings::Settings;
 use crate::sources::Device;
 use std::sync::mpsc::Sender;
@@ -20,9 +21,9 @@ pub struct AppState {
     /// Dernière lecture, tous appareils confondus (y compris masqués,
     /// pour pouvoir les ré-afficher depuis les réglages).
     devices: Mutex<Vec<Device>>,
-    /// Ce qui est affiché dans le tray (appareils visibles, seuil),
-    /// pour ne redessiner que si ça change.
-    shown: Mutex<Option<(Vec<Device>, u8)>>,
+    /// Ce qui est affiché dans le tray (appareils visibles, seuil, style
+    /// de la barre des tâches), pour ne redessiner que si ça change.
+    shown: Mutex<Option<(Vec<Device>, u8, Style)>>,
     alerts: Mutex<LowBatteryAlerts>,
     /// Permet de réveiller le thread de lecture (voir `poller.rs`).
     wake: Mutex<Option<Sender<()>>>,
@@ -52,13 +53,14 @@ impl AppState {
     }
 
     /// Enregistre ce qui est affiché. Renvoie `true` si ça a changé.
-    pub fn set_shown(&self, visible: &[Device], threshold: u8) -> bool {
+    pub fn set_shown(&self, visible: &[Device], threshold: u8, style: Style) -> bool {
         let mut shown = self.shown.lock().unwrap();
-        let unchanged = matches!(&*shown, Some((d, t)) if d == visible && *t == threshold);
+        let unchanged = matches!(&*shown,
+            Some((d, t, s)) if d == visible && *t == threshold && *s == style);
         if unchanged {
             return false;
         }
-        *shown = Some((visible.to_vec(), threshold));
+        *shown = Some((visible.to_vec(), threshold, style));
         true
     }
 
