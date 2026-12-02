@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Supported devices
+    url: https://github.com/FreeZe060/BatteryStack#supported-devices
+    about: Check the list of supported and tested devices first.
