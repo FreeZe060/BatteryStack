@@ -15,15 +15,25 @@ use crate::sources::Device;
 use std::sync::mpsc::Sender;
 use std::sync::Mutex;
 
+/// Tout ce qui change l'affichage : si rien de tout ça ne bouge, on ne
+/// redessine rien.
+#[derive(PartialEq)]
+pub struct Shown {
+    pub devices: Vec<Device>,
+    pub threshold: u8,
+    pub style: Style,
+    pub widget: bool,
+}
+
 #[derive(Default)]
 pub struct AppState {
     settings: Mutex<Settings>,
     /// Dernière lecture, tous appareils confondus (y compris masqués,
     /// pour pouvoir les ré-afficher depuis les réglages).
     devices: Mutex<Vec<Device>>,
-    /// Ce qui est affiché dans le tray (appareils visibles, seuil, style
-    /// de la barre des tâches), pour ne redessiner que si ça change.
-    shown: Mutex<Option<(Vec<Device>, u8, Style)>>,
+    /// Ce qui est affiché (appareils visibles, seuil, style de la barre
+    /// des tâches, widget actif), pour ne redessiner que si ça change.
+    shown: Mutex<Option<Shown>>,
     alerts: Mutex<LowBatteryAlerts>,
     /// Permet de réveiller le thread de lecture (voir `poller.rs`).
     wake: Mutex<Option<Sender<()>>>,
@@ -53,14 +63,12 @@ impl AppState {
     }
 
     /// Enregistre ce qui est affiché. Renvoie `true` si ça a changé.
-    pub fn set_shown(&self, visible: &[Device], threshold: u8, style: Style) -> bool {
-        let mut shown = self.shown.lock().unwrap();
-        let unchanged = matches!(&*shown,
-            Some((d, t, s)) if d == visible && *t == threshold && *s == style);
-        if unchanged {
+    pub fn set_shown(&self, shown: Shown) -> bool {
+        let mut current = self.shown.lock().unwrap();
+        if current.as_ref() == Some(&shown) {
             return false;
         }
-        *shown = Some((visible.to_vec(), threshold, style));
+        *current = Some(shown);
         true
     }
 

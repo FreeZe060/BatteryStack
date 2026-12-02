@@ -111,11 +111,18 @@ fn base_builder(app: &AppHandle, id: &str) -> tauri::Result<TrayIconBuilder<taur
 
 /// Met à jour les icônes avec la dernière lecture.
 /// `devices` ne contient que les appareils visibles (non masqués).
-pub fn update(app: &AppHandle, devices: &[Device], settings: &Settings, style: Style) {
+/// Si le widget de la barre des tâches est actif, c'est lui qui montre les
+/// appareils : on ne garde que l'icône principale, pour le menu.
+pub fn update(app: &AppHandle, all_devices: &[Device], settings: &Settings, style: Style) {
     let Some(state) = app.try_state::<TraySlots>() else {
         return;
     };
     let mut slots = state.inner.lock().unwrap();
+    let devices: &[Device] = if settings.taskbar_widget {
+        &[]
+    } else {
+        all_devices
+    };
 
     // 1. Trouver (ou attribuer) l'emplacement de chaque appareil.
     let visible_ids: Vec<&str> = devices.iter().map(|d| d.id.as_str()).collect();
@@ -163,7 +170,7 @@ pub fn update(app: &AppHandle, devices: &[Device], settings: &Settings, style: S
     }
 
     // 4. Masquer les emplacements libres, et n'afficher l'icône principale
-    //    que s'il n'y a aucun appareil.
+    //    que s'il n'y a aucune icône d'appareil.
     for (icon, used) in slots.icons.iter().zip(used) {
         if !used {
             let _ = icon.set_visible(false);
@@ -173,10 +180,23 @@ pub fn update(app: &AppHandle, devices: &[Device], settings: &Settings, style: S
         let shows_devices = wanted.iter().any(Option::is_some);
         if !shows_devices {
             let _ = main.set_icon(Some(placeholder_image(style)));
-            let _ = main.set_tooltip(Some("BatteryStack\nAucun appareil avec batterie détecté"));
+            let _ = main.set_tooltip(Some(main_tooltip(all_devices)));
         }
         let _ = main.set_visible(!shows_devices);
     }
+}
+
+/// Infobulle de l'icône principale : la liste des appareils (utile quand
+/// le widget est actif), ou un message s'il n'y en a aucun.
+fn main_tooltip(devices: &[Device]) -> String {
+    if devices.is_empty() {
+        return "BatteryStack\nAucun appareil avec batterie détecté".to_string();
+    }
+    let lines: Vec<String> = devices
+        .iter()
+        .map(|d| format!("{} : {} %", d.name, d.percent))
+        .collect();
+    truncate(&lines.join("\n"), TOOLTIP_MAX_CHARS)
 }
 
 /// Crée l'icône de l'emplacement `index`, masquée en attendant d'être dessinée.

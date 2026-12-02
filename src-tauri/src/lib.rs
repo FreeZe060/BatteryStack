@@ -10,6 +10,7 @@
 //! - `settings.rs` : réglages enregistrés en JSON ;
 //! - `state.rs`    : état partagé entre threads ;
 //! - `commands.rs` : fonctions appelées par React ;
+//! - `widget/`     : widget optionnel posé sur la barre des tâches ;
 //! - `window.rs`   : fenêtre de réglages, créée à la demande.
 //!
 //! Au repos, il n'y a aucune fenêtre : seulement l'icône du tray et le thread
@@ -24,6 +25,7 @@ pub mod sources;
 mod state;
 mod taskbar;
 mod tray;
+mod widget;
 mod window;
 
 use state::AppState;
@@ -53,6 +55,7 @@ pub fn run() {
             let state = app.state::<AppState>();
             state.set_settings(settings::load(&handle));
             tray::create(&handle)?;
+            widget::init(&handle);
             state.set_waker(poller::start(handle));
             Ok(())
         })
