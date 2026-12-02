@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "summary",
+  "description": "Permissions du résumé des batteries (lecture seule, aucun plugin)",
+  "windows": ["summary"],
+  "permissions": ["core:default"]
+}
