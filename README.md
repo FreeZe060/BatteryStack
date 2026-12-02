@@ -1,17 +1,17 @@
 # BatteryStack
 
-Affiche la batterie de tes périphériques sans fil (casque, manette, souris…) dans une icône de la zone de notification Windows, à côté de l'horloge. Le pourcentage est dessiné dans l'icône, et le détail de chaque appareil s'affiche dans l'infobulle au survol.
+Affiche la batterie de tes périphériques sans fil (casque, manette, souris…) dans la zone de notification Windows, à côté de l'horloge : une icône par appareil, avec son pictogramme (casque, souris, manette, clavier) et son pourcentage. Le nom de l'appareil s'affiche dans l'infobulle au survol.
 
-Objectif : consommer le moins possible. Au repos, il n'y a ni fenêtre ni navigateur, seulement l'icône et un thread qui se réveille toutes les minutes.
+Objectif : consommer le moins possible. Au repos, il n'y a ni fenêtre ni navigateur, seulement les icônes et un thread qui se réveille toutes les minutes.
 
 | Couleur de l'icône | Signification |
 | --- | --- |
 | Vert | plus de 50 % |
 | Orange | entre le seuil d'alerte et 50 % |
 | Rouge | sous le seuil d'alerte (20 % par défaut), avec une notification Windows |
-| Gris « - » | aucun appareil détecté |
+| Gris « - » | aucun appareil détecté (une seule icône BatteryStack) |
 
-L'icône montre l'appareil le plus faible. Clic gauche : réglages. Clic droit : Actualiser, Réglages, Quitter.
+Un appareil qui s'éteint ou qui est masqué dans les réglages voit son icône disparaître, puis revenir au même endroit. Clic gauche : réglages. Clic droit : Actualiser, Réglages, Quitter.
 
 ## Ce qui est géré aujourd'hui
 
@@ -48,11 +48,11 @@ npm run dev:demo
 
 Comme `npm run tauri dev`, mais avec trois appareils factices relus toutes les 3 secondes, au lieu de tes vrais périphériques :
 
-- **Casque démo** descend de 100 % à 0 % puis repart : l'icône passe du vert à l'orange puis au rouge, et une notification part sous le seuil ;
+- **Casque démo** descend de 100 % à 0 % puis repart : son icône passe du vert à l'orange puis au rouge, et une notification part sous le seuil ;
 - **Souris démo** reste à 64 % ;
-- **Manette démo** (35 %) se déconnecte et revient régulièrement : elle disparaît de l'infobulle puis réapparaît.
+- **Manette démo** (35 %) se déconnecte et revient régulièrement : son icône disparaît puis réapparaît.
 
-Survole l'icône pour l'infobulle, clic gauche pour les réglages, clic droit pour le menu. Les modifications du code React ou Rust se rechargent comme en dev normal. Pense à quitter la version installée avant, sinon la version de dev se ferme (une seule instance à la fois).
+Tu vois donc trois icônes (casque, souris, manette). Survole une icône pour l'infobulle, clic gauche pour les réglages, clic droit pour le menu. Les modifications du code React ou Rust se rechargent comme en dev normal. Pense à quitter la version installée avant, sinon la version de dev se ferme (une seule instance à la fois).
 
 On peut aussi activer ce mode avec l'argument `--demo` ou la variable d'environnement `BATTERYSTACK_DEMO=1`.
 
@@ -84,12 +84,14 @@ L'installateur est créé dans `src-tauri/target/release/bundle/nsis/`, et le `.
 
 Chaque push sur `main` compile aussi l'appli sous Windows : le `.exe` est téléchargeable dans l'onglet **Actions**, sur le run concerné, rubrique « Artifacts ». Pour une autre branche, lance le workflow **CI** à la main (bouton « Run workflow »). Sur les pull requests, la CI se limite au format, au lint et aux tests, pour aller plus vite.
 
-## Windows 11 : l'icône est cachée au premier lancement
+## Windows 11 : les icônes sont cachées au premier lancement
 
 Sur Windows 11, toute nouvelle icône de la zone de notification est rangée derrière la flèche `^`. Aucune application ne peut forcer son affichage, c'est un choix de Windows. Pour la garder visible :
 
 - **Paramètres > Personnalisation > Barre des tâches > Autres icônes de la barre d'état système**, puis active **BatteryStack** ;
-- ou fais glisser l'icône depuis la flèche `^` vers la barre des tâches.
+- ou fais glisser chaque icône depuis la flèche `^` vers la barre des tâches.
+
+C'est à faire une seule fois par appareil : BatteryStack attribue à chaque appareil le même emplacement d'un lancement à l'autre (fichier `tray-slots.json` à côté des réglages), donc Windows se souvient de ton choix.
 
 ## Architecture
 
@@ -99,8 +101,8 @@ src-tauri/src/
   state.rs               état partagé entre threads
   poller.rs              boucle de lecture toutes les N secondes
   alerts.rs              quand notifier une batterie faible
-  tray.rs                icône, infobulle, menu clic droit
-  icon.rs                dessin de l'icône 32×32 avec le pourcentage
+  tray.rs                une icône par appareil, infobulle, menu clic droit
+  icon.rs                dessin des icônes 32×32 (pictogramme + pourcentage)
   settings.rs            réglages en JSON (%APPDATA%\fr.freeze060.batterystack)
   commands.rs            fonctions appelées par React
   window.rs              fenêtre de réglages, créée à la demande
