@@ -1,0 +1,137 @@
+// Le résumé des batteries : un petit panneau en verre, ouvert par le
+// raccourci clavier global (voir src-tauri/src/summary.rs). Chaque appareil
+// est une « cellule » de la pile, remplie à hauteur de sa batterie.
+import { type CSSProperties, useEffect, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import {
+  type Device,
+  type Settings,
+  getDevices,
+  getSettings,
+  onDevicesUpdated,
+} from "./api";
+import { BoltIcon, batteryLevel, describeDevice } from "./components/DeviceCard";
+import { Pictogram } from "./components/Pictogram";
+
+const timeFormat = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
+
+/** Ligne sous le nom : ce qui compte le plus en ce moment. */
+function status(device: Device, threshold: number) {
+  if (device.charging) return device.percent >= 100 ? "Chargé, à débrancher" : "En charge";
+  if (device.percent <= threshold) return "À recharger";
+  return describeDevice(device);
+}
+
+/** « Ctrl+Alt+B » → touches dessinées une par une. */
+export function Keycaps(props: { shortcut: string }) {
+  if (!props.shortcut) return null;
+  return (
+    <span className="keycaps" aria-label={`Raccourci ${props.shortcut}`}>
+      {props.shortcut.split("+").map((key) => (
+        <kbd key={key}>{key}</kbd>
+      ))}
+    </span>
+  );
+}
+
+export default function Summary() {
+  const [devices, setDevices] = useState<Device[]>([]);
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const [readAt, setReadAt] = useState(new Date());
+
+  useEffect(() => {
+    const receive = (list: Device[]) => {
+      setDevices(list);
+      setReadAt(new Date());
+    };
+    getDevices().then(receive);
+    getSettings().then(setSettings);
+    const unlisten = onDevicesUpdated(receive);
+    // Échap ferme le panneau, comme un panneau de Windows.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") invoke("close_summary");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      unlisten.then((stop) => stop());
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
+
+  const hidden = settings?.hiddenDevices ?? [];
+  const visible = devices.filter((d) => !hidden.includes(d.id));
+  const thresholdOf = (_id: string) => settings?.lowBatteryThreshold ?? 20;
+  const lowest = visible.reduce<Device | null>(
+    (min, d) => (!min || d.percent < min.percent ? d : min),
+    null,
+  );
+
+  return (
+    <main className="summary">
+      <header className="summary-head">
+        <div>
+          <h1>Batteries</h1>
+          <p className="subtitle">
+            {lowest && lowest.percent <= thresholdOf(lowest.id) && !lowest.charging
+              ? `${lowest.name} à recharger`
+              : `Lues à ${timeFormat.format(readAt)}`}
+          </p>
+        </div>
+        <Keycaps shortcut={settings?.summaryShortcut ?? ""} />
+      </header>
+
+      {visible.length === 0 ? (
+        <div className="cell empty-cell">
+          <div className="cell-tile">
+            <Pictogram kind="other" />
+          </div>
+          <div className="cell-text">
+            <div className="cell-name">Aucun appareil détecté</div>
+            <div className="cell-status">Allume-le ou branche son dongle.</div>
+          </div>
+        </div>
+      ) : (
+        <ul className="cells">
+          {visible.map((d, i) => {
+            const level = batteryLevel(d.percent, thresholdOf(d.id));
+            const style = { "--percent": `${d.percent}%`, "--i": i } as CSSProperties;
+            return (
+              <li
+                key={d.id}
+                className={`cell ${level}${d.charging ? " charging" : ""}`}
+                style={style}
+              >
+                <div className="cell-fill" aria-hidden="true" />
+                <div className="cell-tile">
+                  <Pictogram kind={d.kind} />
+                  {d.charging && (
+                    <span className="charge-badge">
+                      <BoltIcon />
+                    </span>
+                  )}
+                </div>
+                <div className="cell-text">
+                  <div className="cell-name" title={d.name}>
+                    {d.name}
+                  </div>
+                  <div className="cell-status">{status(d, thresholdOf(d.id))}</div>
+                </div>
+                <div className="cell-percent">
+                  {d.percent}
+                  <span className="unit">%</span>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <footer className="summary-foot">
+        <button type="button" className="text-button" onClick={() => invoke("open_settings")}>
+          Ouvrir les réglages
+        </button>
+        <span>Échap pour fermer</span>
+      </footer>
+    </main>
+  );
+}

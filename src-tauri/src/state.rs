@@ -9,9 +9,12 @@
 //! valeurs à la lecture pour relâcher le verrou tout de suite.
 
 use crate::alerts::{FullChargeAlerts, LowBatteryAlerts};
+use crate::game_mode::{Pending, PendingQueue};
+use crate::history::{HistoryStore, Sample};
 use crate::icon::Style;
 use crate::settings::Settings;
 use crate::sources::Device;
+use std::collections::BTreeMap;
 use std::sync::mpsc::Sender;
 use std::sync::Mutex;
 
@@ -20,7 +23,8 @@ use std::sync::Mutex;
 #[derive(PartialEq)]
 pub struct Shown {
     pub devices: Vec<Device>,
-    pub threshold: u8,
+    /// Seuil d'alerte de chaque appareil visible, dans le même ordre.
+    pub thresholds: Vec<u8>,
     pub style: Style,
     pub widget: bool,
 }
@@ -31,11 +35,15 @@ pub struct AppState {
     /// Dernière lecture, tous appareils confondus (y compris masqués,
     /// pour pouvoir les ré-afficher depuis les réglages).
     devices: Mutex<Vec<Device>>,
-    /// Ce qui est affiché (appareils visibles, seuil, style de la barre
-    /// des tâches, widget actif), pour ne redessiner que si ça change.
+    /// Ce qui est affiché (appareils visibles, leurs seuils, style de la
+    /// barre des tâches, widget actif), pour ne redessiner que si ça change.
     shown: Mutex<Option<Shown>>,
     alerts: Mutex<LowBatteryAlerts>,
     full_charge: Mutex<FullChargeAlerts>,
+    /// Notifications retenues pendant le plein écran (voir `game_mode.rs`).
+    pending: Mutex<PendingQueue>,
+    /// Historique des 7 derniers jours (voir `history.rs`).
+    history: Mutex<HistoryStore>,
     /// Permet de réveiller le thread de lecture (voir `poller.rs`).
     wake: Mutex<Option<Sender<()>>>,
 }
@@ -73,14 +81,52 @@ impl AppState {
         true
     }
 
-    /// Appareils qui viennent de passer sous le seuil (voir `alerts.rs`).
-    pub fn check_alerts<'a>(&self, visible: &'a [Device], threshold: u8) -> Vec<&'a Device> {
-        self.alerts.lock().unwrap().check(visible, threshold)
+    /// Appareils qui viennent de passer sous leur seuil (voir `alerts.rs`).
+    pub fn check_alerts<'a>(&self, visible: &'a [Device], settings: &Settings) -> Vec<&'a Device> {
+        self.alerts
+            .lock()
+            .unwrap()
+            .check(visible, |d| settings.threshold_for(&d.id))
     }
 
     /// Appareils en charge qui viennent d'atteindre 100 %.
     pub fn check_full_charge<'a>(&self, visible: &'a [Device]) -> Vec<&'a Device> {
         self.full_charge.lock().unwrap().check(visible)
+    }
+
+    pub fn hold_notification(&self, item: Pending) {
+        self.pending.lock().unwrap().push(item);
+    }
+
+    /// Les notifications retenues, regroupées, à afficher maintenant.
+    pub fn release_notifications(&self) -> Option<(String, String)> {
+        self.pending.lock().unwrap().flush()
+    }
+
+    /// Remplace tout l'historique (au démarrage).
+    pub fn set_history(&self, store: HistoryStore) {
+        *self.history.lock().unwrap() = store;
+    }
+
+    /// Ajoute une lecture à l'historique. Renvoie le JSON à écrire sur le
+    /// disque s'il est temps de le faire. L'écriture elle-même se fait hors
+    /// du verrou, pour ne bloquer personne pendant l'accès au disque.
+    pub fn record_history(&self, devices: &[Device], now: u64) -> Option<String> {
+        let mut store = self.history.lock().unwrap();
+        if store.record(devices, now) {
+            store.take_pending_json()
+        } else {
+            None
+        }
+    }
+
+    /// Ce qui reste à écrire (à la fermeture de l'appli).
+    pub fn pending_history_json(&self) -> Option<String> {
+        self.history.lock().unwrap().take_pending_json()
+    }
+
+    pub fn history(&self) -> BTreeMap<String, Vec<Sample>> {
+        self.history.lock().unwrap().history.snapshot()
     }
 
     pub fn set_waker(&self, wake: Sender<()>) {
