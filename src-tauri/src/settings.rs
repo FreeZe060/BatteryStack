@@ -1,0 +1,103 @@
+//! Réglages de l'utilisateur, stockés dans un petit fichier JSON.
+//!
+//! Emplacement : `%APPDATA%\fr.freeze060.batterystack\settings.json`
+//! (le dossier « config » de l'appli que Tauri nous donne).
+//!
+//! Le lancement au démarrage n'est pas ici : il est géré par le plugin
+//! `autostart`, qui écrit directement dans le registre Windows.
+
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+use tauri::{AppHandle, Manager};
+
+/// Intervalle minimal entre deux lectures, pour éviter de réveiller le CPU
+/// et les périphériques pour rien.
+pub const MIN_POLL_SECS: u64 = 15;
+
+/// `#[serde(default)]` : si un champ manque dans le fichier (ancienne version),
+/// on prend la valeur par défaut au lieu de refuser tout le fichier.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Settings {
+    /// Secondes entre deux lectures de batterie.
+    pub poll_interval_secs: u64,
+    /// En dessous de ce pourcentage, l'icône passe en rouge et on notifie.
+    pub low_battery_threshold: u8,
+    /// Afficher une notification Windows quand une batterie devient faible.
+    pub notify_low_battery: bool,
+    /// Identifiants des appareils que l'utilisateur a choisi de masquer.
+    pub hidden_devices: Vec<String>,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            poll_interval_secs: 60,
+            low_battery_threshold: 20,
+            notify_low_battery: true,
+            hidden_devices: Vec::new(),
+        }
+    }
+}
+
+impl Settings {
+    /// Corrige les valeurs hors limites (fichier modifié à la main, bug du front…).
+    pub fn sanitized(mut self) -> Self {
+        self.poll_interval_secs = self.poll_interval_secs.clamp(MIN_POLL_SECS, 3600);
+        self.low_battery_threshold = self.low_battery_threshold.min(100);
+        self
+    }
+
+    pub fn is_hidden(&self, device_id: &str) -> bool {
+        self.hidden_devices.iter().any(|id| id == device_id)
+    }
+}
+
+fn settings_path(app: &AppHandle) -> Option<PathBuf> {
+    app.path()
+        .app_config_dir()
+        .ok()
+        .map(|dir| dir.join("settings.json"))
+}
+
+/// Charge les réglages. Fichier absent ou illisible → réglages par défaut.
+pub fn load(app: &AppHandle) -> Settings {
+    settings_path(app)
+        .and_then(|path| std::fs::read_to_string(path).ok())
+        .and_then(|json| serde_json::from_str::<Settings>(&json).ok())
+        .unwrap_or_default()
+        .sanitized()
+}
+
+/// Enregistre les réglages. L'erreur est renvoyée en texte pour être
+/// affichée telle quelle dans la fenêtre de réglages.
+pub fn save(app: &AppHandle, settings: &Settings) -> Result<(), String> {
+    let path = settings_path(app).ok_or("dossier de configuration introuvable")?;
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let json = serde_json::to_string_pretty(settings).map_err(|e| e.to_string())?;
+    std::fs::write(path, json).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn un_fichier_incomplet_garde_les_valeurs_par_defaut() {
+        let s: Settings = serde_json::from_str(r#"{ "lowBatteryThreshold": 10 }"#).unwrap();
+        assert_eq!(s.low_battery_threshold, 10);
+        assert_eq!(s.poll_interval_secs, 60);
+    }
+
+    #[test]
+    fn un_intervalle_trop_court_est_remonte_au_minimum() {
+        let s = Settings {
+            poll_interval_secs: 1,
+            ..Default::default()
+        }
+        .sanitized();
+        assert_eq!(s.poll_interval_secs, MIN_POLL_SECS);
+    }
+}

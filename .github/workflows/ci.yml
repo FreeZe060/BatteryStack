@@ -1,0 +1,101 @@
+name: CI
+
+# Sur chaque PR : format, lint et tests (rapide).
+# Sur main (et à la demande) : en plus, build release et .exe téléchargeable.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Bouton « Run workflow » dans l'onglet Actions, pour avoir un .exe
+  # depuis n'importe quelle branche.
+  workflow_dispatch:
+
+# Un nouveau push sur la même branche annule le run précédent
+# (il apparaît alors comme « canceled », ce n'est pas un échec).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Compilation plus rapide et cache plus petit en CI : pas de compilation
+  # incrémentale (inutile sur une machine neuve) ni d'infos de débogage.
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_PROFILE_TEST_DEBUG: 0
+
+jobs:
+  check:
+    name: Format, lint et tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          shared-key: check
+
+      - name: Installer les dépendances du front
+        run: npm ci
+
+      # Vérifie aussi les types TypeScript, et produit dist/ dont Tauri a
+      # besoin pour compiler le Rust.
+      - name: Compiler le front
+        run: npm run build
+
+      - name: Format Rust
+        working-directory: src-tauri
+        run: cargo fmt --check
+
+      - name: Clippy
+        working-directory: src-tauri
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Tests
+        working-directory: src-tauri
+        run: cargo test --locked
+
+  build:
+    name: Build release
+    needs: check
+    # Le build release est long : on le garde pour main et le lancement manuel.
+    if: github.event_name != 'pull_request'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          shared-key: release
+
+      - name: Installer les dépendances du front
+        run: npm ci
+
+      - name: Build release
+        run: npm run tauri build
+
+      - name: Publier l'exe et l'installateur
+        uses: actions/upload-artifact@v4
+        with:
+          name: BatteryStack-${{ github.sha }}
+          path: |
+            src-tauri/target/release/battery-stack.exe
+            src-tauri/target/release/bundle/nsis/*.exe
+          retention-days: 14

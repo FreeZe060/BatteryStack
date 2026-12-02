@@ -1,0 +1,88 @@
+//! La boucle de lecture : un thread qui dort la plupart du temps,
+//! se réveille toutes les N secondes (60 par défaut), lit les batteries,
+//! puis met à jour l'affichage.
+//!
+//! On utilise un simple thread et un canal (`mpsc`) plutôt qu'un runtime
+//! asynchrone : c'est ce qu'il y a de plus léger pour « attendre puis agir ».
+//!
+//! Pour rester sobre, on ne touche à l'affichage que si quelque chose a
+//! changé : la plupart des lectures donnent le même résultat que la
+//! précédente, et dans ce cas l'appli ne fait rien d'autre que dormir.
+
+use crate::sources;
+use crate::state::AppState;
+use crate::tray;
+use std::sync::mpsc::{self, RecvTimeoutError, Sender};
+use std::time::Duration;
+use tauri::{AppHandle, Emitter, Manager};
+use tauri_plugin_notification::NotificationExt;
+
+/// Nom de l'événement envoyé au front React quand la liste d'appareils change.
+pub const DEVICES_EVENT: &str = "devices-updated";
+
+/// Démarre le thread de lecture. Renvoie l'émetteur qui permet de le réveiller.
+pub fn start(app: AppHandle) -> Sender<()> {
+    let (wake_tx, wake_rx) = mpsc::channel::<()>();
+
+    std::thread::spawn(move || {
+        let mut sources = sources::all_sources();
+        loop {
+            let devices = sources::read_all(&mut sources);
+            let state = app.state::<AppState>();
+            // `set_devices` renvoie `true` seulement si la lecture diffère
+            // de la précédente.
+            if state.set_devices(devices) {
+                // Si la fenêtre de réglages est fermée, personne n'écoute.
+                let _ = app.emit(DEVICES_EVENT, state.devices());
+            }
+            refresh_display(&app);
+
+            let interval = state.settings().poll_interval_secs;
+            // On attend soit la fin de l'intervalle, soit un réveil manuel
+            // (« Actualiser », intervalle modifié). Si l'émetteur a disparu,
+            // l'appli se ferme : on sort de la boucle.
+            match wake_rx.recv_timeout(Duration::from_secs(interval)) {
+                Ok(()) | Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => break,
+            }
+        }
+    });
+
+    wake_tx
+}
+
+/// Demande une lecture immédiate des périphériques (menu « Actualiser »).
+pub fn refresh_now(app: &AppHandle) {
+    app.state::<AppState>().wake_poller();
+}
+
+/// Met à jour le tray et les notifications à partir de la dernière lecture,
+/// sans interroger le matériel. Appelé après chaque lecture et quand un
+/// réglage change (seuil, appareils masqués).
+pub fn refresh_display(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    let settings = state.settings();
+    let visible: Vec<_> = state
+        .devices()
+        .into_iter()
+        .filter(|d| !settings.is_hidden(&d.id))
+        .collect();
+
+    // Redessiner l'icône coûte peu, mais rien est encore moins cher :
+    // on ne le fait que si ce qui est affiché change vraiment.
+    if state.set_shown(&visible, settings.low_battery_threshold) {
+        tray::update(app, &visible, &settings);
+    }
+
+    let newly_low = state.check_alerts(&visible, settings.low_battery_threshold);
+    if settings.notify_low_battery {
+        for device in newly_low {
+            let _ = app
+                .notification()
+                .builder()
+                .title("Batterie faible")
+                .body(format!("{} : {} %", device.name, device.percent))
+                .show();
+        }
+    }
+}

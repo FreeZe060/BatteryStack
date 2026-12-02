@@ -1,0 +1,72 @@
+//! Point d'entrée de BatteryStack : démarre Tauri et branche les modules.
+//!
+//! Carte des modules (détails dans `docs/architecture.md`) :
+//! - `alerts.rs`   : quand notifier une batterie faible ;
+//! - `sources/`    : lecture des batteries (Bluetooth aujourd'hui, marques plus tard) ;
+//! - `poller.rs`   : boucle qui lit les batteries toutes les N secondes ;
+//! - `tray.rs`     : icône de la zone de notification, infobulle, menu ;
+//! - `icon.rs`     : dessin de l'icône avec le pourcentage ;
+//! - `settings.rs` : réglages enregistrés en JSON ;
+//! - `state.rs`    : état partagé entre threads ;
+//! - `commands.rs` : fonctions appelées par React ;
+//! - `window.rs`   : fenêtre de réglages, créée à la demande.
+//!
+//! Au repos, il n'y a aucune fenêtre : seulement l'icône du tray et le thread
+//! de lecture.
+
+mod alerts;
+mod commands;
+mod icon;
+mod poller;
+pub mod settings;
+pub mod sources;
+mod state;
+mod tray;
+mod window;
+
+use state::AppState;
+use tauri::{Manager, RunEvent};
+
+pub fn run() {
+    let app = tauri::Builder::default()
+        // Doit être le premier plugin : si l'appli tourne déjà, la 2e instance
+        // se ferme et demande à la 1re d'ouvrir ses réglages.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            window::open_settings(app);
+        }))
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
+        .plugin(tauri_plugin_notification::init())
+        .manage(AppState::default())
+        .invoke_handler(tauri::generate_handler![
+            commands::get_settings,
+            commands::save_settings,
+            commands::get_devices,
+            commands::refresh
+        ])
+        .setup(|app| {
+            let handle = app.handle().clone();
+            let state = app.state::<AppState>();
+            state.set_settings(settings::load(&handle));
+            tray::create(&handle)?;
+            state.set_waker(poller::start(handle));
+            Ok(())
+        })
+        .build(tauri::generate_context!())
+        .expect("impossible de démarrer BatteryStack");
+
+    app.run(|_app, event| {
+        // Par défaut, Tauri quitte quand la dernière fenêtre est fermée.
+        // Nous, on veut rester dans le tray : on annule cette sortie-là.
+        // `code` vaut `None` dans ce cas, et `Some(..)` quand on appelle
+        // `app.exit(0)` depuis le menu « Quitter », qu'on laisse passer.
+        if let RunEvent::ExitRequested {
+            code: None, api, ..
+        } = event
+        {
+            api.prevent_exit();
+        }
+    });
+}
