@@ -43,6 +43,11 @@ fn background(percent: Option<u8>, low_threshold: u8) -> [u8; 3] {
     }
 }
 
+/// Icône grise avec un tiret, affichée avant la première lecture.
+pub fn placeholder() -> Vec<u8> {
+    render(None, 0)
+}
+
 /// Renvoie les pixels RGBA (32 × 32 × 4 octets) de l'icône.
 pub fn render(percent: Option<u8>, low_threshold: u8) -> Vec<u8> {
     let mut pixels = vec![0u8; (SIZE * SIZE * 4) as usize];
