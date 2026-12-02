@@ -55,6 +55,7 @@ mod tests {
             percent,
             source: "test",
             kind: crate::sources::DeviceKind::Other,
+            charging: None,
         }
     }
 
