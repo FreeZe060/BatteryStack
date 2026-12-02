@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, useState } from "react";
 import type { Device, DeviceKind } from "../api";
 import { Pictogram } from "./Pictogram";
 import { Switch } from "./controls";
@@ -54,6 +54,61 @@ export function BatteryGauge(props: { percent: number; threshold: number; level:
   );
 }
 
+/** Limites du seuil propre à un appareil. */
+const THRESHOLD_MIN = 5;
+const THRESHOLD_MAX = 60;
+
+/**
+ * La jauge en mode réglage : elle grandit, la zone d'alerte (sous le seuil)
+ * se hachure en rouge, et on fait glisser le repère directement sur la pile.
+ * Un vrai `<input type="range">`, invisible, couvre toute la jauge : clavier,
+ * focus et lecteurs d'écran fonctionnent sans rien réinventer.
+ */
+function ThresholdGauge(props: {
+  name: string;
+  percent: number;
+  value: number;
+  level: Level;
+  onInput: (value: number) => void;
+  onCommit: () => void;
+}) {
+  const style = {
+    "--percent": `${props.percent}%`,
+    "--threshold": `${props.value}%`,
+  } as CSSProperties;
+  return (
+    <div className={`gauge editing ${props.level}`} style={style}>
+      <div className="gauge-body">
+        <div className="gauge-fill" />
+        <div className="gauge-danger" />
+        <div className="gauge-threshold">
+          <span className="gauge-label">{props.value} %</span>
+        </div>
+        <input
+          type="range"
+          // Le curseur couvre toute la pile (0-100) pour que le pouce tombe
+          // pile sous le doigt, mais la valeur reste entre MIN et MAX.
+          min={0}
+          max={100}
+          step={5}
+          value={props.value}
+          aria-label={`Seuil d'alerte de ${props.name}`}
+          aria-valuetext={`${props.value} %`}
+          onChange={(e) =>
+            props.onInput(
+              Math.min(THRESHOLD_MAX, Math.max(THRESHOLD_MIN, Number(e.target.value))),
+            )
+          }
+          onPointerUp={props.onCommit}
+          onKeyUp={props.onCommit}
+          onBlur={props.onCommit}
+        />
+      </div>
+      <div className="gauge-cap" />
+    </div>
+  );
+}
+
 /** Petit éclair, dessiné en SVG pour suivre la couleur du texte. */
 export function BoltIcon() {
   return (
@@ -79,15 +134,34 @@ function DeviceMeta(props: { device: Device; level: Level }) {
   return <>{describeDevice(device)}</>;
 }
 
-/** Carte d'un appareil : pictogramme, nom, pourcentage, jauge, et son icône dans le tray. */
+/**
+ * Carte d'un appareil : pictogramme, nom, pourcentage, jauge, son seuil
+ * d'alerte (réglable directement sur la jauge) et son icône dans le tray.
+ */
 export function DeviceCard(props: {
   device: Device;
-  threshold: number;
+  /** Seuil par défaut (curseur « Seuil de batterie faible »). */
+  defaultThreshold: number;
+  /** Seuil propre à cet appareil, s'il en a un. */
+  ownThreshold: number | undefined;
+  /** Enregistre un seuil propre, ou revient au seuil par défaut (`undefined`). */
+  onThresholdChange: (threshold: number | undefined) => void;
   shownInTray: boolean;
   onToggleTray: (shown: boolean) => void;
 }) {
-  const { device, threshold, shownInTray } = props;
+  const { device, defaultThreshold, ownThreshold, shownInTray } = props;
+  const [editing, setEditing] = useState(false);
+  // Valeur pendant le glissement : on n'enregistre qu'au relâchement.
+  const [draft, setDraft] = useState<number | null>(null);
+  const threshold = draft ?? ownThreshold ?? defaultThreshold;
+  const custom = ownThreshold !== undefined;
   const level = batteryLevel(device.percent, threshold);
+
+  const commit = () => {
+    if (draft === null) return;
+    if (draft !== (ownThreshold ?? defaultThreshold)) props.onThresholdChange(draft);
+    setDraft(null);
+  };
   const classes = ["device-card", level];
   if (device.charging) classes.push("charging");
   if (!shownInTray) classes.push("muted");
@@ -115,7 +189,47 @@ export function DeviceCard(props: {
           <span className="unit">%</span>
         </div>
       </div>
-      <BatteryGauge percent={device.percent} threshold={threshold} level={level} />
+      {editing ? (
+        <ThresholdGauge
+          name={device.name}
+          percent={device.percent}
+          value={threshold}
+          level={level}
+          onInput={setDraft}
+          onCommit={commit}
+        />
+      ) : (
+        <BatteryGauge percent={device.percent} threshold={threshold} level={level} />
+      )}
+      {editing && (
+        <div className="threshold-hint">
+          <span>
+            {device.percent <= threshold
+              ? "Déjà sous ce seuil : l'alerte part à la prochaine lecture."
+              : `Encore ${device.percent - threshold} points avant l'alerte.`}
+          </span>
+          {custom && (
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => props.onThresholdChange(undefined)}
+            >
+              Remettre {defaultThreshold} %
+            </button>
+          )}
+        </div>
+      )}
+      <div className="device-foot">
+        <span>Alerte batterie faible</span>
+        <button
+          type="button"
+          className={`threshold-chip${custom ? " custom" : ""}`}
+          aria-expanded={editing}
+          onClick={() => setEditing(!editing)}
+        >
+          {editing ? "Terminé" : `Sous ${threshold} %${custom ? "" : " (par défaut)"}`}
+        </button>
+      </div>
       <div className="device-foot">
         <span>Icône dans la zone de notification</span>
         <Switch
