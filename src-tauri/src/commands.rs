@@ -1,0 +1,48 @@
+//! Commandes appelées depuis React avec `invoke("nom_de_la_commande")`.
+//!
+//! C'est l'équivalent des routes d'une API : chaque fonction marquée
+//! `#[tauri::command]` est déclarée dans `lib.rs` (`generate_handler!`)
+//! et appelée côté front dans `src/api.ts`. Les arguments et les valeurs
+//! de retour sont convertis en JSON automatiquement grâce à serde.
+
+use crate::poller;
+use crate::settings::{self, Settings};
+use crate::sources::Device;
+use crate::state::AppState;
+use tauri::{AppHandle, State};
+
+#[tauri::command]
+pub fn get_settings(state: State<AppState>) -> Settings {
+    state.settings()
+}
+
+#[tauri::command]
+pub fn save_settings(
+    app: AppHandle,
+    state: State<AppState>,
+    settings: Settings,
+) -> Result<Settings, String> {
+    let settings = settings.sanitized();
+    settings::save(&app, &settings)?;
+    let previous = state.settings();
+    state.set_settings(settings.clone());
+    // Seuil ou appareils masqués : on réaffiche la dernière lecture,
+    // inutile d'interroger le matériel.
+    poller::refresh_display(&app);
+    // Nouvel intervalle : on réveille la boucle pour qu'il s'applique
+    // tout de suite, sinon il attendrait la fin de l'attente en cours.
+    if settings.poll_interval_secs != previous.poll_interval_secs {
+        state.wake_poller();
+    }
+    Ok(settings)
+}
+
+#[tauri::command]
+pub fn get_devices(state: State<AppState>) -> Vec<Device> {
+    state.devices()
+}
+
+#[tauri::command]
+pub fn refresh(state: State<AppState>) {
+    state.wake_poller();
+}
