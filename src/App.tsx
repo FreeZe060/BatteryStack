@@ -93,6 +93,13 @@ export default function App() {
     update({ hiddenDevices: shown ? others : [...others, id] });
   };
 
+  const setDeviceThreshold = (id: string, value: number | undefined) => {
+    if (!settings) return;
+    // Copie sans l'appareil, puis on le remet s'il a un seuil propre.
+    const { [id]: _previous, ...others } = settings.deviceThresholds;
+    update({ deviceThresholds: value === undefined ? others : { ...others, [id]: value } });
+  };
+
   const toggleAutostart = async (on: boolean) => {
     try {
       if (on) await enable();
@@ -164,7 +171,9 @@ export default function App() {
               <DeviceCard
                 key={d.id}
                 device={d}
-                threshold={threshold}
+                defaultThreshold={threshold}
+                ownThreshold={settings.deviceThresholds[d.id]}
+                onThresholdChange={(value) => setDeviceThreshold(d.id, value)}
                 shownInTray={!settings.hiddenDevices.includes(d.id)}
                 onToggleTray={(shown) => setShownInTray(d.id, shown)}
               />
@@ -177,7 +186,7 @@ export default function App() {
         <div className="card">
           <SettingRow
             title="Seuil de batterie faible"
-            description="Le trait sur chaque jauge montre ce seuil."
+            description="Pour les appareils sans seuil propre. Règle le seuil d'un appareil depuis sa carte."
             control={<span className="value-badge">{threshold} %</span>}
             below={
               // Le curseur ne met à jour que l'affichage pendant le glissement ;
