@@ -28,6 +28,7 @@ export default function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [autostart, setAutostart] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [thresholdDraft, setThresholdDraft] = useState<number | null>(null);
 
   // Chargement initial + écoute des mises à jour envoyées par Rust.
   useEffect(() => {
@@ -49,6 +50,16 @@ export default function App() {
     } catch (e) {
       setError(String(e));
     }
+  };
+
+  // Valeur du curseur en cours de glissement (null = pas de glissement).
+  const threshold = thresholdDraft ?? settings?.lowBatteryThreshold ?? 0;
+  const commitThreshold = () => {
+    if (thresholdDraft === null) return;
+    if (thresholdDraft !== settings?.lowBatteryThreshold) {
+      update({ lowBatteryThreshold: thresholdDraft });
+    }
+    setThresholdDraft(null);
   };
 
   const toggleHidden = (id: string) => {
@@ -93,7 +104,7 @@ export default function App() {
               const hidden = settings.hiddenDevices.includes(d.id);
               return (
                 <li key={d.id} className={hidden ? "hidden" : undefined}>
-                  <span className={`level ${levelClass(d.percent, settings.lowBatteryThreshold)}`}>
+                  <span className={`level ${levelClass(d.percent, threshold)}`}>
                     {d.percent} %
                   </span>
                   <span className="name">{d.name}</span>
@@ -111,14 +122,19 @@ export default function App() {
       <section>
         <h2>Alertes</h2>
         <label className="row">
-          Seuil de batterie faible : <strong>{settings.lowBatteryThreshold} %</strong>
+          Seuil de batterie faible : <strong>{threshold} %</strong>
+          {/* Le curseur ne met à jour que l'affichage pendant le glissement ;
+              on enregistre une seule fois, quand on le lâche. */}
           <input
             type="range"
             min={5}
             max={50}
             step={5}
-            value={settings.lowBatteryThreshold}
-            onChange={(e) => update({ lowBatteryThreshold: Number(e.target.value) })}
+            value={threshold}
+            onChange={(e) => setThresholdDraft(Number(e.target.value))}
+            onPointerUp={commitThreshold}
+            onKeyUp={commitThreshold}
+            onBlur={commitThreshold}
           />
         </label>
         <label className="row inline">
