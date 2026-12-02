@@ -20,6 +20,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 - Source Razer : batterie de la Razer Naga V3 Pro (et de la Naga Pro, à confirmer) via son dongle HyperSpeed, par le protocole HID de Razer.
 - Exemple `hid_scan` pour lister les périphériques HID et tester la commande batterie Razer.
 - Source HyperX : batterie du HyperX Cloud Alpha Wireless via son dongle ; le casque disparaît du tray quand il est éteint.
+- Source Logitech : batterie et état de charge des appareils HID++ 2.0 (souris, claviers, casques) derrière un récepteur Unifying, Bolt ou Lightspeed, ou branchés en USB ; nom et type lus sur l'appareil. Non vérifié sur du vrai matériel.
 - `hid_scan` teste aussi les commandes HyperX et affiche les réponses brutes.
 - Une icône par appareil dans la zone de notification, avec un pictogramme selon le type (casque, souris, manette, clavier) et le pourcentage ; chaque appareil garde le même emplacement d'un lancement à l'autre.
 - Icônes du tray dans le style de Windows 11 : grand pictogramme au trait, blanc ou noir selon le thème de la barre des tâches, pourcentage en petit et coloré dans le coin, dessin à la taille exacte de l'écran (125 %, 150 %…).
