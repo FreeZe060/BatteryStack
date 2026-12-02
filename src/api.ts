@@ -17,6 +17,8 @@ export type Device = {
 export type Settings = {
   pollIntervalSecs: number;
   lowBatteryThreshold: number;
+  /** Seuils propres à certains appareils : identifiant → pourcentage. */
+  deviceThresholds: Record<string, number>;
   notifyLowBattery: boolean;
   hiddenDevices: string[];
 };

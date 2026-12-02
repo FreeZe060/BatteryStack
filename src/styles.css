@@ -69,11 +69,12 @@ button:hover { border-color: var(--muted); }
   border-radius: 8px;
 }
 
-.devices li {
+.devices li { padding: 10px 12px; }
+
+.device-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 12px;
 }
 
 .devices li + li { border-top: 1px solid var(--border); }
@@ -99,3 +100,106 @@ button:hover { border-color: var(--muted); }
 .row.inline { flex-direction: row; align-items: center; gap: 8px; }
 
 .error { color: var(--low); }
+
+.hint { font-size: 12px; margin: 4px 0 0; }
+
+/* Pastille « Alerte 20 % » : ouvre le réglage du seuil de l'appareil. */
+.chip {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: var(--muted);
+  background: transparent;
+  white-space: nowrap;
+}
+.chip.custom { color: var(--fg); border-color: var(--low); }
+.chip[aria-expanded="true"] { background: var(--card); color: var(--fg); }
+
+.link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--muted);
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 12px;
+}
+.link:hover { color: var(--fg); }
+
+/* --- Seuil par appareil : une jauge de batterie qu'on règle au doigt --- */
+.threshold {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--card);
+  animation: threshold-open 160ms ease-out;
+}
+@keyframes threshold-open {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .threshold { animation: none; }
+}
+
+.threshold-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+}
+.threshold-head strong { color: var(--low); font-variant-numeric: tabular-nums; }
+
+.gauge {
+  position: relative;
+  height: 26px;
+  margin: 12px 0 6px;
+  border-radius: 7px;
+  border: 1.5px solid var(--border);
+  overflow: hidden;
+}
+/* Niveau actuel de la batterie. */
+.gauge-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--level);
+  background: color-mix(in srgb, var(--tone, var(--ok)) 40%, transparent);
+  transition: width 300ms ease;
+}
+/* Zone où l'alerte se déclenche, hachurée. */
+.gauge-danger {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--threshold);
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--low) 45%, transparent) 0 4px,
+    color-mix(in srgb, var(--low) 20%, transparent) 4px 8px
+  );
+}
+.gauge.ok { --tone: var(--ok); }
+.gauge.mid { --tone: var(--mid); }
+.gauge.low { --tone: var(--low); }
+.gauge-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--threshold);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--low);
+}
+/* Le curseur natif, rendu invisible, posé sur toute la jauge : on garde
+   le clavier et l'accessibilité sans dessiner un second curseur. */
+.gauge input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.gauge:focus-within { outline: 2px solid var(--fg); outline-offset: 2px; }
+
+.threshold-status { font-size: 12px; margin: 0; }
