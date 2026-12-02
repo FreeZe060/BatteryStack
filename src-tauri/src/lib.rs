@@ -1,6 +1,7 @@
 //! Point d'entrée de BatteryStack : démarre Tauri et branche les modules.
 //!
 //! Carte des modules (détails dans `docs/architecture.md`) :
+//! - `alerts.rs`   : quand notifier une batterie faible ;
 //! - `sources/`    : lecture des batteries (Bluetooth aujourd'hui, marques plus tard) ;
 //! - `poller.rs`   : boucle qui lit les batteries toutes les N secondes ;
 //! - `tray.rs`     : icône de la zone de notification, infobulle, menu ;
@@ -13,6 +14,7 @@
 //! Au repos, il n'y a aucune fenêtre : seulement l'icône du tray et le thread
 //! de lecture.
 
+mod alerts;
 mod commands;
 mod icon;
 mod poller;
