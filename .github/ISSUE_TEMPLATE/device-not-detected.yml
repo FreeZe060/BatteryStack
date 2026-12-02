@@ -1,0 +1,73 @@
+name: Device not detected / Appareil non détecté
+description: My wireless device does not show up in BatteryStack, or shows a wrong value.
+title: "[Device] <brand> <model>"
+labels: ["device support"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! With your device's USB identifiers, support can often be added quickly.
+        Merci ! Tu peux écrire en français.
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      description: Brand and exact model.
+      placeholder: Logitech G Pro X Superlight 2
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection
+      options:
+        - USB dongle (2.4 GHz)
+        - Bluetooth
+        - USB cable
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: problem
+    attributes:
+      label: What happens?
+      options:
+        - The device does not appear at all
+        - The device appears with a wrong percentage
+        - The charging state is wrong
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: hid-scan
+    attributes:
+      label: hid_scan output
+      description: |
+        If you can build the project, plug in the dongle, turn the device on, then run in `src-tauri/`:
+        `cargo run --example hid_scan`
+        and paste the full output here. It lists vendor ID, product ID and HID collections; it contains no personal data.
+      render: text
+  - type: textarea
+    id: hardware-ids
+    attributes:
+      label: Hardware IDs (if you cannot run hid_scan)
+      description: |
+        Device Manager > find the dongle (often under "Human Interface Devices" or "Mice") > right click > Properties > Details > "Hardware Ids". Paste the lines that look like `USB\VID_1532&PID_00E8`.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: BatteryStack version
+      description: Shown in Windows Settings > Apps > Installed apps.
+      placeholder: 0.1.0
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2
+  - type: checkboxes
+    id: vendor
+    attributes:
+      label: Vendor software
+      options:
+        - label: The vendor app (Synapse, G HUB, iCUE, GG…) is running at the same time
