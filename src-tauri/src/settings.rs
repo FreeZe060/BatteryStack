@@ -27,6 +27,9 @@ pub struct Settings {
     pub notify_low_battery: bool,
     /// Afficher une notification quand un appareil en charge atteint 100 %.
     pub notify_full_charge: bool,
+    /// Mode jeu : retenir les notifications tant qu'une appli est en plein
+    /// écran, et les envoyer (regroupées) à la sortie.
+    pub quiet_in_fullscreen: bool,
     /// Identifiants des appareils que l'utilisateur a choisi de masquer.
     pub hidden_devices: Vec<String>,
     /// Afficher les batteries dans un widget sur la barre des tâches
@@ -41,6 +44,7 @@ impl Default for Settings {
             low_battery_threshold: 20,
             notify_low_battery: true,
             notify_full_charge: true,
+            quiet_in_fullscreen: true,
             hidden_devices: Vec::new(),
             taskbar_widget: false,
         }
