@@ -4,7 +4,7 @@ Ce document explique comment l'appli est construite, pour qu'un nouveau dévelop
 
 ## En une phrase
 
-Un programme Rust tourne en permanence sans fenêtre : il lit les batteries toutes les minutes et met à jour une icône de la zone de notification. La fenêtre de réglages (React) n'existe que quand on l'ouvre.
+Un programme Rust tourne en permanence sans fenêtre : il lit les batteries toutes les minutes et met à jour une icône par appareil dans la zone de notification. La fenêtre de réglages (React) n'existe que quand on l'ouvre.
 
 ## Les deux moitiés
 
@@ -24,8 +24,8 @@ Si tu viens de Node : `src-tauri/` joue le rôle d'un back qui tourne en continu
 | `state.rs` | `AppState` : état partagé entre threads (réglages, dernière lecture…) | non |
 | `poller.rs` | boucle de lecture + mise à jour de l'affichage | non |
 | `alerts.rs` | règle « quand notifier une batterie faible » (logique pure, testée) | non |
-| `tray.rs` | icône, infobulle, menu clic droit | non |
-| `icon.rs` | dessin de l'icône 32×32 avec le pourcentage (logique pure, testée) | non |
+| `tray.rs` | une icône par appareil (emplacements stables), infobulle, menu clic droit | non |
+| `icon.rs` | dessin des icônes 32×32 : pictogramme du type d'appareil et pourcentage (logique pure, testée) | non |
 | `settings.rs` | réglages lus et écrits en JSON (testé) | non |
 | `commands.rs` | fonctions appelées par React avec `invoke()` | non |
 | `window.rs` | ouverture de la fenêtre de réglages | non |
@@ -61,10 +61,22 @@ flowchart LR
 
 1. Le thread de `poller.rs` se réveille, appelle `read()` sur chaque source et obtient une liste de `Device`.
 2. Si la liste a changé, il la stocke dans `AppState` et émet l'événement `devices-updated` vers React (s'il n'y a pas de fenêtre, personne n'écoute, ça ne coûte rien).
-3. `refresh_display()` retire les appareils masqués, redessine l'icône **seulement si l'affichage change**, et demande à `alerts.rs` s'il faut notifier.
+3. `refresh_display()` retire les appareils masqués, redessine les icônes **seulement si l'affichage change**, et demande à `alerts.rs` s'il faut notifier.
 4. Dans l'autre sens, React appelle `save_settings`. Rust enregistre le JSON puis appelle `refresh_display()` : la dernière lecture est réaffichée sans interroger le matériel.
 
 Les types sont partagés à la main entre `Device` / `Settings` (Rust) et `src/api.ts` (TypeScript). `#[serde(rename_all = "camelCase")]` convertit `low_battery_threshold` en `lowBatteryThreshold`. Si tu modifies une struct, modifie le type TS dans la même PR.
+
+## Une icône par appareil
+
+Chaque `Device` porte un `kind` (casque, souris, manette, clavier, autre) qui choisit le pictogramme dessiné par `icon.rs`. Les sources de marque le connaissent (modèle Razer = souris), le Bluetooth le devine d'après le nom.
+
+Windows reconnaît une icône de tray à l'exécutable et à un numéro attribué dans l'ordre de création ; c'est ce couple qui lui sert à retenir si l'utilisateur l'a sortie du menu `^`. `tray.rs` garde donc ce numéro stable :
+
+- l'icône principale (grise, affichée seulement quand aucun appareil n'est visible) est créée en premier ;
+- chaque appareil reçoit un emplacement (`slot-0`, `slot-1`…) mémorisé dans `tray-slots.json` ;
+- les emplacements sont créés dans l'ordre et jamais détruits : un appareil absent est seulement masqué (`set_visible(false)`).
+
+Au-delà de 8 appareils, un nouveau venu reprend l'emplacement d'un appareil absent.
 
 ## Pourquoi c'est sobre
 

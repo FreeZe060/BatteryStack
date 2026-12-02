@@ -4,11 +4,14 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
+export type DeviceKind = "headset" | "mouse" | "keyboard" | "controller" | "other";
+
 export type Device = {
   id: string;
   name: string;
   percent: number;
   source: string;
+  kind: DeviceKind;
 };
 
 export type Settings = {

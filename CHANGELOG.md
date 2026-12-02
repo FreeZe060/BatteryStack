@@ -21,6 +21,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 - Exemple `hid_scan` pour lister les périphériques HID et tester la commande batterie Razer.
 - Source HyperX : batterie du HyperX Cloud Alpha Wireless via son dongle ; le casque disparaît du tray quand il est éteint.
 - `hid_scan` teste aussi les commandes HyperX et affiche les réponses brutes.
+- Une icône par appareil dans la zone de notification, avec un pictogramme selon le type (casque, souris, manette, clavier) et le pourcentage ; chaque appareil garde le même emplacement d'un lancement à l'autre.
 - Mode démo (`npm run dev:demo`) : appareils factices qui varient toutes les 3 secondes, pour tester l'interface sans périphériques.
 
 [Non publié]: https://github.com/FreeZe060/BatteryStack/commits/main

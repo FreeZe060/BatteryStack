@@ -54,6 +54,7 @@ mod tests {
             name: "Casque".into(),
             percent,
             source: "test",
+            kind: crate::sources::DeviceKind::Other,
         }
     }
 

@@ -1,4 +1,5 @@
-//! Dessin de l'icône du tray : un carré coloré avec le pourcentage dedans.
+//! Dessin des icônes du tray : un carré coloré avec le pourcentage dedans,
+//! et pour l'icône d'un appareil, un pictogramme (casque, souris…) au-dessus.
 //!
 //! On dessine nous-mêmes les pixels (32×32, RGBA) avec une mini police de
 //! chiffres 3×5. Pas besoin de bibliothèque graphique ni de fichiers d'images :
@@ -6,6 +7,8 @@
 //!
 //! Windows affiche les icônes du tray en 16×16 à 100 % d'échelle, en 32×32
 //! à 200 %. On fournit du 32×32 et Windows réduit si besoin.
+
+use crate::sources::DeviceKind;
 
 pub const SIZE: u32 = 32;
 
@@ -48,27 +51,110 @@ pub fn placeholder() -> Vec<u8> {
     render(None, 0)
 }
 
-/// Renvoie les pixels RGBA (32 × 32 × 4 octets) de l'icône.
-pub fn render(percent: Option<u8>, low_threshold: u8) -> Vec<u8> {
+/// Le pourcentage seul, en grand (un tiret si `None`).
+fn render(percent: Option<u8>, low_threshold: u8) -> Vec<u8> {
     let mut pixels = vec![0u8; (SIZE * SIZE * 4) as usize];
-    let bg = background(percent, low_threshold);
+    draw_background(&mut pixels, background(percent, low_threshold));
+    let glyphs = glyphs_for(percent);
+    // Deux chiffres : pixels de 4×4 (12×20 par chiffre). Trois chiffres
+    // (« 100 ») : on réduit à 3×3 pour que ça rentre.
+    let (scale, gap) = if glyphs.len() >= 3 { (3, 1) } else { (4, 2) };
+    let top = (SIZE as i32 - 5 * scale) / 2;
+    draw_text(&mut pixels, &glyphs, top, scale, gap);
+    pixels
+}
 
-    // Fond : carré aux coins arrondis (on laisse transparents les pixels
-    // trop loin du centre de chaque coin).
-    let radius = 6i32;
-    for y in 0..SIZE as i32 {
-        for x in 0..SIZE as i32 {
-            let cx = x.clamp(radius, SIZE as i32 - 1 - radius);
-            let cy = y.clamp(radius, SIZE as i32 - 1 - radius);
-            let (dx, dy) = (x - cx, y - cy);
-            if dx * dx + dy * dy <= radius * radius {
-                put(&mut pixels, x, y, bg);
+/// Icône d'un appareil : son pictogramme en haut, son pourcentage en bas.
+pub fn render_device(percent: u8, low_threshold: u8, kind: DeviceKind) -> Vec<u8> {
+    let mut pixels = vec![0u8; (SIZE * SIZE * 4) as usize];
+    draw_background(&mut pixels, background(Some(percent), low_threshold));
+    // Pictogramme 13×10 centré, lignes 2 à 11.
+    let picto = pictogram(kind);
+    let left = (SIZE as i32 - PICTO_W) / 2;
+    for (row, line) in picto.iter().enumerate() {
+        for (col, ch) in line.bytes().enumerate() {
+            if ch == b'X' {
+                put(&mut pixels, left + col as i32, 2 + row as i32, WHITE);
             }
         }
     }
+    // Chiffres 3×5 agrandis 3 fois (9×15), lignes 15 à 29.
+    draw_text(&mut pixels, &glyphs_for(Some(percent)), 15, 3, 2);
+    pixels
+}
 
-    // Texte : « 87 », « 100 » ou « - ».
-    let glyphs: Vec<[u8; 5]> = match percent {
+/// Largeur des pictogrammes, en pixels.
+const PICTO_W: i32 = 13;
+
+/// Pictogrammes 13×10 dessinés à la main (`X` = pixel blanc).
+fn pictogram(kind: DeviceKind) -> &'static [&'static str; 10] {
+    match kind {
+        DeviceKind::Headset => &[
+            "...XXXXXXX...",
+            ".XX.......XX.",
+            "X...........X",
+            "X...........X",
+            "X...........X",
+            "XXX.......XXX",
+            "XXXX.....XXXX",
+            "XXXX.....XXXX",
+            "XXXX.....XXXX",
+            ".XXX.....XXX.",
+        ],
+        DeviceKind::Mouse => &[
+            "....XXXXX....",
+            "...X..X..X...",
+            "...X..X..X...",
+            "...X..X..X...",
+            "...XXXXXXX...",
+            "...X.....X...",
+            "...X.....X...",
+            "...X.....X...",
+            "....X...X....",
+            ".....XXX.....",
+        ],
+        DeviceKind::Controller => &[
+            ".............",
+            "..XXXX.XXXX..",
+            ".XXXXXXXXXXX.",
+            "XX.XXXXXXX.XX",
+            "X...XXXXX.X.X",
+            "XX.XXXXXXX.XX",
+            "XXXXXXXXXXXXX",
+            "XXXX.....XXXX",
+            "XXX.......XXX",
+            ".X.........X.",
+        ],
+        DeviceKind::Keyboard => &[
+            ".............",
+            "XXXXXXXXXXXXX",
+            "X.X.X.X.X.X.X",
+            "XXXXXXXXXXXXX",
+            "X.X.X.X.X.X.X",
+            "XXXXXXXXXXXXX",
+            "X..X.....X..X",
+            "XXXXXXXXXXXXX",
+            ".............",
+            ".............",
+        ],
+        DeviceKind::Other => &[
+            ".............",
+            "XXXXXXXXXXX..",
+            "X.........X..",
+            "X.XXXXXXX.XXX",
+            "X.XXXXXXX.XXX",
+            "X.XXXXXXX.XXX",
+            "X.XXXXXXX.XXX",
+            "X.........X..",
+            "XXXXXXXXXXX..",
+            ".............",
+        ],
+    }
+}
+
+/// Les glyphes à écrire : « 87 », « 100 » ou « - ».
+fn glyphs_for(percent: Option<u8>) -> Vec<[u8; 5]> {
+    match percent {
         None => vec![DASH],
         Some(p) => p
             .min(100)
@@ -76,23 +162,39 @@ pub fn render(percent: Option<u8>, low_threshold: u8) -> Vec<u8> {
             .bytes()
             .map(|b| DIGITS[(b - b'0') as usize])
             .collect(),
-    };
-    // Deux chiffres : pixels de 4×4 (12×20 par chiffre). Trois chiffres
-    // (« 100 ») : on réduit à 3×3 pour que ça rentre.
-    let (scale, gap) = if glyphs.len() >= 3 { (3, 1) } else { (4, 2) };
+    }
+}
+
+/// Fond : carré aux coins arrondis (on laisse transparents les pixels
+/// trop loin du centre de chaque coin).
+fn draw_background(pixels: &mut [u8], bg: [u8; 3]) {
+    let radius = 6i32;
+    for y in 0..SIZE as i32 {
+        for x in 0..SIZE as i32 {
+            let cx = x.clamp(radius, SIZE as i32 - 1 - radius);
+            let cy = y.clamp(radius, SIZE as i32 - 1 - radius);
+            let (dx, dy) = (x - cx, y - cy);
+            if dx * dx + dy * dy <= radius * radius {
+                put(pixels, x, y, bg);
+            }
+        }
+    }
+}
+
+/// Écrit des glyphes 3×5 agrandis `scale` fois, centrés horizontalement.
+/// Au-delà de deux chiffres, l'espace entre eux est réduit à 1 pixel.
+fn draw_text(pixels: &mut [u8], glyphs: &[[u8; 5]], top: i32, scale: i32, gap: i32) {
+    let gap = if glyphs.len() >= 3 { 1 } else { gap };
     let glyph_w = 3 * scale;
     let text_w = glyphs.len() as i32 * glyph_w + (glyphs.len() as i32 - 1) * gap;
-    let text_h = 5 * scale;
     let left = (SIZE as i32 - text_w) / 2;
-    let top = (SIZE as i32 - text_h) / 2;
-
     for (i, glyph) in glyphs.iter().enumerate() {
         let gx = left + i as i32 * (glyph_w + gap);
         for (row, bits) in glyph.iter().enumerate() {
             for col in 0..3 {
                 if bits & (0b100 >> col) != 0 {
                     fill(
-                        &mut pixels,
+                        pixels,
                         gx + col * scale,
                         top + row as i32 * scale,
                         scale,
@@ -102,7 +204,6 @@ pub fn render(percent: Option<u8>, low_threshold: u8) -> Vec<u8> {
             }
         }
     }
-    pixels
 }
 
 fn put(pixels: &mut [u8], x: i32, y: i32, rgb: [u8; 3]) {
@@ -130,6 +231,28 @@ mod tests {
         assert_eq!(render(Some(87), 20).len(), 32 * 32 * 4);
         assert_eq!(render(Some(100), 20).len(), 32 * 32 * 4);
         assert_eq!(render(None, 20).len(), 32 * 32 * 4);
+        for kind in [
+            DeviceKind::Headset,
+            DeviceKind::Mouse,
+            DeviceKind::Keyboard,
+            DeviceKind::Controller,
+            DeviceKind::Other,
+        ] {
+            assert_eq!(render_device(100, 20, kind).len(), 32 * 32 * 4);
+        }
+    }
+
+    #[test]
+    fn les_pictogrammes_font_13_pixels_de_large() {
+        for kind in [
+            DeviceKind::Headset,
+            DeviceKind::Mouse,
+            DeviceKind::Keyboard,
+            DeviceKind::Controller,
+            DeviceKind::Other,
+        ] {
+            assert!(pictogram(kind).iter().all(|l| l.len() == PICTO_W as usize));
+        }
     }
 
     #[test]
