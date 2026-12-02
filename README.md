@@ -18,7 +18,7 @@ L'icône montre l'appareil le plus faible. Clic gauche : réglages. Clic droit :
 - **Appareils Bluetooth** dont Windows connaît déjà la batterie, c'est-à-dire ceux dont le pourcentage apparaît dans Paramètres > Bluetooth et appareils. La valeur est lue directement dans la propriété Windows `DEVPKEY_Bluetooth_Battery`, sans PowerShell ni processus externe. Seuls les appareils connectés sont affichés.
 - Réglages : seuil d'alerte, notifications, fréquence de lecture, appareils à masquer, lancement au démarrage.
 
-- **Souris Razer avec dongle** : Razer Naga Pro (dongle HyperSpeed ou câble). La batterie est demandée au dongle par le protocole HID de Razer.
+- **Souris Razer avec dongle** : Razer Naga V3 Pro (vérifiée), Razer Naga Pro (à confirmer). La batterie est demandée au dongle par le protocole HID de Razer.
 
 Pas encore géré : les autres marques à dongle 2,4 GHz (HyperX, Logitech, SteelSeries…). Chaque marque a son protocole et arrive comme une nouvelle « source » (voir [Architecture](#architecture)).
 
