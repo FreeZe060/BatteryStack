@@ -197,6 +197,41 @@ impl Bolt {
     }
 }
 
+/// Pictogramme seul, sans pourcentage, sur `size` × `size` pixels (RGBA).
+/// Utilisé par le widget de la barre des tâches.
+pub fn pictogram_image(kind: DeviceKind, size: u32, light_taskbar: bool) -> Vec<u8> {
+    let style = Style {
+        size,
+        light_taskbar,
+    };
+    let mut canvas = Canvas::new(size);
+    draw_pictogram(
+        &mut canvas,
+        &Transform::fit(size, 1.0),
+        kind,
+        palette(style).foreground,
+    );
+    canvas.pixels
+}
+
+/// Couleur du texte et des traits : blanc sur barre sombre, noir sur barre claire.
+pub fn foreground(light_taskbar: bool) -> [u8; 3] {
+    palette(Style {
+        size: DEFAULT_SIZE,
+        light_taskbar,
+    })
+    .foreground
+}
+
+/// Couleur d'un niveau de batterie (vert, jaune ou rouge) pour ce thème.
+pub fn level_rgb(percent: u8, low_threshold: u8, light_taskbar: bool) -> [u8; 3] {
+    let style = Style {
+        size: DEFAULT_SIZE,
+        light_taskbar,
+    };
+    level_color(percent, low_threshold, palette(style))
+}
+
 /// Part du côté de l'icône occupée par le pictogramme.
 const PICTO_SHARE: f32 = 0.9;
 

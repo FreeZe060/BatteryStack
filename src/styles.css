@@ -61,6 +61,7 @@
   --good-fill: #3ca33c;
   --warning-fill: #e39a1a;
   --critical-fill: #d93a2b;
+  --on-good: #ffffff; /* éclair sur une pastille verte */
 
   /* Rayons : plus l'objet est important, plus il est arrondi. */
   --radius-control: 4px;
@@ -112,6 +113,7 @@
     --good-fill: #6ccb5f;
     --warning-fill: #f2c94c;
     --critical-fill: #ff7b88;
+    --on-good: #0b2a07;
   }
 }
 
@@ -397,6 +399,10 @@ h1 {
   font-size: 12px;
 }
 
+.device-foot + .device-foot {
+  margin-top: 0;
+}
+
 /* Jauge en forme de pile : corps + petit téton à droite. */
 .gauge {
   display: flex;
@@ -466,33 +472,182 @@ h1 {
     width: 4px;
   }
 }
-.level.ok { background: var(--ok); }
-.level.mid { background: var(--mid); }
-.level.low { background: var(--low); }
-.level.charging {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  background: linear-gradient(90deg, var(--ok), #3fb950, var(--ok));
-  background-size: 200% 100%;
-  animation: charge-flow 2.4s linear infinite;
-}
-.bolt { width: 8px; height: 12px; flex: none; }
+/* --- Seuil propre à un appareil ----------------------------------------- */
 
-/* Le dégradé « coule » doucement dans la pastille pendant la charge. */
-@keyframes charge-flow {
-  from { background-position: 200% 0; }
-  to { background-position: 0 0; }
+.threshold-chip {
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  height: 24px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--control-stroke);
+  border-bottom-color: var(--control-stroke-bottom);
+  background: var(--control);
+  font-variant-numeric: tabular-nums;
 }
-@media (prefers-reduced-motion: reduce) {
-  .level.charging { animation: none; }
+.threshold-chip:hover {
+  background: var(--control-hover);
+}
+/* Un seuil propre se signale par un liseré de la couleur d'alerte. */
+.threshold-chip.custom {
+  border-color: color-mix(in srgb, var(--critical) 55%, transparent);
+  color: var(--critical);
+  font-weight: 600;
+}
+.threshold-chip[aria-expanded="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
 }
 
-.charge-state {
-  display: block;
+/* En réglage, la pile grandit pour être facile à attraper. */
+.gauge.editing {
+  margin-top: var(--space-6);
+}
+.gauge.editing .gauge-body {
+  height: 28px;
+  padding: 3px;
+  border-radius: 8px;
+  animation: gauge-grow 0.35s var(--ease) both;
+}
+.gauge.editing .gauge-fill {
+  border-radius: 5px;
+  animation: none;
+}
+.gauge.editing .gauge-cap {
+  height: 12px;
+  width: 4px;
+}
+@keyframes gauge-grow {
+  from {
+    height: 12px;
+  }
+}
+
+/* Zone où l'alerte se déclenche : hachures rouges par-dessus la pile. */
+.gauge-danger {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) * var(--threshold) / 100%);
+  border-radius: 5px 0 0 5px;
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--critical-fill) 55%, transparent) 0 3px,
+    color-mix(in srgb, var(--critical-fill) 18%, transparent) 3px 7px
+  );
+  transition: width 0.25s var(--ease);
+}
+.gauge.editing .gauge-threshold {
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--critical);
+}
+/* La valeur flotte au-dessus du repère, comme l'infobulle d'un curseur WinUI. */
+.gauge-label {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: var(--radius-control);
+  background: var(--critical);
+  color: var(--on-accent);
   font-size: 11px;
-  color: var(--ok);
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.gauge.editing input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.gauge.editing .gauge-body:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.threshold-hint {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.text-button {
+  font: inherit;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+}
+.text-button:hover {
+  text-decoration: underline;
+}
+
+/* --- En charge ----------------------------------------------------------- */
+
+/* Pastille éclair posée sur le coin de la tuile, comme le badge des icônes
+   du tray : même place (en haut à droite), même couleur. */
+.device-tile {
+  position: relative;
+}
+.charge-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--good-fill);
+  color: var(--on-good);
+  box-shadow: 0 0 0 2px var(--layer-raised);
+}
+.charge-badge svg {
+  width: 8px;
+  height: 12px;
+}
+
+.device-charge {
+  color: var(--good);
+  font-weight: 600;
+}
+
+/* Pendant la charge, un reflet de lumière traverse le remplissage de la
+   jauge de gauche à droite : l'énergie qui rentre. */
+.device-card.charging .gauge-fill {
+  background-image:
+    linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.55) 50%, transparent 70%),
+    linear-gradient(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0) 60%);
+  background-size: 250% 100%, 100% 100%;
+  background-repeat: no-repeat;
+  animation:
+    gauge-in 0.9s var(--ease) both,
+    charge-flow 2.2s linear infinite;
+}
+@keyframes charge-flow {
+  from {
+    background-position: 150% 0, 0 0;
+  }
+  to {
+    background-position: -150% 0, 0 0;
+  }
 }
 
 /* ------------------------------------------------------------------------ */
@@ -676,4 +831,454 @@ h1 {
   .gauge-fill {
     background: Highlight;
   }
+}
+
+/* ------------------------------------------------------------------------ */
+/* Résumé des batteries (fenêtre « summary », raccourci clavier)             */
+/* ------------------------------------------------------------------------ */
+
+/* Le panneau est une fenêtre à part : sans barre de titre, Windows dessine
+   l'acrylique derrière ; on n'ajoute qu'un liseré de lumière. */
+html.summary-window,
+html.summary-window body {
+  height: 100%;
+  overflow: hidden;
+}
+html.summary-window:not(.mica) {
+  background: var(--backdrop);
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--space-4) var(--space-4) 0;
+  box-shadow: inset 0 1px 0 var(--layer-highlight);
+  animation: flyout-in 0.3s var(--ease) both;
+}
+/* Entrée des panneaux Windows 11 : un léger glissement vers le haut. */
+@keyframes flyout-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.summary-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.summary-head > div {
+  min-width: 0;
+}
+.summary-head h1 {
+  font-size: 20px;
+  line-height: 28px;
+}
+.summary-head .subtitle {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.keycaps {
+  display: inline-flex;
+  gap: 3px;
+  margin-top: 4px;
+}
+.keycaps kbd {
+  font: inherit;
+  font-size: 11px;
+  line-height: 18px;
+  min-width: 20px;
+  padding: 0 5px;
+  text-align: center;
+  color: var(--text-secondary);
+  border-radius: var(--radius-control);
+  background: var(--control);
+  border: 1px solid var(--control-stroke);
+  border-bottom-width: 2px;
+}
+
+/* La pile : une cellule par appareil, remplie à hauteur de sa batterie.
+   C'est l'élément phare du panneau, d'où son nom : BatteryStack. */
+.cells {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.cell {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 62px;
+  padding: 0 var(--space-3);
+  border-radius: 10px;
+  background: var(--subtle);
+  border: 1px solid var(--layer-stroke);
+  overflow: hidden;
+}
+
+/* Le « liquide » : un fond teinté de la couleur du niveau, avec un bord
+   lumineux à la surface (le niveau exact). */
+.cell-fill {
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: var(--percent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--fill) 10%, transparent),
+    color-mix(in srgb, var(--fill) 30%, transparent)
+  );
+  border-right: 2px solid var(--fill);
+  animation: cell-fill 0.7s var(--ease) both;
+  /* Les cellules se remplissent l'une après l'autre. */
+  animation-delay: calc(var(--i, 0) * 60ms + 120ms);
+}
+@keyframes cell-fill {
+  from {
+    width: 0;
+  }
+}
+.cell.good {
+  --fill: var(--good-fill);
+}
+.cell.warning {
+  --fill: var(--warning-fill);
+}
+.cell.critical {
+  --fill: var(--critical-fill);
+}
+/* En charge : un reflet traverse le liquide, comme sur la jauge des réglages. */
+.cell.charging .cell-fill {
+  background-image:
+    linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.28) 50%, transparent 70%),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--fill) 10%, transparent),
+      color-mix(in srgb, var(--fill) 30%, transparent)
+    );
+  background-size: 250% 100%, 100% 100%;
+  background-repeat: no-repeat;
+  animation:
+    cell-fill 0.7s var(--ease) both,
+    charge-flow 2.2s linear infinite;
+}
+
+.cell-tile {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-card);
+  background: var(--layer-raised);
+  box-shadow: var(--shadow-layer);
+}
+.cell-tile .pictogram {
+  width: 20px;
+  height: 20px;
+}
+.cell.critical .cell-tile {
+  color: var(--critical);
+}
+
+.cell-text {
+  flex: 1;
+  min-width: 0;
+}
+.cell-name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cell-status {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.cell.critical .cell-status {
+  color: var(--critical);
+  font-weight: 600;
+}
+.cell.charging .cell-status {
+  color: var(--good);
+  font-weight: 600;
+}
+
+.cell-percent {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.cell-percent .unit {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  margin-left: 1px;
+}
+.cell.critical .cell-percent {
+  color: var(--critical);
+}
+
+.empty-cell {
+  height: auto;
+  padding: var(--space-3);
+}
+
+.summary-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: auto calc(-1 * var(--space-4)) 0;
+  padding: 10px var(--space-4);
+  border-top: 1px solid var(--divider);
+  background: var(--layer);
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+.summary-foot .text-button {
+  font: inherit;
+  font-size: 13px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+}
+.summary-foot .text-button:hover {
+  text-decoration: underline;
+}
+
+/* Champ de raccourci : affiche les touches, ou attend la combinaison. */
+.shortcut-field {
+  font: inherit;
+  font-size: 12px;
+  min-width: 120px;
+  height: 32px;
+  padding: 0 var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--control-stroke);
+  border-bottom-color: var(--control-stroke-bottom);
+  background: var(--control);
+  cursor: pointer;
+}
+.shortcut-field:hover {
+  background: var(--control-hover);
+}
+.shortcut-field .keycaps {
+  margin: 0;
+}
+.shortcut-field.recording {
+  color: var(--accent);
+  border-color: var(--accent);
+  border-bottom-width: 2px;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Historique sur 7 jours                                                    */
+/* ------------------------------------------------------------------------ */
+
+.history {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+.history-empty {
+  padding: var(--space-4);
+}
+
+/* Choix de l'appareil : onglets compacts façon « segmented control ». */
+.history-tabs {
+  display: flex;
+  gap: var(--space-1);
+  padding: 3px;
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--subtle);
+}
+.history-tab {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 var(--space-2);
+  font: inherit;
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+.history-tab span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.history-tab .pictogram {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.history-tab[aria-selected="true"] {
+  color: var(--text);
+  font-weight: 600;
+  background: var(--layer-raised);
+  border-color: var(--layer-stroke);
+  box-shadow: var(--shadow-layer);
+}
+
+.history-plot {
+  position: relative;
+  height: 112px;
+  margin-left: 22px; /* place des repères 100 / 50 */
+  cursor: crosshair;
+  touch-action: none;
+}
+.history-plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.history-area-top {
+  stop-color: var(--accent);
+  stop-opacity: 0.28;
+}
+.history-area-bottom {
+  stop-color: var(--accent);
+  stop-opacity: 0;
+}
+.history-area {
+  fill: url(#history-area);
+}
+.history-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  /* Épaisseur en pixels malgré l'étirement du SVG. */
+  vector-effect: non-scaling-stroke;
+}
+/* Les recharges : bandes vertes discrètes derrière la courbe. */
+.history-charge {
+  fill: var(--good-fill);
+  opacity: 0.16;
+}
+.history-day,
+.history-mid {
+  stroke: var(--divider);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.history-threshold {
+  stroke: var(--critical);
+  stroke-width: 1px;
+  stroke-dasharray: 4 4;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.8;
+}
+.history-cursor {
+  stroke: var(--text-secondary);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.history-axis {
+  position: absolute;
+  right: calc(100% + 6px);
+  transform: translateY(-50%);
+  font-size: 10px;
+  line-height: 12px;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+/* Pastille au bout de la courbe : le niveau d'aujourd'hui. */
+.history-now,
+.history-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--layer-raised);
+  pointer-events: none;
+}
+.history-now {
+  left: 100%;
+}
+.history-tip {
+  position: absolute;
+  top: 2px;
+  transform: translateX(-50%);
+  display: grid;
+  padding: 4px 8px;
+  border-radius: var(--radius-control);
+  /* Opaque : la courbe ne doit pas se lire à travers la bulle. */
+  background: var(--backdrop);
+  border: 1px solid var(--layer-stroke);
+  box-shadow: var(--shadow-raised);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.history-tip span {
+  color: var(--text-secondary);
+}
+.history-days {
+  position: relative;
+  height: 16px;
+  margin: var(--space-1) 0 0 22px;
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+.history-days span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.history-facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--divider);
+}
+.history-facts dt {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.history-facts dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+.wear-faster {
+  color: var(--warning);
+}
+.wear-unknown {
+  color: var(--text-tertiary);
+  font-weight: 400;
 }

@@ -50,7 +50,7 @@ pub fn open_settings(app: &AppHandle) {
 }
 
 /// `true` si Windows sait dessiner Mica (Windows 11, build 22000 ou plus).
-fn supports_mica() -> bool {
+pub fn supports_mica() -> bool {
     #[cfg(windows)]
     {
         windows_impl::build_number() >= 22000
