@@ -28,6 +28,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 - Icônes du tray dans le style de Windows 11 : grand pictogramme au trait, blanc ou noir selon le thème de la barre des tâches, pourcentage en petit et coloré dans le coin, dessin à la taille exacte de l'écran (125 %, 150 %…).
 - Widget optionnel dans la barre des tâches : une pastille translucide par appareil (pictogramme, pourcentage, jauge) à gauche de la zone de notification, caché en plein écran.
 - État de charge : éclair sur l'icône et dans les réglages quand un appareil charge (HyperX, Razer), notification « Charge terminée » à 100 %, et pas d'alerte de batterie faible pendant la charge.
+- Source PlayStation : batterie et état de charge des manettes DualShock 4 et DualSense en USB ou avec l'adaptateur sans fil DualShock 4 ; en Bluetooth, seulement si un autre logiciel (Steam…) a déjà activé les rapports complets. Non vérifié sur du vrai matériel.
 - Seuil d'alerte par appareil : chaque appareil peut avoir son propre seuil, réglé sur une jauge dans les réglages ; les autres suivent le seuil par défaut.
 - Raccourci clavier global (Ctrl+Alt+B par défaut, modifiable dans les réglages) qui ouvre un résumé de toutes les batteries : panneau en verre acrylique au-dessus de la zone de notification, une cellule remplie par appareil, fermé par Échap ou un clic ailleurs.
 - Mode jeu (activé par défaut) : aucune notification tant qu'un jeu, une vidéo ou une présentation est en plein écran ; elles partent à la sortie, regroupées en une seule.
