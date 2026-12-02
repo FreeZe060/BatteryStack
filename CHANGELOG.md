@@ -23,6 +23,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 - `hid_scan` teste aussi les commandes HyperX et affiche les réponses brutes.
 - Une icône par appareil dans la zone de notification, avec un pictogramme selon le type (casque, souris, manette, clavier) et le pourcentage ; chaque appareil garde le même emplacement d'un lancement à l'autre.
 - Icônes du tray dans le style de Windows 11 : grand pictogramme au trait, blanc ou noir selon le thème de la barre des tâches, pourcentage en petit et coloré dans le coin, dessin à la taille exacte de l'écran (125 %, 150 %…).
+- Widget optionnel dans la barre des tâches : une pastille translucide par appareil (pictogramme, pourcentage, jauge) à gauche de la zone de notification, caché en plein écran.
 - Mode démo (`npm run dev:demo`) : appareils factices qui varient toutes les 3 secondes, pour tester l'interface sans périphériques.
 
 [Non publié]: https://github.com/FreeZe060/BatteryStack/commits/main
