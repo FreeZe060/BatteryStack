@@ -10,6 +10,8 @@ Objectif : consommer le moins possible. Au repos, il n'y a ni fenêtre ni naviga
 | Jaune (orangé sur barre claire) | entre le seuil d'alerte et 50 % |
 | Rouge | sous le seuil d'alerte (20 % par défaut), avec une notification Windows |
 
+Un petit éclair vert en haut à droite de l'icône indique que l'appareil charge (casques HyperX et souris Razer ; le Bluetooth de Windows ne donne pas cette information). Quand il atteint 100 %, une notification « Charge terminée » te dit que tu peux le débrancher. Un appareil en charge ne déclenche jamais l'alerte de batterie faible.
+
 Quand aucun appareil n'est détecté, une seule icône reste : une batterie vide, sans pourcentage.
 
 Un appareil qui s'éteint ou qui est masqué dans les réglages voit son icône disparaître, puis revenir au même endroit. Clic gauche : réglages. Clic droit : Actualiser, Réglages, Quitter.
@@ -17,7 +19,7 @@ Un appareil qui s'éteint ou qui est masqué dans les réglages voit son icône 
 ## Ce qui est géré aujourd'hui
 
 - **Appareils Bluetooth** dont Windows connaît déjà la batterie, c'est-à-dire ceux dont le pourcentage apparaît dans Paramètres > Bluetooth et appareils. La valeur est lue directement dans la propriété Windows `DEVPKEY_Bluetooth_Battery`, sans PowerShell ni processus externe. Seuls les appareils connectés sont affichés.
-- Réglages : seuil d'alerte, notifications, fréquence de lecture, appareils à masquer, lancement au démarrage.
+- Réglages : seuil d'alerte, notifications (batterie faible, charge terminée), fréquence de lecture, appareils à masquer, lancement au démarrage.
 
 - **Casques HyperX avec dongle** : HyperX Cloud Alpha Wireless. Un casque éteint ou hors de portée disparaît du tray.
 - **Souris Razer avec dongle** : Razer Naga V3 Pro (vérifiée), Razer Naga Pro (à confirmer). La batterie est demandée au dongle par le protocole HID de Razer.
@@ -50,7 +52,7 @@ npm run dev:demo
 Comme `npm run tauri dev`, mais avec trois appareils factices relus toutes les 3 secondes, au lieu de tes vrais périphériques :
 
 - **Casque démo** descend de 100 % à 0 % puis repart : son icône passe du vert à l'orange puis au rouge, et une notification part sous le seuil ;
-- **Souris démo** reste à 64 % ;
+- **Souris démo** charge de 64 % à 100 % (éclair sur l'icône, puis notification « Charge terminée »), reste branchée un moment, est débranchée, puis recommence ;
 - **Manette démo** (35 %) se déconnecte et revient régulièrement : son icône disparaît puis réapparaît.
 
 Tu vois donc trois icônes (casque, souris, manette). Survole une icône pour l'infobulle, clic gauche pour les réglages, clic droit pour le menu. Les modifications du code React ou Rust se rechargent comme en dev normal. Pense à quitter la version installée avant, sinon la version de dev se ferme (une seule instance à la fois).
