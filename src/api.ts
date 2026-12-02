@@ -27,10 +27,15 @@ export type Settings = {
   taskbarWidget: boolean;
 };
 
+/** Un point d'historique : `[horodatage Unix en s, pourcentage, 1 si en charge]`. */
+export type Sample = [number, number, number];
+
 export const getSettings = () => invoke<Settings>("get_settings");
 export const saveSettings = (settings: Settings) => invoke<Settings>("save_settings", { settings });
 export const getDevices = () => invoke<Device[]>("get_devices");
 export const refresh = () => invoke<void>("refresh");
+/** Historique des 7 derniers jours, par identifiant d'appareil. */
+export const getHistory = () => invoke<Record<string, Sample[]>>("get_history");
 
 /** Appelé après chaque lecture des batteries par le thread Rust. */
 export const onDevicesUpdated = (cb: (devices: Device[]) => void): Promise<UnlistenFn> =>
