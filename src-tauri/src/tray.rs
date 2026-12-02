@@ -103,6 +103,7 @@ mod tests {
             name: name.into(),
             percent,
             source: "test",
+            kind: crate::sources::DeviceKind::Other,
         }
     }
 
