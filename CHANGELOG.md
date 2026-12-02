@@ -21,6 +21,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 - Exemple `hid_scan` pour lister les périphériques HID et tester la commande batterie Razer.
 - Source HyperX : batterie du HyperX Cloud Alpha Wireless via son dongle ; le casque disparaît du tray quand il est éteint.
 - `hid_scan` teste aussi les commandes HyperX et affiche les réponses brutes.
+- Source SteelSeries : batterie et état de charge des casques sans fil Arctis (7, 1, 7X, 7P, 9, 7+, Nova 5, Nova 7, Nova Pro Wireless) via leur dongle. Non vérifié sur du vrai matériel.
 - Une icône par appareil dans la zone de notification, avec un pictogramme selon le type (casque, souris, manette, clavier) et le pourcentage ; chaque appareil garde le même emplacement d'un lancement à l'autre.
 - Widget optionnel dans la barre des tâches : une pastille translucide par appareil (pictogramme, pourcentage, jauge) à gauche de la zone de notification, caché en plein écran.
 - État de charge : éclair sur l'icône et dans les réglages quand un appareil charge (HyperX, Razer), notification « Charge terminée » à 100 %, et pas d'alerte de batterie faible pendant la charge.

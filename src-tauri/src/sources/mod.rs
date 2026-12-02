@@ -17,6 +17,7 @@ pub mod bluetooth;
 pub mod demo;
 pub mod hyperx;
 pub mod razer;
+pub mod steelseries;
 
 /// Un appareil dont on connaît la batterie.
 ///
@@ -129,6 +130,7 @@ pub fn all_sources() -> Vec<Box<dyn BatterySource>> {
         Box::new(bluetooth::BluetoothSource::new()),
         // Sources de marque (dongles 2,4 GHz).
         Box::new(razer::RazerSource::new()),
+        Box::new(steelseries::SteelSeriesSource::new()),
         Box::new(hyperx::HyperXSource::new()),
     ]
 }
