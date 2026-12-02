@@ -37,6 +37,18 @@ pub struct Device {
     pub source: &'static str,
     /// Type d'appareil, pour choisir le pictogramme de l'icône.
     pub kind: DeviceKind,
+    /// L'appareil est-il en charge ? `None` quand la source ne sait pas le
+    /// dire (le Bluetooth de Windows, par exemple). `Option` est l'équivalent
+    /// Rust d'une valeur qui peut être `null` : le compilateur oblige à
+    /// traiter les deux cas. Côté JS, `None` arrive en `null`.
+    pub charging: Option<bool>,
+}
+
+impl Device {
+    /// Vrai seulement si la source affirme que l'appareil charge.
+    pub fn is_charging(&self) -> bool {
+        self.charging == Some(true)
+    }
 }
 
 /// Type d'appareil. Côté JS, il arrive en texte : `"headset"`, `"mouse"`…

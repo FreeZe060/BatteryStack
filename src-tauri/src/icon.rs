@@ -1,7 +1,8 @@
 //! Dessin des icônes du tray, dans le style des icônes système de Windows 11
 //! (micro, volume, réseau) : un pictogramme au trait, monochrome, le plus
 //! grand possible, et le pourcentage en petit dans le coin en bas à droite,
-//! coloré selon le niveau de batterie.
+//! coloré selon le niveau de batterie. Un éclair en haut à droite indique
+//! que l'appareil charge.
 //!
 //! On dessine nous-mêmes les pixels (RGBA) à partir de formes simples
 //! (segments, arcs, rectangles arrondis) : pas de bibliothèque graphique ni
@@ -100,8 +101,14 @@ pub fn placeholder(style: Style) -> Vec<u8> {
 }
 
 /// Icône d'un appareil : son pictogramme en grand, son pourcentage en petit
-/// dans le coin en bas à droite.
-pub fn render_device(percent: u8, low_threshold: u8, kind: DeviceKind, style: Style) -> Vec<u8> {
+/// dans le coin en bas à droite, et un éclair en haut à droite s'il charge.
+pub fn render_device(
+    percent: u8,
+    low_threshold: u8,
+    kind: DeviceKind,
+    charging: bool,
+    style: Style,
+) -> Vec<u8> {
     let palette = palette(style);
     let size = style.size as f32;
     let mut canvas = Canvas::new(style.size);
@@ -119,7 +126,75 @@ pub fn render_device(percent: u8, low_threshold: u8, kind: DeviceKind, style: St
     canvas.paint(color, |x, y| {
         coverage(digits.distance(x, y), digits.stroke / 2.0)
     });
+
+    if charging {
+        // Même principe que pour le nombre : on dégage un liseré autour de
+        // l'éclair, puis on le peint en vert (« énergie qui rentre »).
+        let bolt = Bolt::layout(size);
+        canvas.erase(|x, y| coverage(bolt.distance(x, y), margin));
+        canvas.paint(palette.good, |x, y| coverage(bolt.distance(x, y), 0.0));
+    }
     canvas.pixels
+}
+
+// ---------------------------------------------------------------------------
+// Éclair de charge
+// ---------------------------------------------------------------------------
+
+/// Contour de l'éclair, dans une case de 1 de large sur 1,6 de haut,
+/// parcouru dans l'ordre (le dernier point rejoint le premier).
+const BOLT_POINTS: [(f32, f32); 7] = [
+    (0.35, 0.0),
+    (0.90, 0.0),
+    (0.62, 0.60),
+    (1.00, 0.60),
+    (0.25, 1.60),
+    (0.45, 0.85),
+    (0.05, 0.85),
+];
+
+/// Hauteur de l'éclair, en part du côté de l'icône.
+const BOLT_SHARE: f32 = 0.5;
+
+/// L'éclair mis en place dans le coin en haut à droite, en pixels.
+struct Bolt {
+    points: Vec<(f32, f32)>,
+}
+
+impl Bolt {
+    fn layout(size: f32) -> Self {
+        let height = size * BOLT_SHARE;
+        let width = height / 1.6;
+        let left = size - width;
+        Bolt {
+            points: BOLT_POINTS
+                .iter()
+                .map(|&(x, y)| (left + x * width, y * width))
+                .collect(),
+        }
+    }
+
+    /// Distance signée au contour : négative à l'intérieur de l'éclair.
+    fn distance(&self, x: f32, y: f32) -> f32 {
+        let n = self.points.len();
+        let mut nearest = f32::INFINITY;
+        let mut inside = false;
+        for i in 0..n {
+            let (x1, y1) = self.points[i];
+            let (x2, y2) = self.points[(i + 1) % n];
+            nearest = nearest.min(segment_distance(x, y, x1, y1, x2, y2));
+            // Règle pair-impair : une demi-droite partant du point vers la
+            // droite coupe le contour un nombre impair de fois s'il est dedans.
+            if (y1 > y) != (y2 > y) && x < x1 + (y - y1) / (y2 - y1) * (x2 - x1) {
+                inside = !inside;
+            }
+        }
+        if inside {
+            -nearest
+        } else {
+            nearest
+        }
+    }
 }
 
 /// Part du côté de l'icône occupée par le pictogramme.
@@ -445,7 +520,7 @@ mod tests {
     #[test]
     fn les_icones_ont_la_taille_demandee() {
         for size in [16, 20, 24, 32, 40] {
-            let pixels = render_device(45, 20, DeviceKind::Mouse, style(size, false));
+            let pixels = render_device(45, 20, DeviceKind::Mouse, false, style(size, false));
             assert_eq!(pixels.len(), (size * size * 4) as usize);
             assert_eq!(
                 placeholder(style(size, false)).len(),
@@ -463,22 +538,49 @@ mod tests {
             DeviceKind::Controller,
             DeviceKind::Other,
         ] {
-            assert!(opaque(&render_device(80, 20, kind, style(24, false))) > 40);
+            assert!(opaque(&render_device(80, 20, kind, false, style(24, false))) > 40);
         }
     }
 
     #[test]
     fn le_pourcentage_est_dans_le_coin_bas_droit() {
         let size = 24;
-        let pixels = render_device(80, 20, DeviceKind::Other, style(size, false));
-        let green = DARK.good;
+        let pixels = render_device(30, 20, DeviceKind::Other, false, style(size, false));
+        let yellow = DARK.warning;
         let corner = (size / 2..size)
             .flat_map(|y| (size / 2..size).map(move |x| (x, y)))
             .any(|(x, y)| {
                 let i = ((y * size + x) * 4) as usize;
-                pixels[i..i + 3] == green && pixels[i + 3] == 255
+                pixels[i..i + 3] == yellow && pixels[i + 3] == 255
             });
         assert!(corner);
+    }
+
+    #[test]
+    fn l_eclair_apparait_en_haut_a_droite_pendant_la_charge() {
+        let size = 24;
+        let green_top_right = |pixels: &[u8]| {
+            (0..size / 2).any(|y| {
+                (size / 2..size).any(|x| {
+                    let i = ((y * size + x) * 4) as usize;
+                    pixels[i..i + 3] == DARK.good && pixels[i + 3] == 255
+                })
+            })
+        };
+        let charging = render_device(30, 20, DeviceKind::Mouse, true, style(size, false));
+        let idle = render_device(30, 20, DeviceKind::Mouse, false, style(size, false));
+        assert!(green_top_right(&charging));
+        assert!(!green_top_right(&idle));
+    }
+
+    #[test]
+    fn l_eclair_reste_dans_l_icone() {
+        let bolt = Bolt::layout(16.0);
+        for &(x, y) in &bolt.points {
+            assert!((0.0..=16.0).contains(&x) && (0.0..=16.0).contains(&y));
+        }
+        // Le centre de l'éclair est bien « dedans ».
+        assert!(bolt.distance(13.5, 4.0) < 0.0);
     }
 
     #[test]
