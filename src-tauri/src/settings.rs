@@ -25,6 +25,8 @@ pub struct Settings {
     pub low_battery_threshold: u8,
     /// Afficher une notification Windows quand une batterie devient faible.
     pub notify_low_battery: bool,
+    /// Afficher une notification quand un appareil en charge atteint 100 %.
+    pub notify_full_charge: bool,
     /// Identifiants des appareils que l'utilisateur a choisi de masquer.
     pub hidden_devices: Vec<String>,
 }
@@ -35,6 +37,7 @@ impl Default for Settings {
             poll_interval_secs: 60,
             low_battery_threshold: 20,
             notify_low_battery: true,
+            notify_full_charge: true,
             hidden_devices: Vec::new(),
         }
     }

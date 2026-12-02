@@ -88,12 +88,28 @@ pub fn refresh_display(app: &AppHandle) {
     let newly_low = state.check_alerts(&visible, settings.low_battery_threshold);
     if settings.notify_low_battery {
         for device in newly_low {
-            let _ = app
-                .notification()
-                .builder()
-                .title("Batterie faible")
-                .body(format!("{} : {} %", device.name, device.percent))
-                .show();
+            notify(
+                app,
+                "Batterie faible",
+                &format!("{} : {} %", device.name, device.percent),
+            );
         }
     }
+
+    let newly_full = state.check_full_charge(&visible);
+    if settings.notify_full_charge {
+        for device in newly_full {
+            notify(
+                app,
+                "Charge terminée",
+                &format!("{} est chargé à 100 %, tu peux le débrancher.", device.name),
+            );
+        }
+    }
+}
+
+/// Affiche une notification Windows. Un échec (notifications coupées par
+/// l'utilisateur) n'a pas de conséquence : on l'ignore.
+fn notify(app: &AppHandle, title: &str, body: &str) {
+    let _ = app.notification().builder().title(title).body(body).show();
 }

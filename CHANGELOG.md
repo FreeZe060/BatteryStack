@@ -23,6 +23,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 - `hid_scan` teste aussi les commandes HyperX et affiche les réponses brutes.
 - Une icône par appareil dans la zone de notification, avec un pictogramme selon le type (casque, souris, manette, clavier) et le pourcentage ; chaque appareil garde le même emplacement d'un lancement à l'autre.
 - Icônes du tray dans le style de Windows 11 : grand pictogramme au trait, blanc ou noir selon le thème de la barre des tâches, pourcentage en petit et coloré dans le coin, dessin à la taille exacte de l'écran (125 %, 150 %…).
+- État de charge : éclair sur l'icône et dans les réglages quand un appareil charge (HyperX, Razer), notification « Charge terminée » à 100 %, et pas d'alerte de batterie faible pendant la charge.
 - Mode démo (`npm run dev:demo`) : appareils factices qui varient toutes les 3 secondes, pour tester l'interface sans périphériques.
 - Fenêtre de réglages au style de Windows 11 : fond Mica natif (Windows 11), cartes en verre dépoli, thèmes clair et sombre, police Segoe UI Variable.
 - Carte par appareil avec pictogramme, grand pourcentage et jauge en forme de pile ; un repère sur chaque jauge suit le seuil d'alerte en direct.

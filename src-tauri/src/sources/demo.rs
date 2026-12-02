@@ -40,9 +40,9 @@ impl DemoSource {
                 "Casque démo",
                 DeviceKind::Headset,
                 100u32.saturating_sub((tick % 14) * 8) as u8,
+                Some(false),
             ),
-            // Reste stable à 64 % : montre un appareil « vert » fixe.
-            demo_device("souris", "Souris démo", DeviceKind::Mouse, 64),
+            Self::charging_mouse(tick),
         ];
         // Connectée 4 lectures sur 6 : montre un appareil qui disparaît du
         // tray puis revient (déconnexion, mise en veille).
@@ -52,19 +52,43 @@ impl DemoSource {
                 "Manette démo",
                 DeviceKind::Controller,
                 35,
+                // Comme une manette Bluetooth : l'état de charge est inconnu.
+                None,
             ));
         }
         devices
     }
+
+    /// La souris charge de 64 % à 100 % (éclair sur l'icône, puis
+    /// notification « chargée »), reste branchée un moment, est débranchée,
+    /// puis recommence. Un cycle dure 12 lectures.
+    fn charging_mouse(tick: u32) -> Device {
+        let phase = tick % 12;
+        let percent = (64 + phase * 6).min(100) as u8;
+        demo_device(
+            "souris",
+            "Souris démo",
+            DeviceKind::Mouse,
+            percent,
+            Some(phase < 9),
+        )
+    }
 }
 
-fn demo_device(key: &str, name: &str, kind: DeviceKind, percent: u8) -> Device {
+fn demo_device(
+    key: &str,
+    name: &str,
+    kind: DeviceKind,
+    percent: u8,
+    charging: Option<bool>,
+) -> Device {
     Device {
         id: format!("demo:{key}"),
         name: name.to_string(),
         percent,
         source: "demo",
         kind,
+        charging,
     }
 }
 
@@ -106,6 +130,20 @@ mod tests {
             percent_of(&DemoSource::devices_at(14), "demo:casque"),
             Some(100)
         );
+    }
+
+    #[test]
+    fn la_souris_charge_jusqu_a_100_puis_est_debranchee() {
+        let mouse = |tick| {
+            DemoSource::devices_at(tick)
+                .into_iter()
+                .find(|d| d.id == "demo:souris")
+                .unwrap()
+        };
+        assert_eq!((mouse(0).percent, mouse(0).charging), (64, Some(true)));
+        assert_eq!((mouse(6).percent, mouse(6).charging), (100, Some(true)));
+        assert_eq!((mouse(9).percent, mouse(9).charging), (100, Some(false)));
+        assert_eq!(mouse(12).percent, 64);
     }
 
     #[test]

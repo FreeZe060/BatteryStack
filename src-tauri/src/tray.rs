@@ -152,13 +152,11 @@ pub fn update(app: &AppHandle, devices: &[Device], settings: &Settings, style: S
             device.percent,
             settings.low_battery_threshold,
             device.kind,
+            device.is_charging(),
             style,
         );
         let _ = icon.set_icon(Some(Image::new_owned(pixels, style.size, style.size)));
-        let _ = icon.set_tooltip(Some(truncate(
-            &format!("{} : {} %", device.name, device.percent),
-            TOOLTIP_MAX_CHARS,
-        )));
+        let _ = icon.set_tooltip(Some(truncate(&tooltip(device), TOOLTIP_MAX_CHARS)));
         let _ = icon.set_visible(true);
     }
 
@@ -177,6 +175,19 @@ pub fn update(app: &AppHandle, devices: &[Device], settings: &Settings, style: S
         }
         let _ = main.set_visible(!shows_devices);
     }
+}
+
+/// Texte de l'infobulle d'un appareil, ex. « Souris : 82 % · en charge ».
+fn tooltip(device: &Device) -> String {
+    let mut text = format!("{} : {} %", device.name, device.percent);
+    if device.is_charging() {
+        text.push_str(if device.percent >= 100 {
+            " · chargé"
+        } else {
+            " · en charge"
+        });
+    }
+    text
 }
 
 /// Crée l'icône de l'emplacement `index`, masquée en attendant d'être dessinée.

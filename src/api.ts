@@ -12,12 +12,15 @@ export type Device = {
   percent: number;
   source: string;
   kind: DeviceKind;
+  /** `null` quand la source ne sait pas dire si l'appareil charge (Bluetooth). */
+  charging: boolean | null;
 };
 
 export type Settings = {
   pollIntervalSecs: number;
   lowBatteryThreshold: number;
   notifyLowBattery: boolean;
+  notifyFullCharge: boolean;
   hiddenDevices: string[];
 };
 
