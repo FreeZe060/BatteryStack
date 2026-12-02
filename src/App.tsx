@@ -23,6 +23,15 @@ function levelClass(percent: number, threshold: number) {
   return "ok";
 }
 
+/** Petit éclair, dessiné en SVG pour suivre la couleur du texte. */
+function BoltIcon() {
+  return (
+    <svg className="bolt" viewBox="0 0 10 16" aria-label="En charge" role="img">
+      <path d="M3.5 0h5.5L6.2 6H10L2.5 16l2-7.5H.5z" fill="currentColor" />
+    </svg>
+  );
+}
+
 export default function App() {
   const [devices, setDevices] = useState<Device[]>([]);
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -104,10 +113,20 @@ export default function App() {
               const hidden = settings.hiddenDevices.includes(d.id);
               return (
                 <li key={d.id} className={hidden ? "hidden" : undefined}>
-                  <span className={`level ${levelClass(d.percent, threshold)}`}>
+                  <span
+                    className={`level ${d.charging ? "charging" : levelClass(d.percent, threshold)}`}
+                  >
+                    {d.charging && <BoltIcon />}
                     {d.percent} %
                   </span>
-                  <span className="name">{d.name}</span>
+                  <span className="name">
+                    {d.name}
+                    {d.charging && (
+                      <small className="charge-state">
+                        {d.percent >= 100 ? "Chargé, tu peux débrancher" : "En charge"}
+                      </small>
+                    )}
+                  </span>
                   <label className="toggle" title="Afficher dans le tray">
                     <input type="checkbox" checked={!hidden} onChange={() => toggleHidden(d.id)} />
                     Afficher
@@ -144,6 +163,14 @@ export default function App() {
             onChange={(e) => update({ notifyLowBattery: e.target.checked })}
           />
           Notification Windows sous le seuil
+        </label>
+        <label className="row inline">
+          <input
+            type="checkbox"
+            checked={settings.notifyFullCharge}
+            onChange={(e) => update({ notifyFullCharge: e.target.checked })}
+          />
+          Notification quand un appareil en charge atteint 100 %
         </label>
       </section>
 
