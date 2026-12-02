@@ -1,6 +1,6 @@
 //! Outil de diagnostic HID : liste les périphériques USB HID (dongles,
-//! souris, casques…) et essaie la commande batterie Razer sur chaque
-//! périphérique Razer trouvé.
+//! souris, casques…), puis essaie les commandes batterie Razer et HyperX
+//! sur les périphériques de ces marques.
 //!
 //! Lancement (dans `src-tauri/`) :
 //!     cargo run --example hid_scan
@@ -46,7 +46,6 @@ fn main() {
         .collect();
     if razer.is_empty() {
         println!("Aucun périphérique Razer (VID 1532) trouvé.");
-        return;
     }
     for info in razer {
         let known = model_for(info.product_id())
@@ -81,6 +80,45 @@ fn main() {
                     None => "pas de réponse valide".to_string(),
                 }
             );
+        }
+    }
+
+    println!("\nTest des commandes HyperX (collections vendeur uniquement) :\n");
+    {
+        use battery_stack_lib::sources::hyperx::{self, protocol::Command, HP_VID};
+        let hyperx: Vec<_> = api
+            .device_list()
+            .filter(|i| i.vendor_id() == HP_VID && i.usage_page() >= 0xff00)
+            .collect();
+        if hyperx.is_empty() {
+            println!("Aucune collection vendeur HyperX (VID 03f0) trouvée.");
+        }
+        for info in hyperx {
+            let known = hyperx::model_for(info.product_id())
+                .map(|m| m.name)
+                .unwrap_or("modèle inconnu");
+            let Ok(handle) = api.open_path(info.path()) else {
+                println!(
+                    "{:04x} usage {:04x}:{:04x} ({known}) : ouverture refusée",
+                    info.product_id(),
+                    info.usage_page(),
+                    info.usage()
+                );
+                continue;
+            };
+            for command in [Command::Connection, Command::Charging, Command::Battery] {
+                let raw = hyperx::hid::query_raw(&handle, command);
+                println!(
+                    "{:04x} usage {:04x}:{:04x} ({known}) {command:?} : {}",
+                    info.product_id(),
+                    info.usage_page(),
+                    info.usage(),
+                    match raw {
+                        Some(r) => format!("{:02x?}", &r[..r.len().min(8)]),
+                        None => "pas de réponse".to_string(),
+                    }
+                );
+            }
         }
     }
 }
