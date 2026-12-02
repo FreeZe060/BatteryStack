@@ -5,6 +5,7 @@
 //! et appelée côté front dans `src/api.ts`. Les arguments et les valeurs
 //! de retour sont convertis en JSON automatiquement grâce à serde.
 
+use crate::poller;
 use crate::settings::{self, Settings};
 use crate::sources::Device;
 use crate::state::AppState;
@@ -23,9 +24,16 @@ pub fn save_settings(
 ) -> Result<Settings, String> {
     let settings = settings.sanitized();
     settings::save(&app, &settings)?;
+    let previous = state.settings();
     state.set_settings(settings.clone());
-    // On relit tout de suite pour appliquer seuil, appareils masqués, etc.
-    state.wake_poller();
+    // Seuil ou appareils masqués : on réaffiche la dernière lecture,
+    // inutile d'interroger le matériel.
+    poller::refresh_display(&app);
+    // Nouvel intervalle : on réveille la boucle pour qu'il s'applique
+    // tout de suite, sinon il attendrait la fin de l'attente en cours.
+    if settings.poll_interval_secs != previous.poll_interval_secs {
+        state.wake_poller();
+    }
     Ok(settings)
 }
 
