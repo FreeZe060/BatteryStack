@@ -14,6 +14,7 @@
 use serde::Serialize;
 
 pub mod bluetooth;
+pub mod demo;
 pub mod hyperx;
 pub mod razer;
 
@@ -54,7 +55,12 @@ pub trait BatterySource: Send {
 }
 
 /// Toutes les sources actives, dans l'ordre où on les interroge.
+/// En mode démo, seulement la source factice.
 pub fn all_sources() -> Vec<Box<dyn BatterySource>> {
+    // Mode démo : uniquement des appareils factices (voir `demo.rs`).
+    if demo::is_enabled() {
+        return vec![Box::new(demo::DemoSource::new())];
+    }
     vec![
         Box::new(bluetooth::BluetoothSource::new()),
         // Sources de marque (dongles 2,4 GHz).

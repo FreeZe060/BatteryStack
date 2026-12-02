@@ -26,6 +26,7 @@ pub fn start(app: AppHandle) -> Sender<()> {
 
     std::thread::spawn(move || {
         let mut sources = sources::all_sources();
+        let demo_mode = sources::demo::is_enabled();
         loop {
             let devices = sources::read_all(&mut sources);
             let state = app.state::<AppState>();
@@ -37,11 +38,16 @@ pub fn start(app: AppHandle) -> Sender<()> {
             }
             refresh_display(&app);
 
-            let interval = state.settings().poll_interval_secs;
+            // En mode démo, on relit toutes les 3 secondes pour voir bouger l'icône.
+            let interval = if demo_mode {
+                sources::demo::DEMO_INTERVAL
+            } else {
+                Duration::from_secs(state.settings().poll_interval_secs)
+            };
             // On attend soit la fin de l'intervalle, soit un réveil manuel
             // (« Actualiser », intervalle modifié). Si l'émetteur a disparu,
             // l'appli se ferme : on sort de la boucle.
-            match wake_rx.recv_timeout(Duration::from_secs(interval)) {
+            match wake_rx.recv_timeout(interval) {
                 Ok(()) | Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => break,
             }

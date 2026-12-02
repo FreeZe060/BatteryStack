@@ -40,6 +40,22 @@ npm run tauri dev
 
 La première compilation Rust prend quelques minutes, les suivantes quelques secondes. L'icône apparaît dans la zone de notification. En mode dev, une console reste ouverte avec les logs.
 
+### Tester l'interface sans appareils (mode démo)
+
+```powershell
+npm run dev:demo
+```
+
+Comme `npm run tauri dev`, mais avec trois appareils factices relus toutes les 3 secondes, au lieu de tes vrais périphériques :
+
+- **Casque démo** descend de 100 % à 0 % puis repart : l'icône passe du vert à l'orange puis au rouge, et une notification part sous le seuil ;
+- **Souris démo** reste à 64 % ;
+- **Manette démo** (35 %) se déconnecte et revient régulièrement : elle disparaît de l'infobulle puis réapparaît.
+
+Survole l'icône pour l'infobulle, clic gauche pour les réglages, clic droit pour le menu. Les modifications du code React ou Rust se rechargent comme en dev normal. Pense à quitter la version installée avant, sinon la version de dev se ferme (une seule instance à la fois).
+
+On peut aussi activer ce mode avec l'argument `--demo` ou la variable d'environnement `BATTERYSTACK_DEMO=1`.
+
 ### Diagnostic Bluetooth
 
 Pour voir ce que Windows remonte pour tes appareils, sans lancer l'appli :
