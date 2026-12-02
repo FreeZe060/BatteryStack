@@ -38,6 +38,8 @@ Si tu viens de Node : `src-tauri/` joue le rôle d'un back qui tourne en continu
 | `sources/razer/mod.rs` | modèles Razer connus + dialogue avec le dongle via `hidapi` | **oui** |
 | `sources/hyperx/protocol.rs` | format des rapports HID HyperX (logique pure, testée) | non |
 | `sources/hyperx/mod.rs` | modèles HyperX connus + dialogue avec le dongle via `hidapi` | **oui** |
+| `sources/logitech/protocol.rs` | requêtes et réponses HID++ 2.0, conversion tension → % (logique pure, testée) | non |
+| `sources/logitech/mod.rs` | récepteurs connus + dialogue HID++ via `hidapi`, nom et type lus sur l'appareil | **oui** |
 | `sources/demo.rs` | appareils factices du mode démo (logique pure, testée) | non |
 
 Tout ce qui parle à Windows est isolé dans `sources/` derrière `#[cfg(windows)]`. Le reste est du Rust ordinaire.
