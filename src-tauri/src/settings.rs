@@ -29,6 +29,9 @@ pub struct Settings {
     pub notify_full_charge: bool,
     /// Identifiants des appareils que l'utilisateur a choisi de masquer.
     pub hidden_devices: Vec<String>,
+    /// Afficher les batteries dans un widget sur la barre des tâches
+    /// au lieu d'une icône par appareil dans la zone de notification.
+    pub taskbar_widget: bool,
 }
 
 impl Default for Settings {
@@ -39,6 +42,7 @@ impl Default for Settings {
             notify_low_battery: true,
             notify_full_charge: true,
             hidden_devices: Vec::new(),
+            taskbar_widget: false,
         }
     }
 }

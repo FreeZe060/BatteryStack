@@ -87,6 +87,15 @@ L'installateur est créé dans `src-tauri/target/release/bundle/nsis/`, et le `.
 
 Chaque push sur `main` compile aussi l'appli sous Windows : le `.exe` est téléchargeable dans l'onglet **Actions**, sur le run concerné, rubrique « Artifacts ». Pour une autre branche, lance le workflow **CI** à la main (bouton « Run workflow »). Sur les pull requests, la CI se limite au format, au lint et aux tests, pour aller plus vite.
 
+## Widget dans la barre des tâches
+
+Dans les réglages, **Affichage > Widget dans la barre des tâches** remplace les icônes par appareil par une rangée de pastilles posée juste à gauche de la zone de notification, comme le widget météo : pictogramme, pourcentage et petite jauge colorée pour chaque appareil. Le fond des pastilles est translucide, on voit la barre des tâches au travers.
+
+- Survol : la pastille s'éclaire. Clic : ouvre les réglages. Le menu (Actualiser, Quitter) reste sur l'icône BatteryStack de la zone de notification, dont l'infobulle liste les appareils.
+- Il suit le thème clair ou sombre et l'échelle de l'écran.
+- Il se cache quand une appli est en plein écran (jeu, vidéo) et quand la barre des tâches est en masquage automatique.
+- C'est une fenêtre Windows native, sans navigateur : elle ne coûte presque rien en mémoire et ne fait rien tant que les batteries ne changent pas.
+
 ## Windows 11 : les icônes sont cachées au premier lancement
 
 Sur Windows 11, toute nouvelle icône de la zone de notification est rangée derrière la flèche `^`. Aucune application ne peut forcer son affichage, c'est un choix de Windows. Pour la garder visible :
@@ -109,6 +118,7 @@ src-tauri/src/
   taskbar.rs             thème clair/sombre et taille des icônes du tray
   settings.rs            réglages en JSON (%APPDATA%\fr.freeze060.batterystack)
   commands.rs            fonctions appelées par React
+  widget/                widget de la barre des tâches (dessin + fenêtre Win32)
   window.rs              fenêtre de réglages, créée à la demande
   sources/mod.rs         trait BatterySource + liste des sources actives
   sources/bluetooth.rs   source Bluetooth (DEVPKEY_Bluetooth_Battery)

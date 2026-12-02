@@ -22,6 +22,7 @@ export type Settings = {
   notifyLowBattery: boolean;
   notifyFullCharge: boolean;
   hiddenDevices: string[];
+  taskbarWidget: boolean;
 };
 
 export const getSettings = () => invoke<Settings>("get_settings");
