@@ -8,6 +8,7 @@
 //! toutes les quelques secondes au lieu d'une minute.
 
 use super::{BatterySource, Device, DeviceKind};
+use crate::history::Sample;
 use std::time::Duration;
 
 /// Intervalle entre deux lectures en mode démo, pour voir les changements vite.
@@ -92,6 +93,51 @@ fn demo_device(
     }
 }
 
+/// Une semaine d'historique inventée pour les appareils démo, afin de voir
+/// les courbes des réglages sans attendre 7 jours. Simulée par pas de
+/// 30 minutes : l'appareil se vide pendant les heures où on s'en sert, et
+/// on le recharge quand il descend trop bas.
+pub fn history_seed(now: u64) -> Vec<(String, Vec<Sample>)> {
+    // (clé, % perdus par heure d'utilisation, heures d'utilisation, recharge sous, % repris par heure)
+    let profiles: [(&str, f32, std::ops::Range<u64>, f32, f32); 3] = [
+        ("casque", 6.5, 9..23, 15.0, 45.0),
+        ("souris", 2.2, 8..24, 20.0, 60.0),
+        ("manette", 9.0, 19..23, 10.0, 35.0),
+    ];
+    const STEP: u64 = 30 * 60;
+    let start = now - crate::history::RETENTION_SECS;
+    profiles
+        .into_iter()
+        .map(|(key, drain, hours, recharge_below, charge_rate)| {
+            let mut percent: f32 = 85.0;
+            let mut charging = false;
+            let mut samples = Vec::new();
+            let mut t = start;
+            while t <= now {
+                let hour = (t / 3600) % 24;
+                if charging {
+                    percent += charge_rate / 2.0;
+                    if percent >= 100.0 {
+                        percent = 100.0;
+                        charging = false;
+                    }
+                } else if hours.contains(&hour) {
+                    // Petite variation d'une heure à l'autre, sans hasard :
+                    // la même semaine à chaque lancement.
+                    let wobble = ((t / STEP) % 5) as f32 * 0.1 + 0.8;
+                    percent = (percent - drain / 2.0 * wobble).max(0.0);
+                    if percent <= recharge_below {
+                        charging = true;
+                    }
+                }
+                samples.push(Sample(t, percent.round() as u8, u8::from(charging)));
+                t += STEP;
+            }
+            (format!("demo:{key}"), samples)
+        })
+        .collect()
+}
+
 impl BatterySource for DemoSource {
     fn name(&self) -> &'static str {
         "demo"
@@ -144,6 +190,19 @@ mod tests {
         assert_eq!((mouse(6).percent, mouse(6).charging), (100, Some(true)));
         assert_eq!((mouse(9).percent, mouse(9).charging), (100, Some(false)));
         assert_eq!(mouse(12).percent, 64);
+    }
+
+    #[test]
+    fn l_historique_demo_couvre_7_jours() {
+        let now = 1_733_150_000;
+        let seed = history_seed(now);
+        assert_eq!(seed.len(), 3);
+        for (_, samples) in seed {
+            assert_eq!(samples.len(), 7 * 48 + 1);
+            assert!(samples.iter().all(|s| s.percent() <= 100));
+            // Au moins une recharge dans la semaine.
+            assert!(samples.iter().any(Sample::charging));
+        }
     }
 
     #[test]

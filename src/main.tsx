@@ -1,6 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import App from "./App";
+import Summary from "./Summary";
 import "./styles.css";
 
 // Sous Windows 11, Rust active le matériau Mica derrière la fenêtre et nous
@@ -15,8 +17,11 @@ if (window.__BATTERYSTACK_MICA__) {
   document.documentElement.classList.add("mica");
 }
 
+// La même page sert deux fenêtres : les réglages, et le résumé ouvert par
+// le raccourci clavier (label « summary », voir src-tauri/src/summary.rs).
+const isSummary = getCurrentWindow().label === "summary";
+document.documentElement.classList.toggle("summary-window", isSummary);
+
 createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+  <StrictMode>{isSummary ? <Summary /> : <App />}</StrictMode>,
 );
