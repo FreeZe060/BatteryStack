@@ -163,6 +163,10 @@ pub mod hid {
                         percent,
                         source: "razer",
                         kind: model.kind,
+                        // Une question de plus au dongle, seulement si la
+                        // batterie a répondu (la souris est donc réveillée).
+                        charging: query(&handle, model.transaction_id, protocol::GET_CHARGING)
+                            .map(|args| protocol::is_charging(&args)),
                     });
                 }
             }
