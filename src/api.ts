@@ -22,6 +22,8 @@ export type Settings = {
   notifyLowBattery: boolean;
   notifyFullCharge: boolean;
   hiddenDevices: string[];
+  /** Raccourci global du résumé, ex. « Ctrl+Alt+B ». Vide : désactivé. */
+  summaryShortcut: string;
   taskbarWidget: boolean;
 };
 
