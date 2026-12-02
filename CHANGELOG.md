@@ -22,8 +22,11 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 - Source HyperX : batterie du HyperX Cloud Alpha Wireless via son dongle ; le casque disparaît du tray quand il est éteint.
 - `hid_scan` teste aussi les commandes HyperX et affiche les réponses brutes.
 - Une icône par appareil dans la zone de notification, avec un pictogramme selon le type (casque, souris, manette, clavier) et le pourcentage ; chaque appareil garde le même emplacement d'un lancement à l'autre.
-- Icônes du tray dans le style de Windows 11 : grand pictogramme au trait, blanc ou noir selon le thème de la barre des tâches, pourcentage en petit et coloré dans le coin, dessin à la taille exacte de l'écran (125 %, 150 %…).
 - Widget optionnel dans la barre des tâches : une pastille translucide par appareil (pictogramme, pourcentage, jauge) à gauche de la zone de notification, caché en plein écran.
+- État de charge : éclair sur l'icône et dans les réglages quand un appareil charge (HyperX, Razer), notification « Charge terminée » à 100 %, et pas d'alerte de batterie faible pendant la charge.
 - Mode démo (`npm run dev:demo`) : appareils factices qui varient toutes les 3 secondes, pour tester l'interface sans périphériques.
+- Fenêtre de réglages au style de Windows 11 : fond Mica natif (Windows 11), cartes en verre dépoli, thèmes clair et sombre, police Segoe UI Variable.
+- Carte par appareil avec pictogramme, grand pourcentage et jauge en forme de pile ; un repère sur chaque jauge suit le seuil d'alerte en direct.
+- Interrupteurs, curseur et liste déroulante dessinés comme ceux de Windows 11, avec focus clavier visible et prise en charge du contraste élevé.
 
 [Non publié]: https://github.com/FreeZe060/BatteryStack/commits/main

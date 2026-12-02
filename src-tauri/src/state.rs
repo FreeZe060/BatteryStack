@@ -8,7 +8,7 @@
 //! et le `Mutex` garantit qu'un seul le modifie à la fois. On clone les
 //! valeurs à la lecture pour relâcher le verrou tout de suite.
 
-use crate::alerts::LowBatteryAlerts;
+use crate::alerts::{FullChargeAlerts, LowBatteryAlerts};
 use crate::icon::Style;
 use crate::settings::Settings;
 use crate::sources::Device;
@@ -35,6 +35,7 @@ pub struct AppState {
     /// des tâches, widget actif), pour ne redessiner que si ça change.
     shown: Mutex<Option<Shown>>,
     alerts: Mutex<LowBatteryAlerts>,
+    full_charge: Mutex<FullChargeAlerts>,
     /// Permet de réveiller le thread de lecture (voir `poller.rs`).
     wake: Mutex<Option<Sender<()>>>,
 }
@@ -75,6 +76,11 @@ impl AppState {
     /// Appareils qui viennent de passer sous le seuil (voir `alerts.rs`).
     pub fn check_alerts<'a>(&self, visible: &'a [Device], threshold: u8) -> Vec<&'a Device> {
         self.alerts.lock().unwrap().check(visible, threshold)
+    }
+
+    /// Appareils en charge qui viennent d'atteindre 100 %.
+    pub fn check_full_charge<'a>(&self, visible: &'a [Device]) -> Vec<&'a Device> {
+        self.full_charge.lock().unwrap().check(visible)
     }
 
     pub fn set_waker(&self, wake: Sender<()>) {

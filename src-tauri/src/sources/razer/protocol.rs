@@ -50,6 +50,15 @@ pub const GET_BATTERY: Command = Command {
     data_size: 0x02,
 };
 
+/// « Es-tu en charge ? » (classe 0x07, commande 0x84), décrite dans la
+/// documentation d'OpenRazer. Le 2e argument de la réponse vaut 1 si la
+/// souris est sur son câble ou sur son socle.
+pub const GET_CHARGING: Command = Command {
+    class: 0x07,
+    id: 0x84,
+    data_size: 0x02,
+};
+
 /// Statut renvoyé dans l'octet 0 d'une réponse.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Status {
@@ -124,9 +133,22 @@ pub fn battery_percent(args: &[u8; 80]) -> u8 {
     ((u16::from(args[1]) * 100 + 127) / 255) as u8
 }
 
+/// Lit les arguments de [`GET_CHARGING`].
+pub fn is_charging(args: &[u8; 80]) -> bool {
+    args[1] == 0x01
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lit_l_etat_de_charge() {
+        let mut args = [0u8; 80];
+        assert!(!is_charging(&args));
+        args[1] = 1;
+        assert!(is_charging(&args));
+    }
 
     #[test]
     fn la_requete_batterie_a_la_bonne_forme() {
