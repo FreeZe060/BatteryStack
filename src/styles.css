@@ -1,0 +1,101 @@
+:root {
+  --bg: #ffffff;
+  --fg: #1f2328;
+  --muted: #59636e;
+  --border: #d1d9e0;
+  --card: #f6f8fa;
+  --ok: #2ea043;
+  --mid: #db8211;
+  --low: #cf222e;
+  color-scheme: light dark;
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1f1f1f;
+    --fg: #e6edf3;
+    --muted: #9198a1;
+    --border: #3d444d;
+    --card: #2a2a2a;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.app { padding: 16px 20px 24px; }
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+h1 { font-size: 20px; margin: 0; }
+
+h2 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin: 24px 0 8px;
+}
+
+button, select {
+  font: inherit;
+  color: inherit;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 10px;
+}
+
+button:hover { border-color: var(--muted); }
+
+.muted { color: var(--muted); }
+
+.devices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.devices li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+}
+
+.devices li + li { border-top: 1px solid var(--border); }
+.devices li.hidden .name, .devices li.hidden .level { opacity: 0.45; }
+
+.level {
+  min-width: 52px;
+  text-align: center;
+  font-weight: 600;
+  color: #fff;
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+.level.ok { background: var(--ok); }
+.level.mid { background: var(--mid); }
+.level.low { background: var(--low); }
+
+.name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.toggle { display: flex; align-items: center; gap: 4px; color: var(--muted); }
+
+.row { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+.row.inline { flex-direction: row; align-items: center; gap: 8px; }
+
+.error { color: var(--low); }
