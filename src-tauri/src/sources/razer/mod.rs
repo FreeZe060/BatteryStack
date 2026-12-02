@@ -29,9 +29,19 @@ pub struct Model {
     pub transaction_id: u8,
 }
 
-/// Modèles connus. Identifiants issus de la documentation publique
-/// d'OpenRazer, à confirmer avec `hid_scan` sur la vraie machine.
+/// Modèles connus.
+///
+/// Vérifié sur une vraie machine : Naga V3 Pro (dongle HyperSpeed, `0x00E8`),
+/// qui répond sur la collection usage `0001:0003` avec la transaction 0x1F.
+/// Les autres lignes viennent de la documentation publique d'OpenRazer et
+/// restent à confirmer avec `hid_scan`.
 pub const MODELS: &[Model] = &[
+    Model {
+        pid: 0x00e8,
+        key: "naga-v3-pro",
+        name: "Razer Naga V3 Pro",
+        transaction_id: 0x1f,
+    },
     Model {
         pid: 0x0090,
         key: "naga-pro",
