@@ -8,7 +8,7 @@ Objectif : consommer le moins possible. Au repos, il n'y a ni fenêtre ni naviga
 | --- | --- |
 | Vert | plus de 50 % |
 | Jaune (orangé sur barre claire) | entre le seuil d'alerte et 50 % |
-| Rouge | sous le seuil d'alerte (20 % par défaut), avec une notification Windows |
+| Rouge | sous le seuil d'alerte (20 % par défaut, réglable appareil par appareil), avec une notification Windows |
 
 Quand aucun appareil n'est détecté, une seule icône reste : une batterie vide, sans pourcentage.
 
@@ -17,7 +17,7 @@ Un appareil qui s'éteint ou qui est masqué dans les réglages voit son icône 
 ## Ce qui est géré aujourd'hui
 
 - **Appareils Bluetooth** dont Windows connaît déjà la batterie, c'est-à-dire ceux dont le pourcentage apparaît dans Paramètres > Bluetooth et appareils. La valeur est lue directement dans la propriété Windows `DEVPKEY_Bluetooth_Battery`, sans PowerShell ni processus externe. Seuls les appareils connectés sont affichés.
-- Réglages : seuil d'alerte, notifications, fréquence de lecture, appareils à masquer, lancement au démarrage.
+- Réglages : seuil d'alerte (par défaut, et propre à chaque appareil si besoin : 15 % pour la souris, 30 % pour le casque…), notifications, fréquence de lecture, appareils à masquer, lancement au démarrage.
 
 - **Casques HyperX avec dongle** : HyperX Cloud Alpha Wireless. Un casque éteint ou hors de portée disparaît du tray.
 - **Souris Razer avec dongle** : Razer Naga V3 Pro (vérifiée), Razer Naga Pro (à confirmer). La batterie est demandée au dongle par le protocole HID de Razer.
