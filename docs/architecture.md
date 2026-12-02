@@ -70,7 +70,7 @@ flowchart LR
 3. `refresh_display()` retire les appareils masqués, redessine les icônes **seulement si l'affichage change**, et demande à `alerts.rs` s'il faut notifier.
 4. Dans l'autre sens, React appelle `save_settings`. Rust enregistre le JSON puis appelle `refresh_display()` : la dernière lecture est réaffichée sans interroger le matériel.
 
-Les types sont partagés à la main entre `Device` / `Settings` (Rust) et `src/api.ts` (TypeScript). `#[serde(rename_all = "camelCase")]` convertit `low_battery_threshold` en `lowBatteryThreshold`. Si tu modifies une struct, modifie le type TS dans la même PR.
+Les types sont partagés à la main entre `Device` / `Settings` (Rust) et `src/api.ts` (TypeScript). `#[serde(rename_all = "camelCase")]` convertit `low_battery_threshold` en `lowBatteryThreshold`. Le seuil d'un appareil se lit toujours avec `Settings::threshold_for(id)`, qui renvoie son seuil propre (`device_thresholds`) ou le seuil par défaut. Si tu modifies une struct, modifie le type TS dans la même PR.
 
 ## Une icône par appareil
 

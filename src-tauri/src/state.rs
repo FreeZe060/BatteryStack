@@ -23,7 +23,8 @@ use std::sync::Mutex;
 #[derive(PartialEq)]
 pub struct Shown {
     pub devices: Vec<Device>,
-    pub threshold: u8,
+    /// Seuil d'alerte de chaque appareil visible, dans le même ordre.
+    pub thresholds: Vec<u8>,
     pub style: Style,
     pub widget: bool,
 }
@@ -34,8 +35,8 @@ pub struct AppState {
     /// Dernière lecture, tous appareils confondus (y compris masqués,
     /// pour pouvoir les ré-afficher depuis les réglages).
     devices: Mutex<Vec<Device>>,
-    /// Ce qui est affiché (appareils visibles, seuil, style de la barre
-    /// des tâches, widget actif), pour ne redessiner que si ça change.
+    /// Ce qui est affiché (appareils visibles, leurs seuils, style de la
+    /// barre des tâches, widget actif), pour ne redessiner que si ça change.
     shown: Mutex<Option<Shown>>,
     alerts: Mutex<LowBatteryAlerts>,
     full_charge: Mutex<FullChargeAlerts>,
@@ -80,9 +81,12 @@ impl AppState {
         true
     }
 
-    /// Appareils qui viennent de passer sous le seuil (voir `alerts.rs`).
-    pub fn check_alerts<'a>(&self, visible: &'a [Device], threshold: u8) -> Vec<&'a Device> {
-        self.alerts.lock().unwrap().check(visible, threshold)
+    /// Appareils qui viennent de passer sous leur seuil (voir `alerts.rs`).
+    pub fn check_alerts<'a>(&self, visible: &'a [Device], settings: &Settings) -> Vec<&'a Device> {
+        self.alerts
+            .lock()
+            .unwrap()
+            .check(visible, |d| settings.threshold_for(&d.id))
     }
 
     /// Appareils en charge qui viennent d'atteindre 100 %.

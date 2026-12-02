@@ -399,6 +399,10 @@ h1 {
   font-size: 12px;
 }
 
+.device-foot + .device-foot {
+  margin-top: 0;
+}
+
 /* Jauge en forme de pile : corps + petit téton à droite. */
 .gauge {
   display: flex;
@@ -468,6 +472,133 @@ h1 {
     width: 4px;
   }
 }
+/* --- Seuil propre à un appareil ----------------------------------------- */
+
+.threshold-chip {
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  height: 24px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--control-stroke);
+  border-bottom-color: var(--control-stroke-bottom);
+  background: var(--control);
+  font-variant-numeric: tabular-nums;
+}
+.threshold-chip:hover {
+  background: var(--control-hover);
+}
+/* Un seuil propre se signale par un liseré de la couleur d'alerte. */
+.threshold-chip.custom {
+  border-color: color-mix(in srgb, var(--critical) 55%, transparent);
+  color: var(--critical);
+  font-weight: 600;
+}
+.threshold-chip[aria-expanded="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+/* En réglage, la pile grandit pour être facile à attraper. */
+.gauge.editing {
+  margin-top: var(--space-6);
+}
+.gauge.editing .gauge-body {
+  height: 28px;
+  padding: 3px;
+  border-radius: 8px;
+  animation: gauge-grow 0.35s var(--ease) both;
+}
+.gauge.editing .gauge-fill {
+  border-radius: 5px;
+  animation: none;
+}
+.gauge.editing .gauge-cap {
+  height: 12px;
+  width: 4px;
+}
+@keyframes gauge-grow {
+  from {
+    height: 12px;
+  }
+}
+
+/* Zone où l'alerte se déclenche : hachures rouges par-dessus la pile. */
+.gauge-danger {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) * var(--threshold) / 100%);
+  border-radius: 5px 0 0 5px;
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--critical-fill) 55%, transparent) 0 3px,
+    color-mix(in srgb, var(--critical-fill) 18%, transparent) 3px 7px
+  );
+  transition: width 0.25s var(--ease);
+}
+.gauge.editing .gauge-threshold {
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--critical);
+}
+/* La valeur flotte au-dessus du repère, comme l'infobulle d'un curseur WinUI. */
+.gauge-label {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: var(--radius-control);
+  background: var(--critical);
+  color: var(--on-accent);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.gauge.editing input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.gauge.editing .gauge-body:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.threshold-hint {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.text-button {
+  font: inherit;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+}
+.text-button:hover {
+  text-decoration: underline;
+}
+
 /* --- En charge ----------------------------------------------------------- */
 
 /* Pastille éclair posée sur le coin de la tuile, comme le badge des icônes
