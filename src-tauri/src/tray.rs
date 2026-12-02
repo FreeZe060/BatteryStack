@@ -184,6 +184,16 @@ pub fn update(app: &AppHandle, all_devices: &[Device], settings: &Settings, styl
     }
 }
 
+/// Infobulle de l'icône principale : la liste des appareils (utile quand
+/// le widget est actif), ou un message s'il n'y en a aucun.
+fn main_tooltip(devices: &[Device]) -> String {
+    if devices.is_empty() {
+        return "BatteryStack\nAucun appareil avec batterie détecté".to_string();
+    }
+    let lines: Vec<String> = devices.iter().map(tooltip).collect();
+    truncate(&lines.join("\n"), TOOLTIP_MAX_CHARS)
+}
+
 /// Texte de l'infobulle d'un appareil, ex. « Souris : 82 % · en charge ».
 fn tooltip(device: &Device) -> String {
     let mut text = format!("{} : {} %", device.name, device.percent);
