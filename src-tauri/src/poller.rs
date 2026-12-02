@@ -9,6 +9,7 @@
 //! changé : la plupart des lectures donnent le même résultat que la
 //! précédente, et dans ce cas l'appli ne fait rien d'autre que dormir.
 
+use crate::history;
 use crate::sources;
 use crate::state::{AppState, Shown};
 use crate::taskbar;
@@ -34,6 +35,11 @@ pub fn start(app: AppHandle) -> Sender<()> {
             let state = app.state::<AppState>();
             // `set_devices` renvoie `true` seulement si la lecture diffère
             // de la précédente.
+            // Historique : un point si quelque chose a bougé, et le fichier
+            // n'est réécrit qu'au plus toutes les 15 minutes.
+            if let Some(json) = state.record_history(&devices, history::now()) {
+                history::save(&app, &json);
+            }
             if state.set_devices(devices) {
                 // Si la fenêtre de réglages est fermée, personne n'écoute.
                 let _ = app.emit(DEVICES_EVENT, state.devices());
