@@ -216,6 +216,17 @@ export default function App() {
               />
             }
           />
+          <SettingRow
+            title="Mode jeu"
+            description="Aucune notification pendant un jeu, une vidéo ou une présentation en plein écran. Elles arrivent à la sortie, regroupées en une seule."
+            control={
+              <Switch
+                label="Mode jeu"
+                checked={settings.quietInFullscreen}
+                onChange={(on) => update({ quietInFullscreen: on })}
+              />
+            }
+          />
         </div>
       </Section>
 
