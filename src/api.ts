@@ -21,6 +21,8 @@ export type Settings = {
   lowBatteryThreshold: number;
   notifyLowBattery: boolean;
   notifyFullCharge: boolean;
+  /** Mode jeu : notifications retenues tant qu'une appli est en plein écran. */
+  quietInFullscreen: boolean;
   hiddenDevices: string[];
   taskbarWidget: boolean;
 };
