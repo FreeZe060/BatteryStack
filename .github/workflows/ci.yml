@@ -1,18 +1,31 @@
 name: CI
 
-# Compile, vérifie et teste sous Windows à chaque push et pull request.
+# Sur chaque PR : format, lint et tests (rapide).
+# Sur main (et à la demande) : en plus, build release et .exe téléchargeable.
 on:
   push:
     branches: [main]
   pull_request:
+  # Bouton « Run workflow » dans l'onglet Actions, pour avoir un .exe
+  # depuis n'importe quelle branche.
+  workflow_dispatch:
 
+# Un nouveau push sur la même branche annule le run précédent
+# (il apparaît alors comme « canceled », ce n'est pas un échec).
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Compilation plus rapide et cache plus petit en CI : pas de compilation
+  # incrémentale (inutile sur une machine neuve) ni d'infos de débogage.
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_PROFILE_TEST_DEBUG: 0
+
 jobs:
-  windows:
-    name: Build Windows
+  check:
+    name: Format, lint et tests
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,10 +42,13 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          shared-key: check
 
       - name: Installer les dépendances du front
         run: npm ci
 
+      # Vérifie aussi les types TypeScript, et produit dist/ dont Tauri a
+      # besoin pour compiler le Rust.
       - name: Compiler le front
         run: npm run build
 
@@ -47,6 +63,30 @@ jobs:
       - name: Tests
         working-directory: src-tauri
         run: cargo test --locked
+
+  build:
+    name: Build release
+    needs: check
+    # Le build release est long : on le garde pour main et le lancement manuel.
+    if: github.event_name != 'pull_request'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          shared-key: release
+
+      - name: Installer les dépendances du front
+        run: npm ci
 
       - name: Build release
         run: npm run tauri build
