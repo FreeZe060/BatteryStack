@@ -2,14 +2,17 @@ import { useEffect, useState } from "react";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import {
   type Device,
+  type Sample,
   type Settings,
   getDevices,
+  getHistory,
   getSettings,
   onDevicesUpdated,
   refresh,
   saveSettings,
 } from "./api";
 import { DeviceCard } from "./components/DeviceCard";
+import { HistoryChart } from "./components/HistoryChart";
 import { Pictogram } from "./components/Pictogram";
 import { Section, Select, SettingRow, Slider, Switch } from "./components/controls";
 
@@ -48,6 +51,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [thresholdDraft, setThresholdDraft] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [history, setHistory] = useState<Record<string, Sample[]>>({});
 
   // Chargement initial + écoute des mises à jour envoyées par Rust.
   useEffect(() => {
@@ -55,6 +59,10 @@ export default function App() {
       setDevices(list);
       setReadAt(new Date());
       setRefreshing(false);
+      // Une nouvelle lecture a peut-être ajouté un point à la courbe.
+      getHistory()
+        .then(setHistory)
+        .catch(() => {});
     };
     getSettings().then(setSettings).catch((e) => setError(String(e)));
     getDevices().then(receive);
@@ -171,6 +179,14 @@ export default function App() {
             ))}
           </ul>
         )}
+      </Section>
+
+      <Section title="Historique sur 7 jours">
+        <HistoryChart
+          devices={devices}
+          history={history}
+          thresholdOf={() => threshold}
+        />
       </Section>
 
       <Section title="Alertes">

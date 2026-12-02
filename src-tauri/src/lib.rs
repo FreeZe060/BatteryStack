@@ -4,6 +4,7 @@
 //! - `alerts.rs`   : quand notifier une batterie faible ;
 //! - `sources/`    : lecture des batteries (Bluetooth aujourd'hui, marques plus tard) ;
 //! - `game_mode.rs` : retenir les notifications pendant le plein écran ;
+//! - `history.rs` : historique de 7 jours pour les courbes des réglages ;
 //! - `poller.rs`   : boucle qui lit les batteries toutes les N secondes ;
 //! - `tray.rs`     : icône de la zone de notification, infobulle, menu ;
 //! - `icon.rs`     : dessin des icônes (pictogramme + pourcentage) ;
@@ -20,6 +21,7 @@
 mod alerts;
 mod commands;
 mod game_mode;
+mod history;
 mod icon;
 mod poller;
 pub mod settings;
@@ -50,12 +52,14 @@ pub fn run() {
             commands::get_settings,
             commands::save_settings,
             commands::get_devices,
-            commands::refresh
+            commands::refresh,
+            commands::get_history
         ])
         .setup(|app| {
             let handle = app.handle().clone();
             let state = app.state::<AppState>();
             state.set_settings(settings::load(&handle));
+            state.set_history(load_history(&handle));
             tray::create(&handle)?;
             widget::init(&handle);
             state.set_waker(poller::start(handle));
@@ -64,7 +68,13 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("impossible de démarrer BatteryStack");
 
-    app.run(|_app, event| {
+    app.run(|app, event| {
+        // Juste avant de quitter : on écrit les derniers points de l'historique.
+        if let RunEvent::Exit = event {
+            if let Some(json) = app.state::<AppState>().pending_history_json() {
+                history::save(app, &json);
+            }
+        }
         // Par défaut, Tauri quitte quand la dernière fenêtre est fermée.
         // Nous, on veut rester dans le tray : on annule cette sortie-là.
         // `code` vaut `None` dans ce cas, et `Some(..)` quand on appelle
@@ -76,4 +86,17 @@ pub fn run() {
             api.prevent_exit();
         }
     });
+}
+
+/// Historique au démarrage : le fichier sur le disque, ou en mode démo une
+/// semaine inventée (jamais écrite sur le disque).
+fn load_history(app: &tauri::AppHandle) -> history::HistoryStore {
+    if sources::demo::is_enabled() {
+        let mut demo = history::History::default();
+        for (id, samples) in sources::demo::history_seed(history::now()) {
+            demo.insert(&id, samples);
+        }
+        return history::HistoryStore::new(demo, true);
+    }
+    history::HistoryStore::new(history::load(app), false)
 }
