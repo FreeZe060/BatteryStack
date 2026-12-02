@@ -20,6 +20,7 @@ L'auteur (Tim) vient de React/Node et débute en Rust : le code Rust est **comme
 ```
 npm install
 npm run tauri dev            # lancer en dev
+npm run dev:demo             # lancer en dev avec des appareils factices
 npm run tauri build          # installateur NSIS
 cd src-tauri && cargo run --example scan   # diagnostic Bluetooth
 cd src-tauri && cargo fmt && cargo clippy --all-targets -- -D warnings && cargo test
