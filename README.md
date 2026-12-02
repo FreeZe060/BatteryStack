@@ -66,17 +66,23 @@ Sur Windows 11, toute nouvelle icône de la zone de notification est rangée der
 ## Architecture
 
 ```
-src-tauri/                 cœur Rust (aucune fenêtre au repos)
-  src/lib.rs               démarrage, état partagé, commandes appelées par React
-  src/poller.rs            boucle de lecture toutes les N secondes + notifications
-  src/tray.rs              icône, infobulle, menu clic droit
-  src/icon.rs              dessin de l'icône 32×32 avec le pourcentage
-  src/settings.rs          réglages en JSON (%APPDATA%\fr.freeze060.batterystack)
-  src/sources/mod.rs       trait BatterySource + liste des sources actives
-  src/sources/bluetooth.rs source Bluetooth (DEVPKEY_Bluetooth_Battery)
-  examples/scan.rs         outil de diagnostic
-src/                       fenêtre de réglages React, créée seulement à l'ouverture
+src-tauri/src/
+  lib.rs                 démarrage de Tauri et branchement des modules
+  state.rs               état partagé entre threads
+  poller.rs              boucle de lecture toutes les N secondes
+  alerts.rs              quand notifier une batterie faible
+  tray.rs                icône, infobulle, menu clic droit
+  icon.rs                dessin de l'icône 32×32 avec le pourcentage
+  settings.rs            réglages en JSON (%APPDATA%\fr.freeze060.batterystack)
+  commands.rs            fonctions appelées par React
+  window.rs              fenêtre de réglages, créée à la demande
+  sources/mod.rs         trait BatterySource + liste des sources actives
+  sources/bluetooth.rs   source Bluetooth (DEVPKEY_Bluetooth_Battery)
+src-tauri/examples/scan.rs  outil de diagnostic
+src/                     fenêtre de réglages React
 ```
+
+Le détail (rôle de chaque module, flux de données, choix de sobriété) est dans [docs/architecture.md](docs/architecture.md).
 
 Pourquoi ces choix :
 
