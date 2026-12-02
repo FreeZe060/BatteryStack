@@ -10,6 +10,8 @@ Objectif : consommer le moins possible. Au repos, il n'y a ni fenêtre ni naviga
 | Jaune (orangé sur barre claire) | entre le seuil d'alerte et 50 % |
 | Rouge | sous le seuil d'alerte (20 % par défaut, réglable appareil par appareil), avec une notification Windows |
 
+Un petit éclair vert en haut à droite de l'icône indique que l'appareil charge (casques HyperX et souris Razer ; le Bluetooth de Windows ne donne pas cette information). Quand il atteint 100 %, une notification « Charge terminée » te dit que tu peux le débrancher. Un appareil en charge ne déclenche jamais l'alerte de batterie faible.
+
 Quand aucun appareil n'est détecté, une seule icône reste : une batterie vide, sans pourcentage.
 
 Un appareil qui s'éteint ou qui est masqué dans les réglages voit son icône disparaître, puis revenir au même endroit. Clic gauche : réglages. Clic droit : Actualiser, Réglages, Quitter.
@@ -17,7 +19,7 @@ Un appareil qui s'éteint ou qui est masqué dans les réglages voit son icône 
 ## Ce qui est géré aujourd'hui
 
 - **Appareils Bluetooth** dont Windows connaît déjà la batterie, c'est-à-dire ceux dont le pourcentage apparaît dans Paramètres > Bluetooth et appareils. La valeur est lue directement dans la propriété Windows `DEVPKEY_Bluetooth_Battery`, sans PowerShell ni processus externe. Seuls les appareils connectés sont affichés.
-- Réglages : seuil d'alerte (par défaut, et propre à chaque appareil si besoin : 15 % pour la souris, 30 % pour le casque…), notifications, fréquence de lecture, appareils à masquer, lancement au démarrage.
+- Réglages : seuil d'alerte (par défaut, et propre à chaque appareil si besoin : 15 % pour la souris, 30 % pour le casque…), notifications (batterie faible, charge terminée), fréquence de lecture, appareils à masquer, lancement au démarrage.
 
 - **Casques HyperX avec dongle** : HyperX Cloud Alpha Wireless. Un casque éteint ou hors de portée disparaît du tray.
 - **Souris Razer avec dongle** : Razer Naga V3 Pro (vérifiée), Razer Naga Pro (à confirmer). La batterie est demandée au dongle par le protocole HID de Razer.
@@ -50,7 +52,7 @@ npm run dev:demo
 Comme `npm run tauri dev`, mais avec trois appareils factices relus toutes les 3 secondes, au lieu de tes vrais périphériques :
 
 - **Casque démo** descend de 100 % à 0 % puis repart : son icône passe du vert à l'orange puis au rouge, et une notification part sous le seuil ;
-- **Souris démo** reste à 64 % ;
+- **Souris démo** charge de 64 % à 100 % (éclair sur l'icône, puis notification « Charge terminée »), reste branchée un moment, est débranchée, puis recommence ;
 - **Manette démo** (35 %) se déconnecte et revient régulièrement : son icône disparaît puis réapparaît.
 
 Tu vois donc trois icônes (casque, souris, manette). Survole une icône pour l'infobulle, clic gauche pour les réglages, clic droit pour le menu. Les modifications du code React ou Rust se rechargent comme en dev normal. Pense à quitter la version installée avant, sinon la version de dev se ferme (une seule instance à la fois).
@@ -85,6 +87,15 @@ L'installateur est créé dans `src-tauri/target/release/bundle/nsis/`, et le `.
 
 Chaque push sur `main` compile aussi l'appli sous Windows : le `.exe` est téléchargeable dans l'onglet **Actions**, sur le run concerné, rubrique « Artifacts ». Pour une autre branche, lance le workflow **CI** à la main (bouton « Run workflow »). Sur les pull requests, la CI se limite au format, au lint et aux tests, pour aller plus vite.
 
+## Widget dans la barre des tâches
+
+Dans les réglages, **Affichage > Widget dans la barre des tâches** remplace les icônes par appareil par une rangée de pastilles posée juste à gauche de la zone de notification, comme le widget météo : pictogramme, pourcentage et petite jauge colorée pour chaque appareil. Le fond des pastilles est translucide, on voit la barre des tâches au travers.
+
+- Survol : la pastille s'éclaire. Clic : ouvre les réglages. Le menu (Actualiser, Quitter) reste sur l'icône BatteryStack de la zone de notification, dont l'infobulle liste les appareils.
+- Il suit le thème clair ou sombre et l'échelle de l'écran.
+- Il se cache quand une appli est en plein écran (jeu, vidéo) et quand la barre des tâches est en masquage automatique.
+- C'est une fenêtre Windows native, sans navigateur : elle ne coûte presque rien en mémoire et ne fait rien tant que les batteries ne changent pas.
+
 ## Windows 11 : les icônes sont cachées au premier lancement
 
 Sur Windows 11, toute nouvelle icône de la zone de notification est rangée derrière la flèche `^`. Aucune application ne peut forcer son affichage, c'est un choix de Windows. Pour la garder visible :
@@ -107,6 +118,7 @@ src-tauri/src/
   taskbar.rs             thème clair/sombre et taille des icônes du tray
   settings.rs            réglages en JSON (%APPDATA%\fr.freeze060.batterystack)
   commands.rs            fonctions appelées par React
+  widget/                widget de la barre des tâches (dessin + fenêtre Win32)
   window.rs              fenêtre de réglages, créée à la demande
   sources/mod.rs         trait BatterySource + liste des sources actives
   sources/bluetooth.rs   source Bluetooth (DEVPKEY_Bluetooth_Battery)
