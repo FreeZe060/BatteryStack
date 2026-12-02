@@ -31,6 +31,7 @@ Si tu viens de Node : `src-tauri/` joue le rôle d'un back qui tourne en continu
 | `window.rs` | ouverture de la fenêtre de réglages | non |
 | `sources/mod.rs` | trait `BatterySource` + liste des sources actives | non |
 | `sources/bluetooth.rs` | lecture de `DEVPKEY_Bluetooth_Battery` via SetupAPI | **oui** |
+| `sources/demo.rs` | appareils factices du mode démo (logique pure, testée) | non |
 
 Tout ce qui parle à Windows est isolé dans `sources/` derrière `#[cfg(windows)]`. Le reste est du Rust ordinaire.
 

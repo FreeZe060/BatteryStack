@@ -17,5 +17,6 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 - Fenêtre de réglages React : seuil d'alerte, notifications, fréquence de lecture, appareils masqués, lancement au démarrage.
 - Notification Windows quand une batterie passe sous le seuil.
 - Exemple `scan` pour diagnostiquer ce que Windows remonte.
+- Mode démo (`npm run dev:demo`) : appareils factices qui varient toutes les 3 secondes, pour tester l'interface sans périphériques.
 
 [Non publié]: https://github.com/FreeZe060/BatteryStack/commits/main
