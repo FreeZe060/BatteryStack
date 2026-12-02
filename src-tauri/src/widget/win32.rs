@@ -1,0 +1,539 @@
+//! La fenêtre du widget, en Win32 pur (sans WebView) : une petite fenêtre
+//! sans bordure, posée par-dessus la barre des tâches, juste à gauche de la
+//! zone de notification.
+//!
+//! C'est une fenêtre « en couches » (layered) : on lui donne une image avec
+//! transparence par pixel (`UpdateLayeredWindow`) et Windows s'occupe de
+//! l'afficher. Rien n'est redessiné tant que rien ne change.
+//!
+//! Tout ce fichier s'exécute sur le thread principal de l'appli, celui qui
+//! fait tourner la boucle de messages de Windows. C'est obligatoire : une
+//! fenêtre reçoit ses messages sur le thread qui l'a créée.
+//!
+//! ## Rester au-dessus de la barre des tâches
+//!
+//! La barre des tâches est elle-même « toujours au premier plan » : quand on
+//! clique dessus, elle repasse devant nous. On se remet donc devant :
+//! - à chaque changement de fenêtre active (crochet `SetWinEventHook`) ;
+//! - toutes les 5 secondes, par sécurité (un simple `SetWindowPos`).
+//!
+//! On se cache quand une appli est en plein écran (jeu, vidéo, présentation)
+//! ou quand la barre des tâches est en masquage automatique.
+
+use super::render::{self, Frame, Item, TextRenderer};
+use std::cell::RefCell;
+use std::sync::OnceLock;
+use tauri::AppHandle;
+use windows::core::{w, PCWSTR};
+use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WPARAM};
+use windows::Win32::Graphics::Gdi::{
+    CreateCompatibleDC, CreateDIBSection, CreateFontW, DeleteDC, DeleteObject, GetDC,
+    GetTextExtentPoint32W, GetTextFaceW, ReleaseDC, SelectObject, SetBkMode, SetTextColor,
+    TextOutW, ANTIALIASED_QUALITY, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, BLENDFUNCTION,
+    CLIP_DEFAULT_PRECIS, DEFAULT_CHARSET, DIB_RGB_COLORS, FW_SEMIBOLD, HBITMAP, HDC, HFONT,
+    HGDIOBJ, OUT_DEFAULT_PRECIS, TRANSPARENT,
+};
+use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
+use windows::Win32::UI::HiDpi::GetDpiForWindow;
+use windows::Win32::UI::Input::KeyboardAndMouse::{TrackMouseEvent, TME_LEAVE, TRACKMOUSEEVENT};
+use windows::Win32::UI::Shell::{
+    SHAppBarMessage, SHQueryUserNotificationState, ABM_GETSTATE, ABS_AUTOHIDE, APPBARDATA,
+    QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
+};
+use windows::Win32::UI::WindowsAndMessaging::{
+    CreateWindowExW, DefWindowProcW, DestroyWindow, FindWindowExW, FindWindowW, GetWindowRect,
+    KillTimer, LoadCursorW, RegisterClassExW, RegisterWindowMessageW, SetTimer, SetWindowPos,
+    ShowWindow, EVENT_SYSTEM_FOREGROUND, HWND_TOPMOST, IDC_HAND, MA_NOACTIVATE, SWP_NOACTIVATE,
+    SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_HIDE, ULW_ALPHA, WINEVENT_OUTOFCONTEXT,
+    WM_DISPLAYCHANGE, WM_DPICHANGED, WM_LBUTTONUP, WM_MOUSEACTIVATE, WM_MOUSEMOVE,
+    WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+    WS_EX_TOPMOST, WS_POPUP,
+};
+
+const CLASS_NAME: PCWSTR = w!("BatteryStackTaskbarWidget");
+const TIMER_ID: usize = 1;
+/// « La souris a quitté la fenêtre ». Déclaré dans le module `Controls` du
+/// crate `windows`, qu'on évite d'activer pour une seule constante.
+const WM_MOUSELEAVE: u32 = 0x02A3;
+const TIMER_MS: u32 = 5_000;
+/// Espace entre le widget et la zone de notification, à 100 %.
+const MARGIN: f32 = 8.0;
+
+/// Pour ouvrir les réglages au clic. Rempli une fois au démarrage.
+static APP: OnceLock<AppHandle> = OnceLock::new();
+
+pub fn init(app: &AppHandle) {
+    let _ = APP.set(app.clone());
+}
+
+/// État du widget. `thread_local!` : chaque thread a sa propre copie, et
+/// seul le thread principal s'en sert. `RefCell` permet de le modifier
+/// sans `Mutex`, puisqu'un seul thread y touche.
+struct Widget {
+    hwnd: HWND,
+    hook: HWINEVENTHOOK,
+    items: Vec<Item>,
+    low_threshold: u8,
+    hovered: Option<usize>,
+    tracking_mouse: bool,
+    frame: Option<Frame>,
+    /// Caché à cause du plein écran ou du masquage automatique : le
+    /// minuteur le réaffichera quand ça cessera.
+    hidden_by_system: bool,
+}
+
+thread_local! {
+    static WIDGET: RefCell<Option<Widget>> = const { RefCell::new(None) };
+}
+
+/// Applique le dernier état : crée, met à jour, cache ou détruit le widget.
+pub fn apply(enabled: bool, items: Vec<Item>, low_threshold: u8) {
+    if !enabled {
+        destroy();
+        return;
+    }
+    WIDGET.with(|cell| {
+        let Ok(mut slot) = cell.try_borrow_mut() else {
+            return;
+        };
+        if slot.is_none() {
+            *slot = create();
+        }
+        if let Some(widget) = slot.as_mut() {
+            widget.items = items;
+            widget.low_threshold = low_threshold;
+            if widget.hovered.is_some_and(|i| i >= widget.items.len()) {
+                widget.hovered = None;
+            }
+            redraw(widget);
+        }
+    });
+}
+
+fn destroy() {
+    let widget = WIDGET.with(|cell| cell.try_borrow_mut().ok().and_then(|mut w| w.take()));
+    if let Some(widget) = widget {
+        // SAFETY : la fenêtre et le crochet ont été créés par nous, sur ce thread.
+        unsafe {
+            let _ = KillTimer(Some(widget.hwnd), TIMER_ID);
+            let _ = UnhookWinEvent(widget.hook);
+            let _ = DestroyWindow(widget.hwnd);
+        }
+    }
+}
+
+fn create() -> Option<Widget> {
+    // SAFETY : appels Win32 classiques ; les chaînes sont des constantes `w!`.
+    unsafe {
+        let instance = GetModuleHandleW(None).ok()?;
+        // La classe de fenêtre n'est enregistrée qu'une fois par processus ;
+        // un second appel échoue sans conséquence.
+        let class = WNDCLASSEXW {
+            cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
+            lpfnWndProc: Some(window_proc),
+            hInstance: instance.into(),
+            hCursor: LoadCursorW(None, IDC_HAND).unwrap_or_default(),
+            lpszClassName: CLASS_NAME,
+            ..Default::default()
+        };
+        RegisterClassExW(&class);
+
+        let hwnd = CreateWindowExW(
+            // Pas de bouton dans la barre des tâches ni dans Alt+Tab, jamais
+            // actif (ne vole pas le focus), toujours devant, transparence par pixel.
+            WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST,
+            CLASS_NAME,
+            w!("BatteryStack"),
+            WS_POPUP,
+            0,
+            0,
+            0,
+            0,
+            None,
+            None,
+            Some(instance.into()),
+            None,
+        )
+        .ok()?;
+        SetTimer(Some(hwnd), TIMER_ID, TIMER_MS, None);
+        let hook = SetWinEventHook(
+            EVENT_SYSTEM_FOREGROUND,
+            EVENT_SYSTEM_FOREGROUND,
+            None,
+            Some(on_foreground_change),
+            0,
+            0,
+            WINEVENT_OUTOFCONTEXT,
+        );
+        Some(Widget {
+            hwnd,
+            hook,
+            items: Vec::new(),
+            low_threshold: 20,
+            hovered: None,
+            tracking_mouse: false,
+            frame: None,
+            hidden_by_system: false,
+        })
+    }
+}
+
+/// Redessine et repositionne le widget, ou le cache s'il ne doit pas se voir.
+fn redraw(widget: &mut Widget) {
+    // SAFETY : `FindWindowW` ne fait que chercher une fenêtre par sa classe.
+    let taskbar = unsafe { FindWindowW(w!("Shell_TrayWnd"), None) };
+    let Ok(taskbar) = taskbar else {
+        hide(widget);
+        return;
+    };
+    widget.hidden_by_system = should_hide();
+    if widget.items.is_empty() || widget.hidden_by_system {
+        hide(widget);
+        return;
+    }
+
+    let scale = unsafe { GetDpiForWindow(taskbar) }.max(96) as f32 / 96.0;
+    let light = crate::taskbar::current_style().light_taskbar;
+    let Some(text) = GdiText::new(scale) else {
+        return;
+    };
+    let frame = render::render(
+        &widget.items,
+        widget.low_threshold,
+        light,
+        scale,
+        widget.hovered,
+        &text,
+    );
+    drop(text);
+
+    let Some((x, y)) = position(taskbar, &frame, scale) else {
+        hide(widget);
+        return;
+    };
+    upload(widget.hwnd, &frame, x, y);
+    keep_on_top(widget.hwnd);
+    widget.frame = Some(frame);
+}
+
+fn hide(widget: &Widget) {
+    // SAFETY : fenêtre à nous.
+    unsafe {
+        let _ = ShowWindow(widget.hwnd, SW_HIDE);
+    }
+}
+
+/// Coin haut gauche du widget, à l'écran : collé à gauche de la zone de
+/// notification et centré verticalement dans la barre des tâches.
+fn position(taskbar: HWND, frame: &Frame, scale: f32) -> Option<(i32, i32)> {
+    let mut bar = RECT::default();
+    // SAFETY : on passe l'adresse de RECT que Windows remplit.
+    unsafe { GetWindowRect(taskbar, &mut bar) }.ok()?;
+    // La zone de notification (« ^ », icônes, horloge). Si on ne la trouve
+    // pas, on se met à une distance raisonnable du bord droit.
+    let tray = unsafe { FindWindowExW(Some(taskbar), None, w!("TrayNotifyWnd"), None) }
+        .ok()
+        .and_then(|tray| {
+            let mut rect = RECT::default();
+            unsafe { GetWindowRect(tray, &mut rect) }.ok()?;
+            let valid = rect.right > rect.left && rect.left > bar.left && rect.right <= bar.right;
+            valid.then_some(rect.left)
+        });
+    let right = tray.unwrap_or(bar.right - (300.0 * scale) as i32);
+    let x = right - frame.width as i32 - (MARGIN * scale) as i32;
+    let y = bar.top + (bar.bottom - bar.top - frame.height as i32) / 2;
+    (x > bar.left).then_some((x, y))
+}
+
+/// Plein écran (jeu, vidéo, présentation) ou barre en masquage automatique.
+fn should_hide() -> bool {
+    // SAFETY : fonctions sans pointeur, sauf APPBARDATA qu'on initialise.
+    unsafe {
+        let fullscreen = matches!(
+            SHQueryUserNotificationState(),
+            Ok(QUNS_BUSY | QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE)
+        );
+        let mut data = APPBARDATA {
+            cbSize: std::mem::size_of::<APPBARDATA>() as u32,
+            ..Default::default()
+        };
+        let autohide = SHAppBarMessage(ABM_GETSTATE, &mut data) as u32 & ABS_AUTOHIDE != 0;
+        fullscreen || autohide
+    }
+}
+
+fn keep_on_top(hwnd: HWND) {
+    // SAFETY : fenêtre à nous ; on ne change ni la taille ni la position.
+    unsafe {
+        let _ = SetWindowPos(
+            hwnd,
+            Some(HWND_TOPMOST),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW,
+        );
+    }
+}
+
+/// Envoie l'image à Windows : on la copie dans un bitmap GDI, puis
+/// `UpdateLayeredWindow` l'affiche avec sa transparence.
+fn upload(hwnd: HWND, frame: &Frame, x: i32, y: i32) {
+    // SAFETY : chaque objet GDI créé ici est libéré avant de sortir.
+    unsafe {
+        let screen = GetDC(None);
+        let memory = CreateCompatibleDC(Some(screen));
+        if let Some((bitmap, bits)) = dib_section(memory, frame.width, frame.height) {
+            std::ptr::copy_nonoverlapping(frame.bgra.as_ptr(), bits, frame.bgra.len());
+            let old = SelectObject(memory, bitmap.into());
+            let blend = BLENDFUNCTION {
+                BlendOp: windows::Win32::Graphics::Gdi::AC_SRC_OVER as u8,
+                BlendFlags: 0,
+                SourceConstantAlpha: 255,
+                AlphaFormat: windows::Win32::Graphics::Gdi::AC_SRC_ALPHA as u8,
+            };
+            let _ = windows::Win32::UI::WindowsAndMessaging::UpdateLayeredWindow(
+                hwnd,
+                Some(screen),
+                Some(&POINT { x, y }),
+                Some(&SIZE {
+                    cx: frame.width as i32,
+                    cy: frame.height as i32,
+                }),
+                Some(memory),
+                Some(&POINT::default()),
+                COLORREF(0),
+                Some(&blend),
+                ULW_ALPHA,
+            );
+            SelectObject(memory, old);
+            let _ = DeleteObject(bitmap.into());
+        }
+        let _ = DeleteDC(memory);
+        ReleaseDC(None, screen);
+    }
+}
+
+/// Bitmap 32 bits « de haut en bas » dont on peut écrire les pixels.
+unsafe fn dib_section(dc: HDC, width: u32, height: u32) -> Option<(HBITMAP, *mut u8)> {
+    let info = BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: width as i32,
+            // Hauteur négative : la première ligne est en haut, comme notre image.
+            biHeight: -(height as i32),
+            biPlanes: 1,
+            biBitCount: 32,
+            biCompression: BI_RGB.0,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let mut bits = std::ptr::null_mut();
+    let bitmap = CreateDIBSection(Some(dc), &info, DIB_RGB_COLORS, &mut bits, None, 0).ok()?;
+    (!bits.is_null()).then_some((bitmap, bits as *mut u8))
+}
+
+/// Texte dessiné par GDI avec la police de Windows 11.
+struct GdiText {
+    dc: HDC,
+    font: HFONT,
+    old: HGDIOBJ,
+}
+
+impl GdiText {
+    fn new(scale: f32) -> Option<Self> {
+        let height = -(render::FONT_PX * scale).round() as i32;
+        // SAFETY : objets GDI libérés dans `Drop`.
+        unsafe {
+            let dc = CreateCompatibleDC(None);
+            if dc.is_invalid() {
+                return None;
+            }
+            // « Segoe UI Variable » est la police de Windows 11 ; sous
+            // Windows 10 elle n'existe pas et on prend « Segoe UI ».
+            let mut font = make_font(height, w!("Segoe UI Variable Text"));
+            let mut old = SelectObject(dc, font.into());
+            let mut face = [0u16; 32];
+            let len = GetTextFaceW(dc, Some(&mut face)).max(0) as usize;
+            if !String::from_utf16_lossy(&face[..len.min(32)]).starts_with("Segoe UI Variable") {
+                SelectObject(dc, old);
+                let _ = DeleteObject(font.into());
+                font = make_font(height, w!("Segoe UI"));
+                old = SelectObject(dc, font.into());
+            }
+            Some(GdiText { dc, font, old })
+        }
+    }
+}
+
+unsafe fn make_font(height: i32, face: PCWSTR) -> HFONT {
+    CreateFontW(
+        height,
+        0,
+        0,
+        0,
+        FW_SEMIBOLD.0 as i32,
+        0,
+        0,
+        0,
+        DEFAULT_CHARSET,
+        OUT_DEFAULT_PRECIS,
+        CLIP_DEFAULT_PRECIS,
+        // Anticrénelage en niveaux de gris : ClearType ajouterait des
+        // franges colorées, visibles sur un fond transparent.
+        ANTIALIASED_QUALITY,
+        0,
+        face,
+    )
+}
+
+impl TextRenderer for GdiText {
+    fn measure(&self, text: &str) -> (u32, u32) {
+        let wide: Vec<u16> = text.encode_utf16().collect();
+        let mut size = SIZE::default();
+        // SAFETY : `wide` vit jusqu'à la fin de l'appel.
+        let _ = unsafe { GetTextExtentPoint32W(self.dc, &wide, &mut size) };
+        (size.cx.max(0) as u32, size.cy.max(0) as u32)
+    }
+
+    fn rasterize(&self, text: &str) -> (Vec<u8>, u32, u32) {
+        let (width, height) = self.measure(text);
+        if width == 0 || height == 0 {
+            return (Vec::new(), 0, 0);
+        }
+        let wide: Vec<u16> = text.encode_utf16().collect();
+        let mut mask = vec![0u8; (width * height) as usize];
+        // SAFETY : on écrit en blanc sur noir dans un bitmap à nous, puis on
+        // lit ses `width × height` pixels de 4 octets.
+        unsafe {
+            if let Some((bitmap, bits)) = dib_section(self.dc, width, height) {
+                let previous = SelectObject(self.dc, bitmap.into());
+                SetTextColor(self.dc, COLORREF(0x00FF_FFFF));
+                SetBkMode(self.dc, TRANSPARENT);
+                let _ = TextOutW(self.dc, 0, 0, &wide);
+                let pixels = std::slice::from_raw_parts(bits, (width * height * 4) as usize);
+                // Texte blanc sur fond noir : la luminosité (canal vert) donne
+                // directement la couverture de chaque pixel.
+                for (m, px) in mask.iter_mut().zip(pixels.chunks_exact(4)) {
+                    *m = px[1];
+                }
+                SelectObject(self.dc, previous);
+                let _ = DeleteObject(bitmap.into());
+            }
+        }
+        (mask, width, height)
+    }
+}
+
+impl Drop for GdiText {
+    fn drop(&mut self) {
+        // SAFETY : on remet l'ancien objet avant de supprimer la police.
+        unsafe {
+            SelectObject(self.dc, self.old);
+            let _ = DeleteObject(self.font.into());
+            let _ = DeleteDC(self.dc);
+        }
+    }
+}
+
+/// Appelé par Windows quand la fenêtre active change.
+unsafe extern "system" fn on_foreground_change(
+    _hook: HWINEVENTHOOK,
+    _event: u32,
+    _hwnd: HWND,
+    _id_object: i32,
+    _id_child: i32,
+    _thread: u32,
+    _time: u32,
+) {
+    with_widget(redraw);
+}
+
+/// Exécute `f` sur le widget s'il existe et n'est pas déjà en cours d'usage
+/// (Windows peut nous rappeler pendant un `SetWindowPos`, par exemple).
+fn with_widget(f: impl FnOnce(&mut Widget)) {
+    WIDGET.with(|cell| {
+        if let Ok(mut slot) = cell.try_borrow_mut() {
+            if let Some(widget) = slot.as_mut() {
+                f(widget);
+            }
+        }
+    });
+}
+
+/// Message envoyé par Windows quand l'explorateur redémarre.
+fn taskbar_created() -> u32 {
+    static MESSAGE: OnceLock<u32> = OnceLock::new();
+    *MESSAGE.get_or_init(|| unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) })
+}
+
+/// Reçoit les messages de Windows pour notre fenêtre (souris, minuteur…).
+unsafe extern "system" fn window_proc(
+    hwnd: HWND,
+    msg: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
+    match msg {
+        // Un clic ne doit pas activer la fenêtre (et voler le focus).
+        WM_MOUSEACTIVATE => return LRESULT(MA_NOACTIVATE as isize),
+        WM_MOUSEMOVE => {
+            // Abscisse de la souris : les 16 bits bas de `lparam`, signés.
+            let x = (lparam.0 & 0xFFFF) as i16 as i32;
+            with_widget(|widget| {
+                if !widget.tracking_mouse {
+                    // Demande à Windows de nous prévenir quand la souris sort.
+                    let mut track = TRACKMOUSEEVENT {
+                        cbSize: std::mem::size_of::<TRACKMOUSEEVENT>() as u32,
+                        dwFlags: TME_LEAVE,
+                        hwndTrack: hwnd,
+                        dwHoverTime: 0,
+                    };
+                    widget.tracking_mouse = TrackMouseEvent(&mut track).is_ok();
+                }
+                let hovered = widget.frame.as_ref().and_then(|f| f.chip_at(x));
+                if hovered != widget.hovered {
+                    widget.hovered = hovered;
+                    redraw(widget);
+                }
+            });
+            return LRESULT(0);
+        }
+        WM_MOUSELEAVE => {
+            with_widget(|widget| {
+                widget.tracking_mouse = false;
+                if widget.hovered.take().is_some() {
+                    redraw(widget);
+                }
+            });
+            return LRESULT(0);
+        }
+        WM_LBUTTONUP => {
+            if let Some(app) = APP.get() {
+                crate::window::open_settings(app);
+            }
+            return LRESULT(0);
+        }
+        WM_TIMER => {
+            with_widget(|widget| {
+                let hide_now = should_hide();
+                if hide_now != widget.hidden_by_system {
+                    // Entrée ou sortie du plein écran : on refait tout.
+                    redraw(widget);
+                } else if !hide_now && widget.frame.is_some() && !widget.items.is_empty() {
+                    keep_on_top(widget.hwnd);
+                }
+            });
+            return LRESULT(0);
+        }
+        // Thème, échelle, résolution ou barre des tâches qui change : on
+        // recalcule tout.
+        WM_SETTINGCHANGE | WM_DISPLAYCHANGE | WM_DPICHANGED => with_widget(redraw),
+        m if m == taskbar_created() => with_widget(redraw),
+        _ => {}
+    }
+    DefWindowProcW(hwnd, msg, wparam, lparam)
+}

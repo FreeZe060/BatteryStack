@@ -33,8 +33,13 @@ pub struct Settings {
     pub device_thresholds: BTreeMap<String, u8>,
     /// Afficher une notification Windows quand une batterie devient faible.
     pub notify_low_battery: bool,
+    /// Afficher une notification quand un appareil en charge atteint 100 %.
+    pub notify_full_charge: bool,
     /// Identifiants des appareils que l'utilisateur a choisi de masquer.
     pub hidden_devices: Vec<String>,
+    /// Afficher les batteries dans un widget sur la barre des tâches
+    /// au lieu d'une icône par appareil dans la zone de notification.
+    pub taskbar_widget: bool,
 }
 
 impl Default for Settings {
@@ -44,7 +49,9 @@ impl Default for Settings {
             low_battery_threshold: 20,
             device_thresholds: BTreeMap::new(),
             notify_low_battery: true,
+            notify_full_charge: true,
             hidden_devices: Vec::new(),
+            taskbar_widget: false,
         }
     }
 }

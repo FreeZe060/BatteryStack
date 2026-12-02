@@ -8,16 +8,23 @@
 //! et le `Mutex` garantit qu'un seul le modifie à la fois. On clone les
 //! valeurs à la lecture pour relâcher le verrou tout de suite.
 
-use crate::alerts::LowBatteryAlerts;
+use crate::alerts::{FullChargeAlerts, LowBatteryAlerts};
 use crate::icon::Style;
 use crate::settings::Settings;
 use crate::sources::Device;
 use std::sync::mpsc::Sender;
 use std::sync::Mutex;
 
-/// Ce qui est affiché dans le tray : appareils visibles, leurs seuils et
-/// le style de la barre des tâches.
-type Shown = (Vec<Device>, Vec<u8>, Style);
+/// Tout ce qui change l'affichage : si rien de tout ça ne bouge, on ne
+/// redessine rien.
+#[derive(PartialEq)]
+pub struct Shown {
+    pub devices: Vec<Device>,
+    /// Seuil d'alerte de chaque appareil visible, dans le même ordre.
+    pub thresholds: Vec<u8>,
+    pub style: Style,
+    pub widget: bool,
+}
 
 #[derive(Default)]
 pub struct AppState {
@@ -25,10 +32,11 @@ pub struct AppState {
     /// Dernière lecture, tous appareils confondus (y compris masqués,
     /// pour pouvoir les ré-afficher depuis les réglages).
     devices: Mutex<Vec<Device>>,
-    /// Ce qui est affiché dans le tray (appareils visibles, leurs seuils,
-    /// style de la barre des tâches), pour ne redessiner que si ça change.
+    /// Ce qui est affiché (appareils visibles, leurs seuils, style de la
+    /// barre des tâches, widget actif), pour ne redessiner que si ça change.
     shown: Mutex<Option<Shown>>,
     alerts: Mutex<LowBatteryAlerts>,
+    full_charge: Mutex<FullChargeAlerts>,
     /// Permet de réveiller le thread de lecture (voir `poller.rs`).
     wake: Mutex<Option<Sender<()>>>,
 }
@@ -57,18 +65,12 @@ impl AppState {
     }
 
     /// Enregistre ce qui est affiché. Renvoie `true` si ça a changé.
-    pub fn set_shown(&self, visible: &[Device], settings: &Settings, style: Style) -> bool {
-        let thresholds: Vec<u8> = visible
-            .iter()
-            .map(|d| settings.threshold_for(&d.id))
-            .collect();
-        let mut shown = self.shown.lock().unwrap();
-        let unchanged = matches!(&*shown,
-            Some((d, t, s)) if d == visible && *t == thresholds && *s == style);
-        if unchanged {
+    pub fn set_shown(&self, shown: Shown) -> bool {
+        let mut current = self.shown.lock().unwrap();
+        if current.as_ref() == Some(&shown) {
             return false;
         }
-        *shown = Some((visible.to_vec(), thresholds, style));
+        *current = Some(shown);
         true
     }
 
@@ -78,6 +80,11 @@ impl AppState {
             .lock()
             .unwrap()
             .check(visible, |d| settings.threshold_for(&d.id))
+    }
+
+    /// Appareils en charge qui viennent d'atteindre 100 %.
+    pub fn check_full_charge<'a>(&self, visible: &'a [Device]) -> Vec<&'a Device> {
+        self.full_charge.lock().unwrap().check(visible)
     }
 
     pub fn set_waker(&self, wake: Sender<()>) {

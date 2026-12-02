@@ -12,6 +12,8 @@ export type Device = {
   percent: number;
   source: string;
   kind: DeviceKind;
+  /** `null` quand la source ne sait pas dire si l'appareil charge (Bluetooth). */
+  charging: boolean | null;
 };
 
 export type Settings = {
@@ -20,7 +22,9 @@ export type Settings = {
   /** Seuils propres à certains appareils : identifiant → pourcentage. */
   deviceThresholds: Record<string, number>;
   notifyLowBattery: boolean;
+  notifyFullCharge: boolean;
   hiddenDevices: string[];
+  taskbarWidget: boolean;
 };
 
 export const getSettings = () => invoke<Settings>("get_settings");

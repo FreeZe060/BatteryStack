@@ -10,9 +10,10 @@
 //! précédente, et dans ce cas l'appli ne fait rien d'autre que dormir.
 
 use crate::sources;
-use crate::state::AppState;
+use crate::state::{AppState, Shown};
 use crate::taskbar;
 use crate::tray;
+use crate::widget;
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
@@ -81,19 +82,45 @@ pub fn refresh_display(app: &AppHandle) {
 
     // Redessiner les icônes coûte peu, mais rien est encore moins cher :
     // on ne le fait que si ce qui est affiché change vraiment.
-    if state.set_shown(&visible, &settings, style) {
+    let shown = Shown {
+        devices: visible.clone(),
+        thresholds: visible
+            .iter()
+            .map(|d| settings.threshold_for(&d.id))
+            .collect(),
+        style,
+        widget: settings.taskbar_widget,
+    };
+    if state.set_shown(shown) {
         tray::update(app, &visible, &settings, style);
+        widget::update(app, &visible, &settings);
     }
 
     let newly_low = state.check_alerts(&visible, &settings);
     if settings.notify_low_battery {
         for device in newly_low {
-            let _ = app
-                .notification()
-                .builder()
-                .title("Batterie faible")
-                .body(format!("{} : {} %", device.name, device.percent))
-                .show();
+            notify(
+                app,
+                "Batterie faible",
+                &format!("{} : {} %", device.name, device.percent),
+            );
         }
     }
+
+    let newly_full = state.check_full_charge(&visible);
+    if settings.notify_full_charge {
+        for device in newly_full {
+            notify(
+                app,
+                "Charge terminée",
+                &format!("{} est chargé à 100 %, tu peux le débrancher.", device.name),
+            );
+        }
+    }
+}
+
+/// Affiche une notification Windows. Un échec (notifications coupées par
+/// l'utilisateur) n'a pas de conséquence : on l'ignore.
+fn notify(app: &AppHandle, title: &str, body: &str) {
+    let _ = app.notification().builder().title(title).body(body).show();
 }

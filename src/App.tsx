@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
-import DeviceThreshold from "./components/DeviceThreshold";
 import {
   type Device,
   type Settings,
@@ -10,35 +9,57 @@ import {
   refresh,
   saveSettings,
 } from "./api";
+import { DeviceCard } from "./components/DeviceCard";
+import { Pictogram } from "./components/Pictogram";
+import { Section, Select, SettingRow, Slider, Switch } from "./components/controls";
 
 const INTERVALS = [
-  { secs: 30, label: "30 secondes" },
-  { secs: 60, label: "1 minute" },
-  { secs: 300, label: "5 minutes" },
-  { secs: 900, label: "15 minutes" },
+  { value: 30, label: "30 secondes" },
+  { value: 60, label: "1 minute" },
+  { value: 300, label: "5 minutes" },
+  { value: 900, label: "15 minutes" },
 ];
 
-function levelClass(percent: number, threshold: number) {
-  if (percent <= threshold) return "low";
-  if (percent <= 50) return "mid";
-  return "ok";
+const timeFormat = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
+
+/** « 2 appareils, lus à 17:08 » sous le titre. */
+function summary(count: number, readAt: Date | null) {
+  const devices =
+    count === 0 ? "Aucun appareil" : count === 1 ? "1 appareil" : `${count} appareils`;
+  if (!readAt) return devices;
+  const read = count > 1 ? "lus" : "lu";
+  return `${devices}, ${read} à ${timeFormat.format(readAt)}`;
+}
+
+function RefreshIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+      <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9" />
+      <path d="M12.5 1.8v2.6H9.9" />
+    </svg>
+  );
 }
 
 export default function App() {
   const [devices, setDevices] = useState<Device[]>([]);
+  const [readAt, setReadAt] = useState<Date | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [autostart, setAutostart] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [thresholdDraft, setThresholdDraft] = useState<number | null>(null);
-  // Appareil dont le réglage de seuil est ouvert (un seul à la fois).
-  const [editing, setEditing] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   // Chargement initial + écoute des mises à jour envoyées par Rust.
   useEffect(() => {
+    const receive = (list: Device[]) => {
+      setDevices(list);
+      setReadAt(new Date());
+      setRefreshing(false);
+    };
     getSettings().then(setSettings).catch((e) => setError(String(e)));
-    getDevices().then(setDevices);
+    getDevices().then(receive);
     isEnabled().then(setAutostart).catch(() => setAutostart(false));
-    const unlisten = onDevicesUpdated(setDevices);
+    const unlisten = onDevicesUpdated(receive);
     return () => {
       unlisten.then((stop) => stop());
     };
@@ -56,6 +77,7 @@ export default function App() {
   };
 
   // Valeur du curseur en cours de glissement (null = pas de glissement).
+  // Les jauges des appareils suivent ce brouillon en direct.
   const threshold = thresholdDraft ?? settings?.lowBatteryThreshold ?? 0;
   const commitThreshold = () => {
     if (thresholdDraft === null) return;
@@ -65,150 +87,180 @@ export default function App() {
     setThresholdDraft(null);
   };
 
-  const toggleHidden = (id: string) => {
+  const setShownInTray = (id: string, shown: boolean) => {
     if (!settings) return;
-    const hidden = settings.hiddenDevices.includes(id)
-      ? settings.hiddenDevices.filter((h) => h !== id)
-      : [...settings.hiddenDevices, id];
-    update({ hiddenDevices: hidden });
+    const others = settings.hiddenDevices.filter((h) => h !== id);
+    update({ hiddenDevices: shown ? others : [...others, id] });
   };
 
-  const setDeviceThreshold = (id: string, value: number | undefined) => {
-    if (!settings) return;
-    // Copie sans l'appareil, puis on le remet s'il a un seuil propre.
-    const { [id]: _previous, ...others } = settings.deviceThresholds;
-    update({ deviceThresholds: value === undefined ? others : { ...others, [id]: value } });
-  };
-
-  const toggleAutostart = async () => {
+  const toggleAutostart = async (on: boolean) => {
     try {
-      if (autostart) await disable();
-      else await enable();
+      if (on) await enable();
+      else await disable();
       setAutostart(await isEnabled());
     } catch (e) {
       setError(String(e));
     }
   };
 
-  if (!settings) return <main className="app">Chargement…</main>;
+  const onRefresh = () => {
+    setRefreshing(true);
+    refresh().catch((e) => setError(String(e)));
+    // Filet de sécurité : la rotation s'arrête même si aucune lecture n'arrive.
+    window.setTimeout(() => setRefreshing(false), 4000);
+  };
+
+  if (!settings) {
+    return (
+      <main className="app">
+        <p className="loading">{error ?? "Chargement…"}</p>
+      </main>
+    );
+  }
 
   return (
     <main className="app">
       <header className="header">
-        <h1>BatteryStack</h1>
-        <button type="button" onClick={() => refresh()}>
+        <div>
+          <h1>BatteryStack</h1>
+          <p className="subtitle" aria-live="polite">
+            {summary(devices.length, readAt)}
+          </p>
+        </div>
+        <button
+          type="button"
+          className={`button${refreshing ? " spinning" : ""}`}
+          onClick={onRefresh}
+          disabled={refreshing}
+        >
+          <RefreshIcon />
           Actualiser
         </button>
       </header>
 
-      <section>
-        <h2>Appareils</h2>
+      {error && (
+        <div className="info-bar" role="alert">
+          <strong>Le réglage n'a pas été enregistré.</strong> {error}
+        </div>
+      )}
+
+      <Section title="Appareils">
         {devices.length === 0 ? (
-          <p className="muted">
-            Aucun appareil avec batterie détecté. Vérifie qu'il est connecté et que sa batterie
-            apparaît dans Paramètres &gt; Bluetooth et appareils.
-          </p>
+          <div className="card empty">
+            <div className="device-tile">
+              <Pictogram kind="other" />
+            </div>
+            <div>
+              <div className="setting-title">Aucun appareil détecté</div>
+              <p className="setting-description">
+                Allume ton casque ou ta souris et vérifie que son dongle est branché. Un appareil
+                Bluetooth doit afficher sa batterie dans Paramètres &gt; Bluetooth et appareils.
+              </p>
+            </div>
+          </div>
         ) : (
-          <ul className="devices">
-            {devices.map((d) => {
-              const hidden = settings.hiddenDevices.includes(d.id);
-              const own = settings.deviceThresholds[d.id];
-              const deviceThreshold = own ?? threshold;
-              const open = editing === d.id;
-              return (
-                <li key={d.id} className={hidden ? "hidden" : undefined}>
-                  <div className="device-row">
-                    <span className={`level ${levelClass(d.percent, deviceThreshold)}`}>
-                      {d.percent} %
-                    </span>
-                    <span className="name">{d.name}</span>
-                    <button
-                      type="button"
-                      className={`chip${own !== undefined ? " custom" : ""}`}
-                      aria-expanded={open}
-                      title="Seuil d'alerte de cet appareil"
-                      onClick={() => setEditing(open ? null : d.id)}
-                    >
-                      Alerte {deviceThreshold} %
-                    </button>
-                    <label className="toggle" title="Afficher dans le tray">
-                      <input
-                        type="checkbox"
-                        checked={!hidden}
-                        onChange={() => toggleHidden(d.id)}
-                      />
-                      Afficher
-                    </label>
-                  </div>
-                  {open && (
-                    <DeviceThreshold
-                      name={d.name}
-                      percent={d.percent}
-                      own={own}
-                      fallback={settings.lowBatteryThreshold}
-                      onChange={(value) => setDeviceThreshold(d.id, value)}
-                    />
-                  )}
-                </li>
-              );
-            })}
+          <ul className="device-list">
+            {devices.map((d) => (
+              <DeviceCard
+                key={d.id}
+                device={d}
+                threshold={threshold}
+                shownInTray={!settings.hiddenDevices.includes(d.id)}
+                onToggleTray={(shown) => setShownInTray(d.id, shown)}
+              />
+            ))}
           </ul>
         )}
-      </section>
+      </Section>
 
-      <section>
-        <h2>Alertes</h2>
-        <label className="row">
-          Seuil de batterie faible par défaut : <strong>{threshold} %</strong>
-          {/* Le curseur ne met à jour que l'affichage pendant le glissement ;
-              on enregistre une seule fois, quand on le lâche. */}
-          <input
-            type="range"
-            min={5}
-            max={50}
-            step={5}
-            value={threshold}
-            onChange={(e) => setThresholdDraft(Number(e.target.value))}
-            onPointerUp={commitThreshold}
-            onKeyUp={commitThreshold}
-            onBlur={commitThreshold}
+      <Section title="Alertes">
+        <div className="card">
+          <SettingRow
+            title="Seuil de batterie faible"
+            description="Le trait sur chaque jauge montre ce seuil."
+            control={<span className="value-badge">{threshold} %</span>}
+            below={
+              // Le curseur ne met à jour que l'affichage pendant le glissement ;
+              // on enregistre une seule fois, quand on le lâche.
+              <Slider
+                label="Seuil de batterie faible"
+                valueText={`${threshold} %`}
+                min={5}
+                max={50}
+                step={5}
+                value={threshold}
+                onInput={setThresholdDraft}
+                onCommit={commitThreshold}
+              />
+            }
           />
-        </label>
-        <label className="row inline">
-          <input
-            type="checkbox"
-            checked={settings.notifyLowBattery}
-            onChange={(e) => update({ notifyLowBattery: e.target.checked })}
+          <SettingRow
+            title="Notification Windows"
+            description="Prévient quand un appareil passe sous le seuil."
+            control={
+              <Switch
+                label="Notification Windows"
+                checked={settings.notifyLowBattery}
+                onChange={(on) => update({ notifyLowBattery: on })}
+              />
+            }
           />
-          Notification Windows sous le seuil
-        </label>
-        <p className="muted hint">
-          Chaque appareil peut avoir son propre seuil : clique sur « Alerte » à côté de son nom.
-        </p>
-      </section>
+          <SettingRow
+            title="Charge terminée"
+            description="Prévient quand un appareil en charge atteint 100 %, pour le débrancher."
+            control={
+              <Switch
+                label="Notification de charge terminée"
+                checked={settings.notifyFullCharge}
+                onChange={(on) => update({ notifyFullCharge: on })}
+              />
+            }
+          />
+        </div>
+      </Section>
 
-      <section>
-        <h2>Général</h2>
-        <label className="row">
-          Vérifier la batterie toutes les
-          <select
-            value={settings.pollIntervalSecs}
-            onChange={(e) => update({ pollIntervalSecs: Number(e.target.value) })}
-          >
-            {INTERVALS.map((i) => (
-              <option key={i.secs} value={i.secs}>
-                {i.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="row inline">
-          <input type="checkbox" checked={autostart} onChange={toggleAutostart} />
-          Lancer au démarrage de Windows
-        </label>
-      </section>
+      <Section title="Affichage">
+        <div className="card">
+          <SettingRow
+            title="Widget dans la barre des tâches"
+            description="Une pastille par appareil, à gauche de l'horloge, au lieu d'une icône par appareil dans la zone de notification."
+            control={
+              <Switch
+                label="Widget dans la barre des tâches"
+                checked={settings.taskbarWidget}
+                onChange={(on) => update({ taskbarWidget: on })}
+              />
+            }
+          />
+        </div>
+      </Section>
 
-      {error && <p className="error">{error}</p>}
+      <Section title="Général">
+        <div className="card">
+          <SettingRow
+            title="Fréquence de lecture"
+            description="Plus c'est espacé, moins l'appli consomme."
+            control={
+              <Select
+                label="Fréquence de lecture"
+                value={settings.pollIntervalSecs}
+                options={INTERVALS}
+                onChange={(secs) => update({ pollIntervalSecs: secs })}
+              />
+            }
+          />
+          <SettingRow
+            title="Lancer au démarrage de Windows"
+            control={
+              <Switch
+                label="Lancer au démarrage de Windows"
+                checked={autostart}
+                onChange={toggleAutostart}
+              />
+            }
+          />
+        </div>
+      </Section>
     </main>
   );
 }
