@@ -18,9 +18,10 @@ L'icône montre l'appareil le plus faible. Clic gauche : réglages. Clic droit :
 - **Appareils Bluetooth** dont Windows connaît déjà la batterie, c'est-à-dire ceux dont le pourcentage apparaît dans Paramètres > Bluetooth et appareils. La valeur est lue directement dans la propriété Windows `DEVPKEY_Bluetooth_Battery`, sans PowerShell ni processus externe. Seuls les appareils connectés sont affichés.
 - Réglages : seuil d'alerte, notifications, fréquence de lecture, appareils à masquer, lancement au démarrage.
 
+- **Casques HyperX avec dongle** : HyperX Cloud Alpha Wireless. Un casque éteint ou hors de portée disparaît du tray.
 - **Souris Razer avec dongle** : Razer Naga V3 Pro (vérifiée), Razer Naga Pro (à confirmer). La batterie est demandée au dongle par le protocole HID de Razer.
 
-Pas encore géré : les autres marques à dongle 2,4 GHz (HyperX, Logitech, SteelSeries…). Chaque marque a son protocole et arrive comme une nouvelle « source » (voir [Architecture](#architecture)).
+Pas encore géré : les autres marques à dongle 2,4 GHz (Logitech, SteelSeries, Corsair…). Chaque marque a son protocole et arrive comme une nouvelle « source » (voir [Architecture](#architecture)).
 
 ## Installer et lancer
 
@@ -55,7 +56,7 @@ cd src-tauri
 cargo run --example hid_scan
 ```
 
-Il liste les périphériques HID (identifiants fabricant et produit) et teste la commande batterie sur les périphériques Razer.
+Il liste les périphériques HID (identifiants fabricant et produit) et teste les commandes batterie sur les périphériques Razer et HyperX.
 
 ### Installateur
 
@@ -90,6 +91,7 @@ src-tauri/src/
   sources/mod.rs         trait BatterySource + liste des sources actives
   sources/bluetooth.rs   source Bluetooth (DEVPKEY_Bluetooth_Battery)
   sources/razer/         source Razer (protocol.rs : format des rapports HID)
+  sources/hyperx/        source HyperX (même découpage)
 src-tauri/examples/      outils de diagnostic (scan, hid_scan)
 src/                     fenêtre de réglages React
 ```
