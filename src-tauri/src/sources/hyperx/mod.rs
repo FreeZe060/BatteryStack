@@ -127,6 +127,7 @@ pub mod hid {
                         percent,
                         source: "hyperx",
                         kind: model.kind,
+                        charging: query(&handle, Command::Charging).map(|v| v == 0x01),
                     });
                 }
             }

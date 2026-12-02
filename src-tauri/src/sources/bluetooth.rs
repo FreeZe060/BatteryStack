@@ -161,6 +161,8 @@ mod win {
                     percent: percent.min(100),
                     source: "bluetooth",
                     kind,
+                    // Windows ne publie pas l'état de charge des appareils Bluetooth.
+                    charging: None,
                 },
                 connected: is_connected(info.DevInst),
             });

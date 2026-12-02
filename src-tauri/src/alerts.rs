@@ -6,6 +6,12 @@
 //! une batterie qui oscille entre 20 % et 21 % déclencherait une notification
 //! à chaque lecture.
 //!
+//! Un appareil en charge n'est jamais signalé comme faible : on sait déjà
+//! qu'il est branché.
+//!
+//! Second cas : prévenir quand un appareil en charge atteint 100 %, pour
+//! pouvoir le débrancher (voir [`FullChargeAlerts`]).
+//!
 //! Ce module ne touche ni à Windows ni à Tauri : c'est de la logique pure,
 //! facile à tester (voir les tests en bas du fichier).
 
@@ -31,7 +37,11 @@ impl LowBatteryAlerts {
     pub fn check<'a>(&mut self, devices: &'a [Device], threshold: u8) -> Vec<&'a Device> {
         let mut newly_low = Vec::new();
         for device in devices {
-            if device.percent <= threshold {
+            if device.is_charging() {
+                // Branché : pas d'alerte, et on oublie l'ancienne pour
+                // pouvoir re-prévenir s'il est débranché trop tôt.
+                self.alerted.remove(&device.id);
+            } else if device.percent <= threshold {
                 // `insert` renvoie `false` si l'appareil était déjà signalé.
                 if self.alerted.insert(device.id.clone()) {
                     newly_low.push(device);
@@ -41,6 +51,32 @@ impl LowBatteryAlerts {
             }
         }
         newly_low
+    }
+}
+
+/// Prévient une seule fois quand un appareil en charge atteint 100 %.
+///
+/// On re-prévient seulement après que l'appareil a été débranché (ou qu'il
+/// a de nouveau perdu de la batterie), pour ne pas répéter la notification
+/// à chaque lecture tant qu'il reste sur son câble.
+#[derive(Debug, Default)]
+pub struct FullChargeAlerts {
+    notified: HashSet<String>,
+}
+
+impl FullChargeAlerts {
+    pub fn check<'a>(&mut self, devices: &'a [Device]) -> Vec<&'a Device> {
+        let mut newly_full = Vec::new();
+        for device in devices {
+            if device.is_charging() && device.percent >= 100 {
+                if self.notified.insert(device.id.clone()) {
+                    newly_full.push(device);
+                }
+            } else if !device.is_charging() || device.percent < 100 {
+                self.notified.remove(&device.id);
+            }
+        }
+        newly_full
     }
 }
 
@@ -55,7 +91,41 @@ mod tests {
             percent,
             source: "test",
             kind: crate::sources::DeviceKind::Other,
+            charging: None,
         }
+    }
+
+    fn charging(percent: u8, charging: bool) -> Device {
+        Device {
+            charging: Some(charging),
+            ..device(percent)
+        }
+    }
+
+    #[test]
+    fn pas_d_alerte_batterie_faible_pendant_la_charge() {
+        let mut alerts = LowBatteryAlerts::default();
+        assert!(alerts.check(&[charging(10, true)], 20).is_empty());
+        // Débranché trop tôt : on prévient.
+        assert_eq!(alerts.check(&[charging(12, false)], 20).len(), 1);
+    }
+
+    #[test]
+    fn previent_une_fois_quand_la_charge_est_complete() {
+        let mut full = FullChargeAlerts::default();
+        assert!(full.check(&[charging(95, true)]).is_empty());
+        assert_eq!(full.check(&[charging(100, true)]).len(), 1);
+        assert!(full.check(&[charging(100, true)]).is_empty());
+        // Débranché, puis rebranché plus tard : nouvelle notification.
+        assert!(full.check(&[charging(100, false)]).is_empty());
+        assert!(full.check(&[charging(90, true)]).is_empty());
+        assert_eq!(full.check(&[charging(100, true)]).len(), 1);
+    }
+
+    #[test]
+    fn rien_si_l_etat_de_charge_est_inconnu() {
+        let mut full = FullChargeAlerts::default();
+        assert!(full.check(&[device(100)]).is_empty());
     }
 
     fn alerts_for(alerts: &mut LowBatteryAlerts, percent: u8) -> usize {

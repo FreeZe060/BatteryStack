@@ -40,6 +40,15 @@ function RefreshIcon() {
   );
 }
 
+/** Petit éclair, dessiné en SVG pour suivre la couleur du texte. */
+function BoltIcon() {
+  return (
+    <svg className="bolt" viewBox="0 0 10 16" aria-label="En charge" role="img">
+      <path d="M3.5 0h5.5L6.2 6H10L2.5 16l2-7.5H.5z" fill="currentColor" />
+    </svg>
+  );
+}
+
 export default function App() {
   const [devices, setDevices] = useState<Device[]>([]);
   const [readAt, setReadAt] = useState<Date | null>(null);
@@ -159,16 +168,32 @@ export default function App() {
             </div>
           </div>
         ) : (
-          <ul className="device-list">
-            {devices.map((d) => (
-              <DeviceCard
-                key={d.id}
-                device={d}
-                threshold={threshold}
-                shownInTray={!settings.hiddenDevices.includes(d.id)}
-                onToggleTray={(shown) => setShownInTray(d.id, shown)}
-              />
-            ))}
+          <ul className="devices">
+            {devices.map((d) => {
+              const hidden = settings.hiddenDevices.includes(d.id);
+              return (
+                <li key={d.id} className={hidden ? "hidden" : undefined}>
+                  <span
+                    className={`level ${d.charging ? "charging" : levelClass(d.percent, threshold)}`}
+                  >
+                    {d.charging && <BoltIcon />}
+                    {d.percent} %
+                  </span>
+                  <span className="name">
+                    {d.name}
+                    {d.charging && (
+                      <small className="charge-state">
+                        {d.percent >= 100 ? "Chargé, tu peux débrancher" : "En charge"}
+                      </small>
+                    )}
+                  </span>
+                  <label className="toggle" title="Afficher dans le tray">
+                    <input type="checkbox" checked={!hidden} onChange={() => toggleHidden(d.id)} />
+                    Afficher
+                  </label>
+                </li>
+              );
+            })}
           </ul>
         )}
       </Section>
@@ -205,35 +230,40 @@ export default function App() {
               />
             }
           />
-        </div>
-      </Section>
+          Notification Windows sous le seuil
+        </label>
+        <label className="row inline">
+          <input
+            type="checkbox"
+            checked={settings.notifyFullCharge}
+            onChange={(e) => update({ notifyFullCharge: e.target.checked })}
+          />
+          Notification quand un appareil en charge atteint 100 %
+        </label>
+      </section>
 
-      <Section title="Général">
-        <div className="card">
-          <SettingRow
-            title="Fréquence de lecture"
-            description="Plus c'est espacé, moins l'appli consomme."
-            control={
-              <Select
-                label="Fréquence de lecture"
-                value={settings.pollIntervalSecs}
-                options={INTERVALS}
-                onChange={(secs) => update({ pollIntervalSecs: secs })}
-              />
-            }
-          />
-          <SettingRow
-            title="Lancer au démarrage de Windows"
-            control={
-              <Switch
-                label="Lancer au démarrage de Windows"
-                checked={autostart}
-                onChange={toggleAutostart}
-              />
-            }
-          />
-        </div>
-      </Section>
+      <section>
+        <h2>Général</h2>
+        <label className="row">
+          Vérifier la batterie toutes les
+          <select
+            value={settings.pollIntervalSecs}
+            onChange={(e) => update({ pollIntervalSecs: Number(e.target.value) })}
+          >
+            {INTERVALS.map((i) => (
+              <option key={i.secs} value={i.secs}>
+                {i.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="row inline">
+          <input type="checkbox" checked={autostart} onChange={toggleAutostart} />
+          Lancer au démarrage de Windows
+        </label>
+      </section>
+
+      {error && <p className="error">{error}</p>}
     </main>
   );
 }

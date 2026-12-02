@@ -466,6 +466,34 @@ h1 {
     width: 4px;
   }
 }
+.level.ok { background: var(--ok); }
+.level.mid { background: var(--mid); }
+.level.low { background: var(--low); }
+.level.charging {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: linear-gradient(90deg, var(--ok), #3fb950, var(--ok));
+  background-size: 200% 100%;
+  animation: charge-flow 2.4s linear infinite;
+}
+.bolt { width: 8px; height: 12px; flex: none; }
+
+/* Le dégradé « coule » doucement dans la pastille pendant la charge. */
+@keyframes charge-flow {
+  from { background-position: 200% 0; }
+  to { background-position: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .level.charging { animation: none; }
+}
+
+.charge-state {
+  display: block;
+  font-size: 11px;
+  color: var(--ok);
+}
 
 /* ------------------------------------------------------------------------ */
 /* Contrôles                                                                */
