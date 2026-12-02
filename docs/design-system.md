@@ -72,6 +72,20 @@ haut de page, `role="alert"`), `.empty` (état vide dans une carte).
   règles que le tray.
 - `describeDevice(device)` : « Casque, dongle HyperX ».
 
+### `src/Summary.tsx` (fenêtre « summary »)
+
+Le résumé ouvert par le raccourci clavier. Même page que les réglages,
+choisie dans `src/main.tsx` d'après le label de la fenêtre. Le fond est
+l'**acrylique** de Windows 11 (celui des panneaux volume et réseau). Son
+élément phare est la **pile de cellules** : une ligne par appareil, remplie
+à hauteur de sa batterie avec la couleur du niveau, et un bord lumineux à
+la surface. Seul mouvement : le panneau glisse vers le haut et les cellules
+se remplissent l'une après l'autre à l'ouverture.
+
+- `Keycaps` : un raccourci (« Ctrl+Alt+B ») dessiné touche par touche.
+- `src/components/ShortcutField.tsx` : champ qui enregistre un raccourci
+  (clic, puis la combinaison ; Échap annule, Retour arrière désactive).
+
 ### `src/components/Pictogram.tsx`
 
 Pictogrammes au trait des types d'appareil, sur la même grille 24 × 24 que les
