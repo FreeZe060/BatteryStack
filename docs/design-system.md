@@ -1,0 +1,95 @@
+# Design system de la fenêtre de réglages
+
+La fenêtre de réglages ressemble à une appli native de Windows 11 (Paramètres,
+WinUI 3) : du verre dépoli posé sur le matériau **Mica** du système. Ce guide
+liste les jetons et les composants à réutiliser pour tout nouvel écran, afin que
+l'appli garde une seule apparence.
+
+## Principes
+
+1. **Windows dessine le fond.** Sous Windows 11, `src-tauri/src/window.rs`
+   active Mica sur la fenêtre (effet natif, aucun flou CSS, aucun coût pour
+   l'appli) et le front reçoit la classe `mica` sur `<html>`. Sous Windows 10 ou
+   dans un navigateur, `--backdrop` peint un fond opaque. Ne jamais ajouter de
+   `backdrop-filter` : il coûte cher et Mica fait déjà le travail.
+2. **Trois couches, pas plus.** Fond Mica → carte de réglages (`.card`,
+   `--layer`) → carte mise en avant (`.device-card`, `--layer-raised`, ombre
+   plus marquée, rayon 12 px). Plus une couche est haute, plus elle est opaque,
+   arrondie et ombrée.
+3. **Un seul élément phare par écran.** Ici, la jauge de batterie et son repère
+   de seuil. Le reste reste calme : lignes de réglages façon Paramètres.
+4. **Les couleurs de niveau sont celles du tray.** Vert, orange, rouge viennent
+   de `src-tauri/src/icon.rs` (palettes `LIGHT` et `DARK`). Les changer des deux
+   côtés à la fois.
+5. **Le thème suit Windows.** Clair ou sombre via `prefers-color-scheme` : on
+   ne redéfinit que les variables dans le bloc sombre, jamais les composants.
+6. **Une seule animation non demandée** : le remplissage des jauges à
+   l'ouverture. Les autres mouvements répondent à une action (interrupteur,
+   curseur, rotation d'« Actualiser »). Tout est coupé si Windows demande moins
+   d'animations.
+
+## Jetons (`src/styles.css`, en tête de fichier)
+
+| Groupe | Variables | Usage |
+| --- | --- | --- |
+| Police | `--font`, `--font-display` | Segoe UI Variable Text pour le texte, Display au-dessus de 20 px |
+| Texte | `--text`, `--text-secondary`, `--text-tertiary` | Titres, descriptions, indications |
+| Couches | `--layer`, `--layer-raised`, `--layer-stroke`, `--layer-highlight`, `--divider`, `--subtle` | Cartes, séparateurs, fonds discrets (tuile, piste) |
+| Ombres | `--shadow-layer`, `--shadow-raised` | Carte posée, carte surélevée |
+| Contrôles | `--control`, `--control-hover`, `--control-stroke`, `--control-stroke-bottom`, `--control-strong`, `--accent`, `--accent-hover`, `--on-accent`, `--focus` | Boutons, listes, interrupteurs, curseurs |
+| Niveaux | `--good`, `--warning`, `--critical` (texte) et `--*-fill` (remplissage) | Batterie |
+| Rayons | `--radius-control` 4 px, `--radius-card` 8 px, `--radius-raised` 12 px | Selon l'importance |
+| Espacement | `--space-1` à `--space-6` (4 à 24 px) | Multiples de 4, comme WinUI |
+| Mouvement | `--ease` | Décélération Fluent |
+
+Échelle typographique : 12/16 (description), 14/20 (texte, titre de section en
+600), 20/28 (valeur), 28/36 (titre de page, Display 600), 32/40 (pourcentage).
+
+## Composants
+
+### `src/components/controls.tsx`
+
+| Composant | Rôle | Notes |
+| --- | --- | --- |
+| `Section` | Titre de groupe (`h2`) + contenu | Titre en casse normale, pas de majuscules |
+| `SettingRow` | Ligne « titre + description à gauche, contrôle à droite » | `below` pour un contrôle large (curseur). À mettre dans une `.card`, les séparateurs sont automatiques |
+| `Switch` | Interrupteur on/off | `<input type="checkbox" role="switch">`, donc clavier et lecteur d'écran gratuits. `label` obligatoire |
+| `Slider` | Curseur | `onInput` pendant le glissement, `onCommit` au relâchement (une seule écriture des réglages) |
+| `Select` | Liste déroulante | Chevron dessiné en CSS : la CSP interdit les images `data:` |
+
+Classes CSS utiles sans composant : `.card` (couche de réglages), `.button`
+(bouton standard ; ajouter `.spinning` pour faire tourner son icône),
+`.value-badge` (valeur numérique à droite d'une ligne), `.info-bar` (erreur en
+haut de page, `role="alert"`), `.empty` (état vide dans une carte).
+
+### `src/components/DeviceCard.tsx`
+
+- `DeviceCard` : la carte d'un appareil (tuile avec pictogramme, nom, type et
+  source, grand pourcentage, jauge, interrupteur du tray).
+- `BatteryGauge` : jauge en forme de pile avec le repère du seuil. Réutilisable
+  seule (par exemple dans un historique ou une liste compacte).
+- `batteryLevel(percent, threshold)` : `"good" | "warning" | "critical"`, mêmes
+  règles que le tray.
+- `describeDevice(device)` : « Casque, dongle HyperX ».
+
+### `src/components/Pictogram.tsx`
+
+Pictogrammes au trait des types d'appareil, sur la même grille 24 × 24 que les
+icônes du tray. Ils prennent la couleur du texte (`currentColor`).
+
+## Écrire les textes
+
+- Tutoiement, phrases courtes, casse normale (pas de MAJUSCULES pour les titres).
+- Un titre de réglage dit ce qu'on règle ; la description dit l'effet concret
+  (« Prévient quand un appareil passe sous le seuil. »).
+- Une erreur dit ce qui n'a pas marché, puis le détail technique.
+- Un état vide dit quoi faire pour le remplir.
+
+## Accessibilité
+
+- Chaque contrôle a un nom accessible (`label` des composants).
+- Focus clavier visible partout (`:focus-visible`, contour 2 px).
+- Contrastes AA dans les deux thèmes ; la couleur n'est jamais seule porteuse
+  d'information (le pourcentage et « Batterie faible » sont écrits).
+- Mode Contraste élevé de Windows (`forced-colors`) et réduction des animations
+  pris en charge.
