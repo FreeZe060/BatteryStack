@@ -24,6 +24,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 - Une icône par appareil dans la zone de notification, avec un pictogramme selon le type (casque, souris, manette, clavier) et le pourcentage ; chaque appareil garde le même emplacement d'un lancement à l'autre.
 - Widget optionnel dans la barre des tâches : une pastille translucide par appareil (pictogramme, pourcentage, jauge) à gauche de la zone de notification, caché en plein écran.
 - État de charge : éclair sur l'icône et dans les réglages quand un appareil charge (HyperX, Razer), notification « Charge terminée » à 100 %, et pas d'alerte de batterie faible pendant la charge.
+- Raccourci clavier global (Ctrl+Alt+B par défaut, modifiable dans les réglages) qui ouvre un résumé de toutes les batteries : panneau en verre acrylique au-dessus de la zone de notification, une cellule remplie par appareil, fermé par Échap ou un clic ailleurs.
 - Mode jeu (activé par défaut) : aucune notification tant qu'un jeu, une vidéo ou une présentation est en plein écran ; elles partent à la sortie, regroupées en une seule.
 - Historique sur 7 jours : courbe de batterie par appareil dans les réglages (recharges en vert, seuil en pointillés, survol pour lire un point), autonomie en usage, nombre de recharges et tendance d'usure. Fichier compact `history.json`, écrit au plus toutes les 15 minutes, points de plus de 7 jours supprimés.
 - Mode démo (`npm run dev:demo`) : appareils factices qui varient toutes les 3 secondes, pour tester l'interface sans périphériques.

@@ -703,6 +703,266 @@ h1 {
 }
 
 /* ------------------------------------------------------------------------ */
+/* Résumé des batteries (fenêtre « summary », raccourci clavier)             */
+/* ------------------------------------------------------------------------ */
+
+/* Le panneau est une fenêtre à part : sans barre de titre, Windows dessine
+   l'acrylique derrière ; on n'ajoute qu'un liseré de lumière. */
+html.summary-window,
+html.summary-window body {
+  height: 100%;
+  overflow: hidden;
+}
+html.summary-window:not(.mica) {
+  background: var(--backdrop);
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--space-4) var(--space-4) 0;
+  box-shadow: inset 0 1px 0 var(--layer-highlight);
+  animation: flyout-in 0.3s var(--ease) both;
+}
+/* Entrée des panneaux Windows 11 : un léger glissement vers le haut. */
+@keyframes flyout-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.summary-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.summary-head > div {
+  min-width: 0;
+}
+.summary-head h1 {
+  font-size: 20px;
+  line-height: 28px;
+}
+.summary-head .subtitle {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.keycaps {
+  display: inline-flex;
+  gap: 3px;
+  margin-top: 4px;
+}
+.keycaps kbd {
+  font: inherit;
+  font-size: 11px;
+  line-height: 18px;
+  min-width: 20px;
+  padding: 0 5px;
+  text-align: center;
+  color: var(--text-secondary);
+  border-radius: var(--radius-control);
+  background: var(--control);
+  border: 1px solid var(--control-stroke);
+  border-bottom-width: 2px;
+}
+
+/* La pile : une cellule par appareil, remplie à hauteur de sa batterie.
+   C'est l'élément phare du panneau, d'où son nom : BatteryStack. */
+.cells {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.cell {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 62px;
+  padding: 0 var(--space-3);
+  border-radius: 10px;
+  background: var(--subtle);
+  border: 1px solid var(--layer-stroke);
+  overflow: hidden;
+}
+
+/* Le « liquide » : un fond teinté de la couleur du niveau, avec un bord
+   lumineux à la surface (le niveau exact). */
+.cell-fill {
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: var(--percent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--fill) 10%, transparent),
+    color-mix(in srgb, var(--fill) 30%, transparent)
+  );
+  border-right: 2px solid var(--fill);
+  animation: cell-fill 0.7s var(--ease) both;
+  /* Les cellules se remplissent l'une après l'autre. */
+  animation-delay: calc(var(--i, 0) * 60ms + 120ms);
+}
+@keyframes cell-fill {
+  from {
+    width: 0;
+  }
+}
+.cell.good {
+  --fill: var(--good-fill);
+}
+.cell.warning {
+  --fill: var(--warning-fill);
+}
+.cell.critical {
+  --fill: var(--critical-fill);
+}
+/* En charge : un reflet traverse le liquide, comme sur la jauge des réglages. */
+.cell.charging .cell-fill {
+  background-image:
+    linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.28) 50%, transparent 70%),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--fill) 10%, transparent),
+      color-mix(in srgb, var(--fill) 30%, transparent)
+    );
+  background-size: 250% 100%, 100% 100%;
+  background-repeat: no-repeat;
+  animation:
+    cell-fill 0.7s var(--ease) both,
+    charge-flow 2.2s linear infinite;
+}
+
+.cell-tile {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-card);
+  background: var(--layer-raised);
+  box-shadow: var(--shadow-layer);
+}
+.cell-tile .pictogram {
+  width: 20px;
+  height: 20px;
+}
+.cell.critical .cell-tile {
+  color: var(--critical);
+}
+
+.cell-text {
+  flex: 1;
+  min-width: 0;
+}
+.cell-name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cell-status {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.cell.critical .cell-status {
+  color: var(--critical);
+  font-weight: 600;
+}
+.cell.charging .cell-status {
+  color: var(--good);
+  font-weight: 600;
+}
+
+.cell-percent {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.cell-percent .unit {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  margin-left: 1px;
+}
+.cell.critical .cell-percent {
+  color: var(--critical);
+}
+
+.empty-cell {
+  height: auto;
+  padding: var(--space-3);
+}
+
+.summary-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: auto calc(-1 * var(--space-4)) 0;
+  padding: 10px var(--space-4);
+  border-top: 1px solid var(--divider);
+  background: var(--layer);
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+.summary-foot .text-button {
+  font: inherit;
+  font-size: 13px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+}
+.summary-foot .text-button:hover {
+  text-decoration: underline;
+}
+
+/* Champ de raccourci : affiche les touches, ou attend la combinaison. */
+.shortcut-field {
+  font: inherit;
+  font-size: 12px;
+  min-width: 120px;
+  height: 32px;
+  padding: 0 var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--control-stroke);
+  border-bottom-color: var(--control-stroke-bottom);
+  background: var(--control);
+  cursor: pointer;
+}
+.shortcut-field:hover {
+  background: var(--control-hover);
+}
+.shortcut-field .keycaps {
+  margin: 0;
+}
+.shortcut-field.recording {
+  color: var(--accent);
+  border-color: var(--accent);
+  border-bottom-width: 2px;
+}
+
+/* ------------------------------------------------------------------------ */
 /* Historique sur 7 jours                                                    */
 /* ------------------------------------------------------------------------ */
 

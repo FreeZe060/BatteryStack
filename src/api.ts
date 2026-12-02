@@ -24,6 +24,8 @@ export type Settings = {
   /** Mode jeu : notifications retenues tant qu'une appli est en plein écran. */
   quietInFullscreen: boolean;
   hiddenDevices: string[];
+  /** Raccourci global du résumé, ex. « Ctrl+Alt+B ». Vide : désactivé. */
+  summaryShortcut: string;
   taskbarWidget: boolean;
 };
 

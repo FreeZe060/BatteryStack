@@ -29,6 +29,7 @@ Si tu viens de Node : `src-tauri/` joue le rôle d'un back qui tourne en continu
 | `tray.rs` | une icône par appareil (emplacements stables), infobulle, menu clic droit | non |
 | `icon.rs` | dessin des icônes : pictogramme au trait du type d'appareil et pourcentage en 7 segments, anticrénelés, à n'importe quelle taille (logique pure, testée) | non |
 | `taskbar.rs` | thème clair/sombre (registre) et taille des icônes du tray selon le DPI | oui |
+| `summary.rs` | raccourci clavier global (`RegisterHotKey` via le plugin `global-shortcut`) et panneau du résumé, créé à la demande en acrylique et détruit dès qu'il perd le focus | non |
 | `settings.rs` | réglages lus et écrits en JSON (testé) | non |
 | `commands.rs` | fonctions appelées par React avec `invoke()` | non |
 | `widget/render.rs` | dessin du widget : pastilles en verre, pictogramme, pourcentage, jauge (testé sans Windows) | non |
