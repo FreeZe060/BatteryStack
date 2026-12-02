@@ -33,6 +33,8 @@ Si tu viens de Node : `src-tauri/` joue le rôle d'un back qui tourne en continu
 | `sources/bluetooth.rs` | lecture de `DEVPKEY_Bluetooth_Battery` via SetupAPI | **oui** |
 | `sources/razer/protocol.rs` | format des rapports HID Razer (logique pure, testée) | non |
 | `sources/razer/mod.rs` | modèles Razer connus + dialogue avec le dongle via `hidapi` | **oui** |
+| `sources/hyperx/protocol.rs` | format des rapports HID HyperX (logique pure, testée) | non |
+| `sources/hyperx/mod.rs` | modèles HyperX connus + dialogue avec le dongle via `hidapi` | **oui** |
 | `sources/demo.rs` | appareils factices du mode démo (logique pure, testée) | non |
 
 Tout ce qui parle à Windows est isolé dans `sources/` derrière `#[cfg(windows)]`. Le reste est du Rust ordinaire.
