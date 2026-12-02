@@ -44,7 +44,9 @@ impl Command {
 }
 
 /// Valeur de la réponse à [`Command::Connection`] qui signifie
-/// « casque non connecté » (éteint ou hors de portée).
+/// « casque non connecté » (éteint ou hors de portée). Un casque allumé
+/// répond `0x02` (vérifié sur le matériel) ; `0x01` vient de la
+/// documentation de HeadsetControl et reste à vérifier casque éteint.
 pub const NOT_CONNECTED: u8 = 0x01;
 
 /// Fabrique le rapport à écrire pour une commande.
@@ -89,6 +91,18 @@ mod tests {
             parse_reply(&[0x21, 0xbb, 0x0c, 1], Command::Charging),
             Some(1)
         );
+    }
+
+    #[test]
+    fn reponses_reelles_du_cloud_alpha_wireless() {
+        // Relevées avec `hid_scan` sur un vrai casque allumé, à 45 %.
+        let connection = [0x21, 0xbb, 0x03, 0x02, 0x00, 0x00, 0x00, 0x00];
+        let battery = [0x21, 0xbb, 0x0b, 0x2d, 0x0e, 0xdf, 0x01, 0x00];
+        assert_ne!(
+            parse_reply(&connection, Command::Connection),
+            Some(NOT_CONNECTED)
+        );
+        assert_eq!(parse_reply(&battery, Command::Battery), Some(45));
     }
 
     #[test]

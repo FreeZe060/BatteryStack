@@ -23,8 +23,8 @@ pub struct Model {
     pub name: &'static str,
 }
 
-/// Modèles connus. Le Cloud Alpha Wireless (`03f0:098d`, collection
-/// `FF43:0202`) a été vu avec `hid_scan` sur une vraie machine.
+/// Modèles connus. Cloud Alpha Wireless (`03f0:098d`) vérifié avec
+/// `hid_scan` sur une vraie machine : collection `FF43:0202`, batterie lue.
 pub const MODELS: &[Model] = &[Model {
     pid: 0x098d,
     key: "cloud-alpha-wireless",
