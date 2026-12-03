@@ -4,12 +4,13 @@
 
 # BatteryStack
 
-**La batterie de tous tes périphériques sans fil, juste à côté de l'horloge Windows.**
+**La batterie de ta souris, ton casque, ta manette et ton clavier sans fil, directement dans la barre des tâches de Windows 11 et Windows 10.**
 
-Casque, souris, manette, clavier : une petite icône chacun, dans le style de Windows 11.
+Razer, Logitech, HyperX, SteelSeries, Corsair, Xbox, PlayStation et Bluetooth : une petite icône par appareil, à côté de l'horloge, dans le style de Windows 11.
 Sans logiciel constructeur, sans Electron, sans navigateur en tâche de fond.
 
 [**Télécharger pour Windows**](https://github.com/FreeZe060/BatteryStack/releases/latest) ·
+[Site web](https://freeze060.github.io/BatteryStack/) ·
 [Appareils pris en charge](#appareils-pris-en-charge) ·
 [FAQ](#faq) ·
 [English version](README.md)
