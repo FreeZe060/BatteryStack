@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HyperX wireless headset battery in the Windows taskbar, without NGENUITY | BatteryStack</title>
+<meta name="description" content="BatteryStack reads the battery of the HyperX Cloud Alpha Wireless from its dongle: percentage, charging state, and whether the headset is on. No NGENUITY…">
+<link rel="canonical" href="https://freeze060.github.io/BatteryStack/hyperx/">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#1a1d2e">
+<link rel="icon" type="image/png" href="../icon.png">
+<link rel="stylesheet" href="../style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BatteryStack">
+<meta property="og:title" content="HyperX wireless headset battery in the Windows taskbar, without NGENUITY">
+<meta property="og:description" content="BatteryStack reads the battery of the HyperX Cloud Alpha Wireless from its dongle: percentage, charging state, and whether the headset is on. No NGENUITY…">
+<meta property="og:url" content="https://freeze060.github.io/BatteryStack/hyperx/">
+<meta property="og:image" content="https://freeze060.github.io/BatteryStack/og-image.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "BatteryStack", "operatingSystem": "Windows 10, Windows 11", "applicationCategory": "UtilitiesApplication", "description": "Battery monitor for wireless mice, headsets, controllers and keyboards in the Windows taskbar.", "url": "https://freeze060.github.io/BatteryStack/", "downloadUrl": "https://github.com/FreeZe060/BatteryStack/releases/latest", "softwareVersion": "0.1.0", "license": "https://opensource.org/licenses/MIT", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@type": "Person", "name": "Tim Vannson", "url": "https://github.com/FreeZe060"}, "codeRepository": "https://github.com/FreeZe060/BatteryStack"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How do I check my HyperX Cloud Alpha Wireless battery on PC?", "acceptedAnswer": {"@type": "Answer", "text": "Install BatteryStack and leave the dongle plugged in. When the headset is on, a headset icon with its percentage appears next to the clock; when you switch it off, the icon says so instead of showing an old value."}}, {"@type": "Question", "name": "Do I still need NGENUITY?", "acceptedAnswer": {"@type": "Answer", "text": "Not for the battery. Keep it only if you use it for the equalizer or the microphone settings."}}, {"@type": "Question", "name": "My HyperX headset is not listed", "acceptedAnswer": {"@type": "Answer", "text": "Open a “Device not detected” issue with the output of hid_scan. HyperX headsets of the same generation often share their battery report."}}]}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "BatteryStack", "item": "https://freeze060.github.io/BatteryStack/"}, {"@type": "ListItem", "position": 2, "name": "HyperX", "item": "https://freeze060.github.io/BatteryStack/hyperx/"}]}]}</script>
+</head>
+<body>
+<header class="top"><div class="wrap top-in">
+<a class="brand" href="../"><img src="../icon.png" width="28" height="28" alt="">BatteryStack</a>
+<nav aria-label="Brands"><a href="../razer/">Razer</a><a href="../logitech/">Logitech</a><a href="../hyperx/" aria-current="page">HyperX</a><a href="../steelseries/">SteelSeries</a><a href="../corsair/">Corsair</a><a href="../controllers/">Controllers</a></nav>
+<a class="gh" href="https://github.com/FreeZe060/BatteryStack">GitHub</a>
+</div></header>
+<main>
+<section class="hero"><div class="wrap">
+<h1>See your HyperX headset battery in the Windows taskbar</h1>
+<p class="lead">BatteryStack reads the battery of the HyperX Cloud Alpha Wireless from its dongle: percentage, charging state, and whether the headset is on. No NGENUITY running in the background.</p>
+<div class="cta"><a class="btn primary" href="https://github.com/FreeZe060/BatteryStack/releases/latest">Download for Windows</a><a class="btn" href="https://github.com/FreeZe060/BatteryStack">View on GitHub</a></div>
+<p class="fine">Free, open source, Windows 10 and 11 (x64). Installs for your user only, no admin rights.</p>
+</div><div class="desk" aria-label="Windows taskbar with BatteryStack"><div class="taskbar"><div class="pills"><div class="pill warning" role="img" aria-label="headset battery 45 percent"><svg class="picto" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17v-4.5a9 9 0 0 1 18 0V17"/><rect x="2.5" y="13" width="5" height="8" rx="1.5" class="f"/><rect x="16.5" y="13" width="5" height="8" rx="1.5" class="f"/></svg><div class="pill-text"><span class="pct">45&#8201;%</span><span class="gauge"><span style="--v:45%"></span></span></div></div></div><div class="tray" aria-hidden="true"><span>^</span><span>ENG</span><span class="clock">16:48<br>03/12/2026</span></div></div></div></section>
+<section class="wrap block"><h2>Supported HyperX devices</h2>
+<div class="table"><table><thead><tr><th>Model</th><th>Connection</th><th>Charging state</th><th>Status</th></tr></thead><tbody><tr><td>Cloud Alpha Wireless</td><td>Dongle</td><td>Yes</td><td><span class="status ok">Tested</span></td></tr></tbody></table></div>
+
+<p>Tested means confirmed on real hardware. Not tested means written from public protocol documentation and covered by unit tests. Own one? <a href="https://github.com/FreeZe060/BatteryStack/issues/new/choose">Tell us if it works</a>.</p>
+</section>
+<section class="wrap block"><h2>Why not just keep HyperX NGENUITY?</h2>
+<p>Keep it if you use it for lighting, macros or the equalizer. But if it only runs all day to tell you a battery level, BatteryStack does that with no window when idle: a single thread wakes up once a minute, reads every device and goes back to sleep. Native Rust, no Electron, no account, no telemetry.</p>
+</section>
+<section class="wrap block"><h2>Set up in a minute</h2>
+<ol class="steps">
+<li><strong>Install BatteryStack.</strong> Download the installer from the latest release and run it. If SmartScreen warns you, choose More info, then Run anyway: the app is not code-signed yet.</li>
+<li><strong>Plug in the HyperX dongle.</strong> Turn the device on. BatteryStack reads it within a minute, then once a minute by default.</li>
+<li><strong>Pin the icon.</strong> Windows 11 hides new tray icons: drag it from the <kbd>^</kbd> arrow onto the taskbar once, it keeps its place afterwards.</li>
+</ol></section>
+<section class="wrap block"><h2>Questions</h2><div class="faq"><details><summary>How do I check my HyperX Cloud Alpha Wireless battery on PC?</summary><p>Install BatteryStack and leave the dongle plugged in. When the headset is on, a headset icon with its percentage appears next to the clock; when you switch it off, the icon says so instead of showing an old value.</p></details><details><summary>Do I still need NGENUITY?</summary><p>Not for the battery. Keep it only if you use it for the equalizer or the microphone settings.</p></details><details><summary>My HyperX headset is not listed</summary><p>Open a “Device not detected” issue with the output of hid_scan. HyperX headsets of the same generation often share their battery report.</p></details></div></section>
+<section class="wrap block"><h2>Other brands</h2><div class="others"><a class="other" href="../razer/">Razer</a><a class="other" href="../logitech/">Logitech</a><a class="other" href="../steelseries/">SteelSeries</a><a class="other" href="../corsair/">Corsair</a><a class="other" href="../controllers/">Xbox and PlayStation controllers</a><a class="other" href="https://github.com/FreeZe060/BatteryStack#supported-devices">Bluetooth devices</a></div></section>
+</main>
+<footer class="foot"><div class="wrap">
+<p>BatteryStack is free and open source (MIT), made by <a href="https://github.com/FreeZe060">Tim Vannson</a>. Not affiliated with Razer, Logitech, HyperX, SteelSeries, Corsair, Microsoft or Sony.</p>
+<p><a href="https://github.com/FreeZe060/BatteryStack">Source code</a> <a href="https://github.com/FreeZe060/BatteryStack/releases/latest">Download</a> <a href="https://github.com/FreeZe060/BatteryStack/issues/new/choose">Report a device</a></p>
+</div></footer>
+</body>
+</html>
