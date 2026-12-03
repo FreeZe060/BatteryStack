@@ -4,17 +4,18 @@
 
 # BatteryStack
 
-**The battery of every wireless device you own, right next to the Windows clock.**
+**Battery monitor for wireless gaming mice, headsets, controllers and keyboards, right in the Windows 11 and Windows 10 taskbar.**
 
-Headset, mouse, controller, keyboard: one tiny icon each, in the Windows 11 style.
-No bloated vendor software, no Electron, no background browser.
+See the battery level of your Razer, Logitech, HyperX, SteelSeries, Corsair, Xbox, PlayStation and Bluetooth devices next to the clock, one tiny icon each, in the Windows 11 style.
+No Synapse, G HUB, NGENUITY, SteelSeries GG or iCUE running all day, no Electron, no background browser.
 
 [**Download for Windows**](https://github.com/FreeZe060/BatteryStack/releases/latest) ·
+[Website](https://freeze060.github.io/BatteryStack/) ·
 [Supported devices](#supported-devices) ·
 [FAQ](#faq) ·
 [Version française](README.fr.md)
 
-![Taskbar widget showing headset, mouse, controller and keyboard batteries](docs/images/taskbar-widget-dark.png)
+![BatteryStack taskbar widget showing the battery of a wireless headset, mouse, controller and keyboard on Windows 11](docs/images/taskbar-widget-dark.png)
 
 </div>
 
@@ -100,6 +101,18 @@ Uninstall from **Windows Settings > Apps > Installed apps > BatteryStack**.
 Your device is missing? [Open a "Device not detected" issue](https://github.com/FreeZe060/BatteryStack/issues/new?template=device-not-detected.yml): with its USB identifiers, it can often be added quickly.
 
 ## FAQ
+
+### How do I see my Razer, Logitech or HyperX battery without the vendor app?
+
+Install BatteryStack, plug in the wireless dongle and turn the device on: its battery appears in the taskbar within a minute. BatteryStack sends the same battery request as Razer Synapse, Logitech G HUB or HyperX NGENUITY, so you can close or uninstall them if you only used them for the battery. Brand guides: [Razer](https://freeze060.github.io/BatteryStack/razer/), [Logitech](https://freeze060.github.io/BatteryStack/logitech/), [HyperX](https://freeze060.github.io/BatteryStack/hyperx/), [SteelSeries](https://freeze060.github.io/BatteryStack/steelseries/), [Corsair](https://freeze060.github.io/BatteryStack/corsair/).
+
+### How do I check my Xbox or PlayStation controller battery on PC?
+
+Xbox controllers (Xbox Wireless Adapter, Bluetooth or cable) and DualShock 4, DualSense and DualSense Edge controllers each get their own tray icon with a percentage and a charging indicator, without Steam or the Xbox app open. Details: [controllers guide](https://freeze060.github.io/BatteryStack/controllers/).
+
+### Can I see my Bluetooth headset or mouse battery in the taskbar?
+
+Yes. Windows only shows Bluetooth batteries in Settings > Bluetooth & devices; BatteryStack reads the same value and puts it next to the clock, with a low battery alert.
 
 ### "Windows protected your PC" (SmartScreen)
 
