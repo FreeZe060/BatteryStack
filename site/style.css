@@ -1,0 +1,211 @@
+/* BatteryStack : site vitrine.
+   Mêmes repères que la fenêtre de réglages (docs/design-system.md) :
+   police Segoe UI Variable, couches façon Windows 11, couleurs de niveau du tray.
+   Élément phare : la barre des tâches du haut de page. Seul mouvement : les
+   jauges qui se remplissent au chargement. */
+
+:root {
+  --font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", Inter, system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", "Inter Display", Inter, system-ui, sans-serif;
+
+  --backdrop: #f3f3f3;
+  --text: #1b1b1b;
+  --text-secondary: #5f5f5f;
+  --layer: rgb(255 255 255 / 0.7);
+  --layer-stroke: rgb(0 0 0 / 0.07);
+  --layer-highlight: rgb(255 255 255 / 0.9);
+  --divider: rgb(0 0 0 / 0.08);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  --accent: #005fb8;
+  --accent-hover: #1a6fc0;
+  --on-accent: #ffffff;
+  --focus: #1b1b1b;
+  --good: #0f7b0f;
+  --warning: #9d5d00;
+
+  /* La scène du haut reste sombre dans les deux thèmes : c'est une capture. */
+  --desk: #0b1226;
+  --bar: rgb(32 32 36 / 0.86);
+  --pill: rgb(255 255 255 / 0.06);
+  --pill-stroke: rgb(255 255 255 / 0.09);
+  --good-fill: #6ccb5f;
+  --warning-fill: #fce100;
+  --critical-fill: #ff99a4;
+
+  --radius-control: 4px;
+  --radius-card: 8px;
+  --radius-raised: 12px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --backdrop: #202020;
+    --text: #ffffff;
+    --text-secondary: #c8c8c8;
+    --layer: rgb(255 255 255 / 0.05);
+    --layer-stroke: rgb(255 255 255 / 0.08);
+    --layer-highlight: rgb(255 255 255 / 0.08);
+    --divider: rgb(255 255 255 / 0.08);
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+    --accent: #60cdff;
+    --accent-hover: #7ad5ff;
+    --on-accent: #000000;
+    --focus: #ffffff;
+    --good: #6ccb5f;
+    --warning: #fce100;
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--backdrop);
+  color: var(--text);
+  font: 16px/1.6 var(--font);
+}
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { color: var(--accent-hover); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-control); }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.2; margin: 0; }
+h2 { font-size: 1.75rem; margin-bottom: 16px; }
+h3 { font-size: 1rem; font-family: var(--font); }
+p { margin: 0 0 12px; max-width: 68ch; }
+kbd {
+  font: inherit; font-size: 0.875em; padding: 0 6px;
+  border: 1px solid var(--layer-stroke); border-bottom-width: 2px;
+  border-radius: var(--radius-control); background: var(--layer);
+}
+
+.wrap { width: min(1080px, 100% - 32px); margin-inline: auto; }
+
+/* En-tête */
+.top { border-bottom: 1px solid var(--divider); }
+.top-in { display: flex; align-items: center; gap: 24px; min-height: 56px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 600; }
+.top nav { display: flex; gap: 4px; overflow-x: auto; flex: 1; scrollbar-width: none; }
+.top nav a, .gh {
+  color: var(--text-secondary); text-decoration: none; font-size: 0.875rem;
+  padding: 6px 10px; border-radius: var(--radius-control); white-space: nowrap;
+}
+.top nav a:hover, .gh:hover { background: var(--layer); color: var(--text); }
+.top nav a[aria-current="page"] { color: var(--text); background: var(--layer); box-shadow: inset 0 -2px 0 var(--accent); }
+
+/* Haut de page */
+.hero { padding-top: 64px; }
+.hero h1 { font-size: clamp(2.1rem, 4.6vw, 3.4rem); letter-spacing: -0.02em; max-width: 20ch; }
+.hero.home h1 { max-width: 22ch; }
+.lead { font-size: 1.1875rem; color: var(--text-secondary); margin-top: 20px; max-width: 60ch; }
+.cta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+.btn {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 20px;
+  border-radius: var(--radius-control); text-decoration: none; font-weight: 600; font-size: 0.9375rem;
+  color: var(--text); background: var(--layer);
+  border: 1px solid var(--layer-stroke); box-shadow: inset 0 1px 0 var(--layer-highlight);
+}
+.btn:hover { color: var(--text); border-color: var(--divider); filter: brightness(1.04); }
+.btn.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; box-shadow: none; }
+.btn.primary:hover { background: var(--accent-hover); color: var(--on-accent); }
+.fine { font-size: 0.8125rem; color: var(--text-secondary); margin-top: 10px; }
+
+/* La scène : un coin de bureau Windows 11 et sa barre des tâches */
+.desk {
+  margin-top: 48px; padding-top: 120px; overflow: hidden;
+  background:
+    radial-gradient(50% 160% at 80% 100%, rgb(70 130 255 / 0.75), transparent 70%),
+    radial-gradient(35% 140% at 45% 105%, rgb(140 90 255 / 0.5), transparent 70%),
+    radial-gradient(30% 120% at 15% 110%, rgb(40 190 255 / 0.3), transparent 70%),
+    var(--desk);
+}
+.taskbar {
+  display: flex; align-items: center; justify-content: flex-end; gap: 28px;
+  padding: 10px max(16px, calc((100% - 1080px) / 2));
+  background: var(--bar); border-top: 1px solid rgb(255 255 255 / 0.08);
+  color: #fff; overflow-x: auto; scrollbar-width: none;
+}
+.pills { display: flex; gap: 8px; }
+.pill {
+  display: flex; align-items: center; gap: 14px; padding: 10px 18px 10px 14px;
+  background: var(--pill); border: 1px solid var(--pill-stroke); border-radius: 8px;
+}
+.picto { width: 34px; height: 34px; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.picto .f { fill: #fff; }
+.pill-text { display: grid; gap: 6px; min-width: 72px; }
+.pct { font-family: var(--font-display); font-weight: 600; font-size: 1.375rem; line-height: 1; display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.pill.critical .pct { color: var(--critical-fill); }
+.bolt { width: 10px; height: 14px; fill: var(--warning-fill); }
+.gauge { height: 5px; border-radius: 3px; background: rgb(255 255 255 / 0.18); overflow: hidden; }
+.gauge span { display: block; height: 100%; width: var(--v); border-radius: inherit; background: var(--good-fill); animation: fill 1.4s var(--ease) both; }
+.pill:nth-child(2) .gauge span { animation-delay: 0.12s; }
+.pill:nth-child(3) .gauge span { animation-delay: 0.24s; }
+.pill:nth-child(4) .gauge span { animation-delay: 0.36s; }
+.pill.warning .gauge span { background: var(--warning-fill); }
+.pill.critical .gauge span { background: var(--critical-fill); }
+@keyframes fill { from { width: 0; } }
+.tray { display: flex; align-items: center; gap: 22px; font-size: 0.875rem; white-space: nowrap; }
+.clock { text-align: right; line-height: 1.35; }
+
+/* Blocs */
+.block { padding-block: 56px 8px; }
+.table { overflow-x: auto; border: 1px solid var(--layer-stroke); border-radius: var(--radius-card); background: var(--layer); margin-bottom: 16px; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--divider); vertical-align: top; }
+th { font-weight: 600; font-size: 0.8125rem; color: var(--text-secondary); }
+tr:last-child td { border-bottom: 0; }
+.status { white-space: nowrap; font-weight: 600; }
+.status.ok { color: var(--good); }
+.status.todo { color: var(--text-secondary); }
+
+/* Étapes : une vraie séquence, donc numérotée */
+.steps { list-style: none; counter-reset: s; padding: 0; margin: 0; display: grid; gap: 12px; max-width: 760px; }
+.steps li { counter-increment: s; position: relative; padding-left: 52px; }
+.steps li::before {
+  content: counter(s); position: absolute; left: 0; top: 0;
+  width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+  font-weight: 600; font-size: 0.875rem; border: 1px solid var(--layer-stroke); background: var(--layer);
+}
+
+.faq { max-width: 760px; border: 1px solid var(--layer-stroke); border-radius: var(--radius-card); background: var(--layer); }
+details { border-bottom: 1px solid var(--divider); }
+details:last-child { border-bottom: 0; }
+summary { cursor: pointer; padding: 14px 16px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; width: 8px; height: 8px; margin-top: 7px; flex: none; border: solid var(--text-secondary); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform 0.2s var(--ease); }
+details[open] summary::after { transform: rotate(-135deg); }
+details p { padding: 0 16px 14px; color: var(--text-secondary); }
+
+.brandgrid, .others { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.brandcard, .other {
+  display: grid; gap: 2px; padding: 16px; text-decoration: none; color: var(--text);
+  border: 1px solid var(--layer-stroke); border-radius: var(--radius-card); background: var(--layer);
+  box-shadow: var(--shadow), inset 0 1px 0 var(--layer-highlight);
+}
+.brandcard span { font-size: 0.8125rem; color: var(--text-secondary); }
+.brandcard:hover, .other:hover { color: var(--text); border-color: var(--accent); }
+.other { font-weight: 600; }
+
+.feats { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px 32px; }
+.feat h3 { margin-bottom: 4px; }
+.feat p { color: var(--text-secondary); font-size: 0.9375rem; }
+
+.foot { margin-top: 72px; padding-block: 28px; border-top: 1px solid var(--divider); font-size: 0.875rem; color: var(--text-secondary); }
+.foot p:last-child { display: flex; gap: 20px; flex-wrap: wrap; }
+
+@media (max-width: 640px) {
+  .gh { display: none; }
+  .hero { padding-top: 40px; }
+  .desk { padding-top: 56px; }
+  .taskbar { justify-content: flex-start; }
+  .tray { display: none; }
+  .pill { padding: 8px 12px 8px 10px; gap: 10px; }
+  .picto { width: 26px; height: 26px; }
+  .pct { font-size: 1.125rem; }
+  .pill-text { min-width: 52px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+@media (forced-colors: active) {
+  .gauge span { background: CanvasText !important; }
+}
