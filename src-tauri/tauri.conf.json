@@ -29,7 +29,9 @@
       "webviewInstallMode": { "type": "downloadBootstrapper" },
       "nsis": {
         "installMode": "currentUser",
-        "languages": ["French", "English"]
+        "languages": ["French", "English"],
+        "template": "nsis/installer.nsi",
+        "installerHooks": "nsis/hooks.nsh"
       }
     }
   }
