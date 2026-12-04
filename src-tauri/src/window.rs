@@ -11,25 +11,49 @@
 //! ensuite ses cartes semi-transparentes par-dessus.
 
 use tauri::window::{Effect, EffectsBuilder};
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 
 /// Label de la fenêtre (doit correspondre à `capabilities/default.json`).
 pub const SETTINGS_WINDOW: &str = "settings";
 
+/// Événement envoyé à une fenêtre de réglages déjà ouverte pour changer
+/// d'écran (voir `src/App.tsx`).
+pub const VIEW_EVENT: &str = "show-view";
+
+/// Écran principal de la fenêtre (les réglages).
+pub const SETTINGS_VIEW: &str = "reglages";
+
+/// Écran « Tous les appareils » de la fenêtre de réglages.
+pub const DEVICES_VIEW: &str = "appareils";
+
 /// Ouvre la fenêtre de réglages, ou la remet au premier plan si elle existe déjà.
 pub fn open_settings(app: &AppHandle) {
+    open_settings_at(app, None);
+}
+
+/// Ouvre la fenêtre de réglages sur un écran précis (`Some("appareils")`),
+/// ou sur l'écran où elle était (`None`).
+pub fn open_settings_at(app: &AppHandle, view: Option<&str>) {
     if let Some(window) = app.get_webview_window(SETTINGS_WINDOW) {
+        if let Some(view) = view {
+            let _ = window.emit(VIEW_EVENT, view);
+        }
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
         return;
     }
-    let mut builder =
-        WebviewWindowBuilder::new(app, SETTINGS_WINDOW, WebviewUrl::App("index.html".into()))
-            .title("BatteryStack – Réglages")
-            .inner_size(440.0, 720.0)
-            .min_inner_size(380.0, 480.0)
-            .center();
+    // L'écran voulu passe par l'ancre de l'adresse (`index.html#appareils`),
+    // lue par le front au chargement.
+    let url = match view {
+        Some(view) => format!("index.html#{view}"),
+        None => "index.html".to_string(),
+    };
+    let mut builder = WebviewWindowBuilder::new(app, SETTINGS_WINDOW, WebviewUrl::App(url.into()))
+        .title("BatteryStack – Réglages")
+        .inner_size(440.0, 720.0)
+        .min_inner_size(380.0, 480.0)
+        .center();
 
     // Mica n'existe que sous Windows 11. Sous Windows 10, une fenêtre
     // transparente sans effet laisserait voir le bureau à travers : on garde

@@ -26,6 +26,7 @@ Si tu viens de Node : `src-tauri/` joue le rôle d'un back qui tourne en continu
 | `alerts.rs` | règles « quand notifier une batterie faible » et « charge terminée » (logique pure, testée) | non |
 | `game_mode.rs` | mode jeu : demande à Windows si une appli est en plein écran (`SHQueryUserNotificationState`) et met les notifications en file d'attente, regroupées à la sortie (file testée) | oui |
 | `history.rs` | historique 7 jours : un point par changement (ou toutes les 30 min), purge, écriture de `history.json` au plus toutes les 15 min et à la fermeture (logique testée) | non |
+| `known.rs` | appareils déjà vus (`known-devices.json`) : dernière batterie et dernière fois vu, pour les afficher « Non connecté » ; écriture immédiate pour un nouvel appareil, sinon au plus toutes les 15 min et à la fermeture (logique testée) | non |
 | `tray.rs` | une icône par appareil (emplacements stables), infobulle, menu clic droit | non |
 | `icon.rs` | dessin des icônes : pictogramme au trait du type d'appareil et pourcentage en 7 segments, anticrénelés, à n'importe quelle taille (logique pure, testée) | non |
 | `taskbar.rs` | thème clair/sombre (registre) et taille des icônes du tray selon le DPI | oui |
@@ -34,7 +35,7 @@ Si tu viens de Node : `src-tauri/` joue le rôle d'un back qui tourne en continu
 | `commands.rs` | fonctions appelées par React avec `invoke()` | non |
 | `widget/render.rs` | dessin du widget : pastilles en verre, pictogramme, pourcentage, jauge (testé sans Windows) | non |
 | `widget/win32.rs` | fenêtre native du widget : position, premier plan, plein écran, souris | oui |
-| `window.rs` | ouverture de la fenêtre de réglages | non |
+| `window.rs` | ouverture de la fenêtre de réglages, sur l'écran demandé (réglages ou « Tous les appareils ») | non |
 | `sources/mod.rs` | trait `BatterySource` + liste des sources actives | non |
 | `sources/bluetooth.rs` | lecture de `DEVPKEY_Bluetooth_Battery` via SetupAPI | **oui** |
 | `sources/playstation/protocol.rs` | octet de batterie dans les rapports DualShock 4 / DualSense (logique pure, testée) | non |

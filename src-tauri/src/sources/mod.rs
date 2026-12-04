@@ -11,7 +11,7 @@
 //!
 //! Le reste de l'appli (tray, infobulle, réglages) ne change pas.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 pub mod asus;
 pub mod bluetooth;
@@ -60,7 +60,8 @@ impl Device {
 }
 
 /// Type d'appareil. Côté JS, il arrive en texte : `"headset"`, `"mouse"`…
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+/// `Deserialize` : il est aussi relu depuis `known-devices.json` (voir `known.rs`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum DeviceKind {
     Headset,

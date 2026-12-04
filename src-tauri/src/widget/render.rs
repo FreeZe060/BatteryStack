@@ -12,6 +12,10 @@
 //!  ╰──────────────╯ ╰──────────────╯
 //! ```
 //!
+//! Un appareil en charge reçoit un petit éclair vert juste après son
+//! pourcentage (le même que dans le tray), et la jauge s'allonge sous
+//! l'ensemble « chiffre + éclair ».
+//!
 //! Les pastilles reprennent le style des boutons de la barre des tâches de
 //! Windows 11 (météo, langue, « ^ ») : au repos, ni fond ni contour, le
 //! contenu flotte sur la barre ; au survol, un fond discret aux coins de
@@ -106,6 +110,10 @@ mod metrics {
     pub const BAR_HEIGHT: f32 = 3.0;
     pub const BAR_GAP: f32 = 2.0;
     pub const MIN_TEXT: f32 = 30.0;
+    /// Espace entre le pourcentage et l'éclair de charge.
+    pub const BOLT_GAP: f32 = 3.0;
+    /// Hauteur de l'éclair, en part de la hauteur du texte.
+    pub const BOLT_SHARE: f32 = 0.95;
 }
 
 /// Taille de police du pourcentage à 100 %, en pixels.
@@ -178,11 +186,21 @@ pub fn render(
     };
     let fg = icon::foreground(light_taskbar);
 
-    // 1. Mise en page : largeur de chaque pastille selon son texte.
+    // 1. Mise en page : largeur de chaque pastille selon son texte (et son
+    //    éclair s'il charge). La jauge fera toute cette largeur.
     let labels: Vec<String> = items.iter().map(|i| percent_label(i.percent)).collect();
     let text_widths: Vec<f32> = labels
         .iter()
-        .map(|l| (text.measure(l).0 as f32).max(px(MIN_TEXT)))
+        .zip(items)
+        .map(|(l, item)| {
+            let (w, h) = text.measure(l);
+            let bolt = if item.charging {
+                px(BOLT_GAP) + icon::bolt_width(bolt_height(h, scale))
+            } else {
+                0.0
+            };
+            (w as f32 + bolt).max(px(MIN_TEXT))
+        })
         .collect();
     let chip_widths: Vec<f32> = text_widths
         .iter()
@@ -275,6 +293,15 @@ pub fn render(
             _ => canvas.blit_mask(&full, text_x, text_y, text_color, 1.0, (0, mask_w), None),
         }
 
+        // Éclair de charge, vert, centré sur la hauteur du chiffre.
+        if item.charging {
+            let bolt_h = bolt_height(mask_h, scale);
+            let left = text_x as f32 + mask_w as f32 + px(BOLT_GAP);
+            let top = text_y as f32 + (mask_h as f32 - bolt_h) / 2.0;
+            let good = icon::good_rgb(light_taskbar);
+            canvas.fill(good, 1.0, span, icon::bolt_coverage(left, top, bolt_h));
+        }
+
         let bar_w = text_widths[i];
         let bar_top = text_y as f32 + mask_h as f32 + px(BAR_GAP);
         let bar_left = text_x as f32;
@@ -363,6 +390,14 @@ fn draw_rolling(
         let y = top + offset.round() as i32;
         canvas.blit_mask(&mask, left, y, rgb, alpha, (fixed_end, w), clip);
     }
+}
+
+/// Hauteur de l'éclair pour un texte haut de `text_h` px, arrondie au
+/// pixel pour rester net (et jamais sous 8 px, sinon il devient illisible).
+fn bolt_height(text_h: u32, scale: f32) -> f32 {
+    (text_h as f32 * metrics::BOLT_SHARE)
+        .round()
+        .max((8.0 * scale).round())
 }
 
 /// Image en couleurs prémultipliées (RGBA, flottants de 0 à 1).
@@ -553,6 +588,47 @@ mod tests {
         assert_eq!(alpha(1, 1), 0);
         assert_eq!(alpha(frame.width / 4, 0), 0);
         assert_eq!(alpha(frame.width / 4, frame.height - 1), 0);
+    }
+
+    /// Vrai si un pixel de la pastille `chip` a exactement la couleur `rgb`
+    /// (pleine opacité).
+    fn has_color(frame: &Frame, chip: usize, rgb: [u8; 3]) -> bool {
+        let (a, b) = frame.chips[chip];
+        (0..frame.height).any(|y| {
+            (a.max(0) as u32..b as u32).any(|x| {
+                let i = ((y * frame.width + x) * 4) as usize;
+                frame.bgra[i..i + 4] == [rgb[2], rgb[1], rgb[0], 255]
+            })
+        })
+    }
+
+    #[test]
+    fn l_eclair_apparait_quand_l_appareil_charge() {
+        // 45 % sur un seuil de 20 : jauge jaune, donc le seul vert possible
+        // est celui de l'éclair.
+        let mut charging = items();
+        charging[0].charging = true;
+        for light in [false, true] {
+            let green = icon::good_rgb(light);
+            let idle = draw(&items(), light, 1.0, None);
+            let busy = draw(&charging, light, 1.0, None);
+            assert!(!has_color(&idle, 0, green));
+            assert!(has_color(&busy, 0, green));
+        }
+    }
+
+    #[test]
+    fn l_eclair_elargit_la_pastille_sans_chevauchement() {
+        // « 100 % » remplit déjà la largeur minimale : l'éclair doit
+        // agrandir la pastille, sans toucher à sa voisine.
+        let mut charging = items();
+        charging[1].charging = true;
+        let idle = draw(&items(), false, 1.25, None);
+        let busy = draw(&charging, false, 1.25, None);
+        let width = |f: &Frame, i: usize| f.chips[i].1 - f.chips[i].0;
+        assert!(width(&busy, 1) > width(&idle, 1));
+        assert_eq!(width(&busy, 0), width(&idle, 0));
+        assert!(busy.chips[0].1 < busy.chips[1].0);
     }
 
     #[test]

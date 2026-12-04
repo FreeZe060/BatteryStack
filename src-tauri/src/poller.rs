@@ -11,6 +11,7 @@
 
 use crate::game_mode::{self, Pending};
 use crate::history;
+use crate::known;
 use crate::sources;
 use crate::state::{AppState, Shown};
 use crate::taskbar;
@@ -40,6 +41,11 @@ pub fn start(app: AppHandle) -> Sender<()> {
             // n'est réécrit qu'au plus toutes les 15 minutes.
             if let Some(json) = state.record_history(&devices, history::now()) {
                 history::save(&app, &json);
+            }
+            // Appareils déjà vus : la fiche de chacun suit sa dernière lecture,
+            // pour pouvoir l'afficher « Non connecté » quand il disparaît.
+            if let Some(json) = state.record_known(&devices, history::now()) {
+                known::save(&app, &json);
             }
             if state.set_devices(devices) {
                 // Si la fenêtre de réglages est fermée, personne n'écoute.
