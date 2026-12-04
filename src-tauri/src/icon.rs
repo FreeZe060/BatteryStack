@@ -130,7 +130,7 @@ pub fn render_device(
     if charging {
         // Même principe que pour le nombre : on dégage un liseré autour de
         // l'éclair, puis on le peint en vert (« énergie qui rentre »).
-        let bolt = Bolt::layout(size);
+        let bolt = Bolt::corner(size);
         canvas.erase(|x, y| coverage(bolt.distance(x, y), margin));
         canvas.paint(palette.good, |x, y| coverage(bolt.distance(x, y), 0.0));
     }
@@ -162,14 +162,20 @@ struct Bolt {
 }
 
 impl Bolt {
-    fn layout(size: f32) -> Self {
+    /// L'éclair du tray : dans le coin en haut à droite d'une icône de `size` px.
+    fn corner(size: f32) -> Self {
         let height = size * BOLT_SHARE;
-        let width = height / 1.6;
-        let left = size - width;
+        Bolt::at(size - bolt_width(height), 0.0, height)
+    }
+
+    /// Un éclair de hauteur `height` dont le coin en haut à gauche est en
+    /// (`left`, `top`).
+    fn at(left: f32, top: f32, height: f32) -> Self {
+        let width = bolt_width(height);
         Bolt {
             points: BOLT_POINTS
                 .iter()
-                .map(|&(x, y)| (left + x * width, y * width))
+                .map(|&(x, y)| (left + x * width, top + y * width))
                 .collect(),
         }
     }
@@ -197,6 +203,18 @@ impl Bolt {
     }
 }
 
+/// Largeur d'un éclair de hauteur `height` (il est 1,6 fois plus haut que large).
+pub fn bolt_width(height: f32) -> f32 {
+    height / 1.6
+}
+
+/// Couverture (0 à 1) de l'éclair de charge posé en (`left`, `top`), haut
+/// de `height` px : la même forme que dans le tray, pour le widget.
+pub fn bolt_coverage(left: f32, top: f32, height: f32) -> impl Fn(f32, f32) -> f32 {
+    let bolt = Bolt::at(left, top, height);
+    move |x, y| coverage(bolt.distance(x, y), 0.0)
+}
+
 /// Pictogramme seul, sans pourcentage, sur `size` × `size` pixels (RGBA).
 /// Utilisé par le widget de la barre des tâches.
 pub fn pictogram_image(kind: DeviceKind, size: u32, light_taskbar: bool) -> Vec<u8> {
@@ -221,6 +239,15 @@ pub fn foreground(light_taskbar: bool) -> [u8; 3] {
         light_taskbar,
     })
     .foreground
+}
+
+/// Vert « succès » de ce thème : celui de l'éclair de charge.
+pub fn good_rgb(light_taskbar: bool) -> [u8; 3] {
+    palette(Style {
+        size: DEFAULT_SIZE,
+        light_taskbar,
+    })
+    .good
 }
 
 /// Couleur d'un niveau de batterie (vert, jaune ou rouge) pour ce thème.
@@ -610,7 +637,7 @@ mod tests {
 
     #[test]
     fn l_eclair_reste_dans_l_icone() {
-        let bolt = Bolt::layout(16.0);
+        let bolt = Bolt::corner(16.0);
         for &(x, y) in &bolt.points {
             assert!((0.0..=16.0).contains(&x) && (0.0..=16.0).contains(&y));
         }
