@@ -10,6 +10,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 ### Ajouté
 
 - Site vitrine sur GitHub Pages (`site/`) avec une page par marque, un plan du site et une image de partage pour les réseaux sociaux.
+- Source Turtle Beach : batterie de la souris Kone Pro Air (gamme ROCCAT) via son dongle ou son câble ; la souris disparaît du tray quand elle est éteinte. Non vérifié sur du vrai matériel.
 
 ### Modifié
 
