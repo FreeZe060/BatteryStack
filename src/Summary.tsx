@@ -3,6 +3,7 @@
 // est une « cellule » de la pile, remplie à hauteur de sa batterie.
 import { type CSSProperties, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { RollingNumber } from "./components/RollingNumber";
 import {
   type Device,
   type Settings,
@@ -117,7 +118,7 @@ export default function Summary() {
                   <div className="cell-status">{status(d, thresholdOf(d.id))}</div>
                 </div>
                 <div className="cell-percent">
-                  {d.percent}
+                  <RollingNumber value={d.percent} />
                   <span className="unit">%</span>
                 </div>
               </li>

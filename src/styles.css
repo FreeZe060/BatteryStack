@@ -810,6 +810,140 @@ h1 {
 }
 
 /* ------------------------------------------------------------------------ */
+/* Micro-animations                                                         */
+/* ------------------------------------------------------------------------ */
+
+/* Chiffres qui roulent (RollingNumber) : l'ancien s'en va, le nouveau
+   arrive de l'autre côté, dans une fenêtre de la hauteur du texte. */
+.roll {
+  display: inline-grid;
+  overflow: hidden;
+  vertical-align: top;
+}
+.roll > span {
+  grid-area: 1 / 1;
+  text-align: right;
+}
+.roll.down .roll-old {
+  animation: roll-out-down 0.5s var(--ease) both;
+}
+.roll.down .roll-new {
+  animation: roll-in-down 0.5s var(--ease) both;
+}
+.roll.up .roll-old {
+  animation: roll-out-up 0.5s var(--ease) both;
+}
+.roll.up .roll-new {
+  animation: roll-in-up 0.5s var(--ease) both;
+}
+@keyframes roll-out-down {
+  to {
+    transform: translateY(80%);
+    opacity: 0;
+  }
+}
+@keyframes roll-in-down {
+  from {
+    transform: translateY(-80%);
+    opacity: 0;
+  }
+}
+@keyframes roll-out-up {
+  to {
+    transform: translateY(-80%);
+    opacity: 0;
+  }
+}
+@keyframes roll-in-up {
+  from {
+    transform: translateY(80%);
+    opacity: 0;
+  }
+}
+
+/* Ouverture des réglages : les blocs de la page glissent en place l'un
+   après l'autre, comme une page de Paramètres qui se charge. */
+.app > * {
+  animation: flyout-in 0.45s var(--ease) both;
+}
+.app > :nth-child(2) {
+  animation-delay: 40ms;
+}
+.app > :nth-child(3) {
+  animation-delay: 80ms;
+}
+.app > :nth-child(4) {
+  animation-delay: 120ms;
+}
+.app > :nth-child(n + 5) {
+  animation-delay: 160ms;
+}
+
+/* Cartes d'appareil : entrée décalée, et au survol le liseré s'éclaire et
+   l'ombre se creuse doucement (pas de saut : la carte reste en place). */
+.device-card {
+  animation: flyout-in 0.5s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 60ms + 60ms);
+  transition:
+    border-color 0.3s var(--ease),
+    box-shadow 0.3s var(--ease);
+}
+.device-list > :nth-child(2) {
+  --i: 1;
+}
+.device-list > :nth-child(3) {
+  --i: 2;
+}
+.device-list > :nth-child(n + 4) {
+  --i: 3;
+}
+.device-card:hover {
+  border-color: color-mix(in srgb, var(--text) 16%, var(--layer-stroke));
+  box-shadow:
+    inset 0 1px 0 var(--layer-highlight),
+    0 2px 4px rgb(0 0 0 / 0.08),
+    0 8px 24px rgb(0 0 0 / 0.12);
+}
+
+/* Les cartes de réglages : même liseré qui s'éclaire au survol. */
+.card {
+  transition: border-color 0.3s var(--ease);
+}
+.card:hover {
+  border-color: color-mix(in srgb, var(--text) 10%, var(--layer-stroke));
+}
+
+/* Pastille « en charge » : un halo vert respire lentement autour. */
+.charge-badge {
+  animation: charge-breathe 2.4s ease-in-out infinite;
+}
+@keyframes charge-breathe {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px var(--layer-raised),
+      0 0 0 2px color-mix(in srgb, var(--good-fill) 0%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px var(--layer-raised),
+      0 0 0 5px color-mix(in srgb, var(--good-fill) 35%, transparent);
+  }
+}
+
+/* Ce qui apparaît à la demande glisse en place au lieu de surgir. */
+.threshold-hint,
+.info-bar {
+  animation: flyout-in 0.3s var(--ease) both;
+}
+
+/* Résumé : les cellules arrivent l'une après l'autre, avant de se remplir. */
+.cell:not(.empty-cell) {
+  animation: flyout-in 0.4s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+/* ------------------------------------------------------------------------ */
 /* Accessibilité                                                            */
 /* ------------------------------------------------------------------------ */
 

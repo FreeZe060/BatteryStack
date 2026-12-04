@@ -2,6 +2,7 @@ import { type CSSProperties, useState } from "react";
 import type { Device, DeviceKind } from "../api";
 import { Pictogram } from "./Pictogram";
 import { Switch } from "./controls";
+import { RollingNumber } from "./RollingNumber";
 
 /** Niveau d'une batterie, avec les mêmes règles que la couleur du tray. */
 export type Level = "critical" | "warning" | "good";
@@ -185,7 +186,7 @@ export function DeviceCard(props: {
           </div>
         </div>
         <div className="device-percent" aria-label={`${device.percent} pour cent`}>
-          {device.percent}
+          <RollingNumber value={device.percent} />
           <span className="unit">%</span>
         </div>
       </div>
