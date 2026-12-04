@@ -6,6 +6,7 @@
 //! - `sources/`    : lecture des batteries (Bluetooth aujourd'hui, marques plus tard) ;
 //! - `game_mode.rs` : retenir les notifications pendant le plein écran ;
 //! - `history.rs` : historique de 7 jours pour les courbes des réglages ;
+//! - `known.rs`   : appareils déjà vus, affichés « Non connecté » quand ils disparaissent ;
 //! - `poller.rs`   : boucle qui lit les batteries toutes les N secondes ;
 //! - `tray.rs`     : icône de la zone de notification, infobulle, menu ;
 //! - `icon.rs`     : dessin des icônes (pictogramme + pourcentage) ;
@@ -26,6 +27,7 @@ mod commands;
 mod game_mode;
 mod history;
 mod icon;
+mod known;
 mod poller;
 pub mod settings;
 pub mod sources;
@@ -74,6 +76,8 @@ pub fn run() {
             commands::open_settings,
             commands::close_summary,
             commands::get_history,
+            commands::get_known_devices,
+            commands::forget_device,
             commands::get_autostart,
             commands::set_autostart
         ])
@@ -105,6 +109,7 @@ pub fn run() {
             }
             state.set_settings(settings);
             state.set_history(load_history(&handle));
+            state.set_known(load_known(&handle));
             tray::create(&handle)?;
             widget::init(&handle);
             state.set_waker(poller::start(handle));
@@ -114,10 +119,14 @@ pub fn run() {
         .expect("impossible de démarrer BatteryStack");
 
     app.run(|app, event| {
-        // Juste avant de quitter : on écrit les derniers points de l'historique.
+        // Juste avant de quitter : on écrit les derniers points de l'historique
+        // et les fiches des appareils connus.
         if let RunEvent::Exit = event {
             if let Some(json) = app.state::<AppState>().pending_history_json() {
                 history::save(app, &json);
+            }
+            if let Some(json) = app.state::<AppState>().pending_known_json() {
+                known::save(app, &json);
             }
         }
         // Par défaut, Tauri quitte quand la dernière fenêtre est fermée.
@@ -144,6 +153,19 @@ fn load_history(app: &tauri::AppHandle) -> history::HistoryStore {
         return history::HistoryStore::new(demo, true);
     }
     history::HistoryStore::new(history::load(app), false)
+}
+
+/// Appareils déjà vus au démarrage : le fichier sur le disque, ou en mode
+/// démo un clavier « vu hier » (jamais écrit sur le disque).
+fn load_known(app: &tauri::AppHandle) -> known::KnownStore {
+    if sources::demo::is_enabled() {
+        let mut demo = known::KnownDevices::default();
+        for device in sources::demo::known_seed(history::now()) {
+            demo.insert(device);
+        }
+        return known::KnownStore::new(demo, true);
+    }
+    known::KnownStore::new(known::load(app), false)
 }
 
 #[cfg(test)]

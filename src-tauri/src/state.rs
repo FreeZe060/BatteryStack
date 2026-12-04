@@ -12,6 +12,7 @@ use crate::alerts::{FullChargeAlerts, LowBatteryAlerts};
 use crate::game_mode::{Pending, PendingQueue};
 use crate::history::{HistoryStore, Sample};
 use crate::icon::Style;
+use crate::known::{KnownDeviceView, KnownStore};
 use crate::settings::Settings;
 use crate::sources::Device;
 use std::collections::BTreeMap;
@@ -44,6 +45,8 @@ pub struct AppState {
     pending: Mutex<PendingQueue>,
     /// Historique des 7 derniers jours (voir `history.rs`).
     history: Mutex<HistoryStore>,
+    /// Appareils déjà vus, même déconnectés (voir `known.rs`).
+    known: Mutex<KnownStore>,
     /// Permet de réveiller le thread de lecture (voir `poller.rs`).
     wake: Mutex<Option<Sender<()>>>,
 }
@@ -127,6 +130,43 @@ impl AppState {
 
     pub fn history(&self) -> BTreeMap<String, Vec<Sample>> {
         self.history.lock().unwrap().history.snapshot()
+    }
+
+    /// Remplace toutes les fiches d'appareils connus (au démarrage).
+    pub fn set_known(&self, store: KnownStore) {
+        *self.known.lock().unwrap() = store;
+    }
+
+    /// Met à jour les appareils connus avec une lecture. Renvoie le JSON à
+    /// écrire s'il est temps de le faire (écriture hors du verrou).
+    pub fn record_known(&self, devices: &[Device], now: u64) -> Option<String> {
+        let mut store = self.known.lock().unwrap();
+        if store.record(devices, now) {
+            store.take_pending_json()
+        } else {
+            None
+        }
+    }
+
+    /// Oublie un appareil. Renvoie le JSON à écrire, s'il y en a un.
+    pub fn forget_known(&self, id: &str) -> Option<String> {
+        let mut store = self.known.lock().unwrap();
+        if store.forget(id) {
+            store.take_pending_json()
+        } else {
+            None
+        }
+    }
+
+    /// Ce qui reste à écrire (à la fermeture de l'appli).
+    pub fn pending_known_json(&self) -> Option<String> {
+        self.known.lock().unwrap().take_pending_json()
+    }
+
+    /// Tous les appareils déjà vus, connectés ou non.
+    pub fn known_devices(&self) -> Vec<KnownDeviceView> {
+        let connected = self.devices();
+        self.known.lock().unwrap().known.views(&connected)
     }
 
     pub fn set_waker(&self, wake: Sender<()>) {
