@@ -71,7 +71,8 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     // identifiants) : un seul gestionnaire, au niveau de l'appli, suffit.
     app.on_menu_event(|app, event| match event.id.as_ref() {
         "refresh" => crate::poller::refresh_now(app),
-        "settings" => crate::window::open_settings(app),
+        "settings" => crate::window::open_settings_at(app, Some(crate::window::SETTINGS_VIEW)),
+        "devices" => crate::window::open_settings_at(app, Some(crate::window::DEVICES_VIEW)),
         "quit" => app.exit(0),
         _ => {}
     });
@@ -116,6 +117,13 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         true,
         None::<&str>,
     )?;
+    let devices = MenuItem::with_id(
+        app,
+        "devices",
+        tr("Tous les appareils…", "All devices…"),
+        true,
+        None::<&str>,
+    )?;
     let settings = MenuItem::with_id(
         app,
         "settings",
@@ -125,7 +133,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     )?;
     let separator = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, "quit", tr("Quitter", "Quit"), true, None::<&str>)?;
-    Menu::with_items(app, &[&refresh, &settings, &separator, &quit])
+    Menu::with_items(app, &[&refresh, &devices, &settings, &separator, &quit])
 }
 
 /// La langue a changé : chaque icône reçoit un menu traduit. Les infobulles,

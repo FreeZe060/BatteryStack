@@ -8,6 +8,7 @@
 use crate::autostart;
 use crate::history::Sample;
 use crate::i18n;
+use crate::known::{self, KnownDeviceView};
 use crate::poller;
 use crate::settings::{self, Settings};
 use crate::sources::Device;
@@ -116,4 +117,41 @@ pub fn get_history(state: State<AppState>) -> BTreeMap<String, Vec<Sample>> {
 #[tauri::command]
 pub fn get_language() -> &'static str {
     i18n::current().code()
+}
+
+/// Tous les appareils déjà vus, connectés ou non (écran « Tous les appareils »).
+#[tauri::command]
+pub fn get_known_devices(state: State<AppState>) -> Vec<KnownDeviceView> {
+    state.known_devices()
+}
+
+/// Oublie un appareil déconnecté : il disparaît de la liste jusqu'à ce qu'il
+/// soit de nouveau détecté. Ses réglages (seuil, masqué) sont retirés aussi,
+/// pour ne rien laisser traîner dans `settings.json`.
+#[tauri::command]
+pub fn forget_device(
+    app: AppHandle,
+    state: State<AppState>,
+    id: String,
+) -> Result<Vec<KnownDeviceView>, String> {
+    if state.devices().iter().any(|d| d.id == id) {
+        // Il reviendrait à la lecture suivante : on préfère le dire.
+        return Err(i18n::tr(
+            "cet appareil est connecté, éteins-le d'abord",
+            "this device is connected, turn it off first",
+        )
+        .into());
+    }
+    if let Some(json) = state.forget_known(&id) {
+        known::save(&app, &json);
+    }
+    let mut settings = state.settings();
+    let before = settings.clone();
+    settings.hidden_devices.retain(|h| h != &id);
+    settings.device_thresholds.remove(&id);
+    if settings != before {
+        settings::save(&app, &settings)?;
+        state.set_settings(settings);
+    }
+    Ok(state.known_devices())
 }

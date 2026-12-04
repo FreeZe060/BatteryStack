@@ -10,6 +10,8 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 ### Ajouté
 
 - Interface en anglais : réglages, résumé, menu et infobulles du tray, notifications. La langue suit celle de Windows (français si Windows est en français, anglais sinon) et peut être forcée dans Réglages > Général > Langue.
+- BatteryStack se souvient des appareils déjà détectés : quand l'un d'eux est éteint ou débranché, il reste dans les réglages, marqué « Non connecté », avec sa dernière batterie connue et l'heure à laquelle il a été vu.
+- Écran « Tous les appareils » (depuis les réglages ou le menu du tray) : appareils connectés et non connectés, et un bouton pour oublier un appareil qui ne sert plus.
 - Le widget de la barre des tâches montre quand un appareil charge : un petit éclair vert apparaît juste après son pourcentage, le même que sur les icônes du tray, et la jauge s'allonge dessous.
 
 ### Corrigé

@@ -1,18 +1,25 @@
 import { useEffect, useState } from "react";
 import {
   type Device,
+  type KnownDevice,
   type Sample,
   type Settings,
+  type View,
+  forgetDevice,
   getAutostart,
   getDevices,
   getHistory,
+  getKnownDevices,
   getSettings,
   onDevicesUpdated,
+  onShowView,
   refresh,
   saveSettings,
   setAutostart as setAutostartEnabled,
 } from "./api";
+import Devices from "./Devices";
 import { DeviceCard } from "./components/DeviceCard";
+import { KnownDeviceRow } from "./components/KnownDeviceRow";
 import { ShortcutField } from "./components/ShortcutField";
 import { HistoryChart } from "./components/HistoryChart";
 import { Pictogram } from "./components/Pictogram";
@@ -38,6 +45,21 @@ function WindowsIcon() {
   );
 }
 
+/** Appareils non connectés montrés directement dans les réglages ; le reste
+ * est dans l'écran « Tous les appareils ». */
+const AWAY_PREVIEW = 3;
+
+/** Écran demandé par l'adresse (`index.html#appareils`, voir window.rs). */
+const viewFromHash = (): View => (window.location.hash === "#appareils" ? "appareils" : "reglages");
+
+function ChevronIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+      <path d="m6 3 5 5-5 5" />
+    </svg>
+  );
+}
+
 function RefreshIcon() {
   return (
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
@@ -59,6 +81,10 @@ export default function App() {
   const [thresholdDraft, setThresholdDraft] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [history, setHistory] = useState<Record<string, Sample[]>>({});
+  const [known, setKnown] = useState<KnownDevice[]>([]);
+  const [view, setView] = useState<View>(viewFromHash);
+  // Heure de référence des « vu il y a… », avancée chaque minute.
+  const [now, setNow] = useState(() => new Date());
 
   // Chargement initial + écoute des mises à jour envoyées par Rust.
   useEffect(() => {
@@ -70,6 +96,11 @@ export default function App() {
       getHistory()
         .then(setHistory)
         .catch(() => {});
+      // Un appareil vient peut-être d'apparaître ou de disparaître.
+      getKnownDevices()
+        .then(setKnown)
+        .catch(() => {});
+      setNow(new Date());
     };
     getSettings().then(setSettings).catch((e) => setError(String(e)));
     getDevices().then(receive);
@@ -77,10 +108,22 @@ export default function App() {
       .then(setAutostart)
       .catch(() => setAutostart(false));
     const unlisten = onDevicesUpdated(receive);
+    // Menu du tray « Tous les appareils… » ou « Réglages… », fenêtre déjà ouverte.
+    const unlistenView = onShowView(setView);
+    const tick = window.setInterval(() => setNow(new Date()), 60_000);
     return () => {
       unlisten.then((stop) => stop());
+      unlistenView.then((stop) => stop());
+      window.clearInterval(tick);
     };
   }, []);
+
+  // Chaque changement d'écran repart du haut, et l'adresse suit : un
+  // rechargement de la page (F5) garde le même écran.
+  useEffect(() => {
+    window.history.replaceState(null, "", view === "appareils" ? "#appareils" : "#");
+    window.scrollTo(0, 0);
+  }, [view]);
 
   // Chaque modification est enregistrée tout de suite : pas de bouton « Valider ».
   const update = async (patch: Partial<Settings>) => {
@@ -125,6 +168,17 @@ export default function App() {
     }
   };
 
+  const forget = async (id: string) => {
+    try {
+      setKnown(await forgetDevice(id));
+      // Ses réglages (seuil, masqué) ont été retirés côté Rust.
+      setSettings(await getSettings());
+      setError(null);
+    } catch (e) {
+      setError(String(e));
+    }
+  };
+
   const onRefresh = () => {
     setRefreshing(true);
     refresh().catch((e) => setError(String(e)));
@@ -139,6 +193,20 @@ export default function App() {
       </main>
     );
   }
+
+  if (view === "appareils") {
+    return (
+      <Devices
+        known={known}
+        settings={settings}
+        now={now}
+        onBack={() => setView("reglages")}
+        onForget={forget}
+      />
+    );
+  }
+
+  const away = known.filter((d) => !d.connected);
 
   return (
     <main className="app">
@@ -173,7 +241,9 @@ export default function App() {
               <Pictogram kind="other" />
             </div>
             <div>
-              <div className="setting-title">{t.empty.title}</div>
+              <div className="setting-title">
+                {away.length > 0 ? t.empty.noneConnected : t.empty.title}
+              </div>
               <p className="setting-description">{t.empty.body}</p>
             </div>
           </div>
@@ -191,6 +261,34 @@ export default function App() {
               />
             ))}
           </ul>
+        )}
+
+        {away.length > 0 && (
+          <ul className="card known-list away-preview" aria-label={t.known.awayTitle}>
+            {away.slice(0, AWAY_PREVIEW).map((d) => (
+              <KnownDeviceRow
+                key={d.id}
+                device={d}
+                threshold={settings.deviceThresholds[d.id] ?? threshold}
+                now={now}
+              />
+            ))}
+          </ul>
+        )}
+
+        {known.length > 0 && (
+          <button type="button" className="card nav-row" onClick={() => setView("appareils")}>
+            <span>
+              <span className="setting-title">{t.known.title}</span>
+              <span className="setting-description">
+                {away.length > AWAY_PREVIEW
+                  ? t.known.navMore(away.length - AWAY_PREVIEW)
+                  : t.known.navDescription}
+              </span>
+            </span>
+            <span className="nav-count">{known.length}</span>
+            <ChevronIcon />
+          </button>
         )}
       </Section>
 

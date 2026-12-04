@@ -43,6 +43,7 @@ const fr = {
 
   empty: {
     title: "Aucun appareil détecté",
+    noneConnected: "Aucun appareil connecté",
     body: "Allume ton casque ou ta souris et vérifie que son dongle est branché. Un appareil Bluetooth doit afficher sa batterie dans Paramètres > Bluetooth et appareils.",
     short: "Allume-le ou branche son dongle.",
   },
@@ -156,6 +157,51 @@ const fr = {
     },
   },
 
+  known: {
+    title: "Tous les appareils",
+    back: "Retour aux réglages",
+    connectedTitle: "Connectés",
+    awayTitle: "Appareils non connectés",
+    awaySection: "Non connectés",
+    navDescription: "Connectés ou non, avec leur dernière batterie connue",
+    navMore: (n: number) =>
+      `Et ${n} autre${n > 1 ? "s" : ""} non connecté${n > 1 ? "s" : ""}, à retrouver ou oublier`,
+    /** « 2 connectés, 3 non connectés » sous le titre de l'écran. */
+    presence: (connected: number, away: number) => {
+      const c =
+        connected === 0
+          ? "Aucun connecté"
+          : connected === 1
+            ? "1 connecté"
+            : `${connected} connectés`;
+      if (away === 0) return c;
+      return `${c}, ${away} non connecté${away > 1 ? "s" : ""}`;
+    },
+    emptyTitle: "Aucun appareil pour l'instant",
+    emptyBody:
+      "Dès qu'un casque, une souris ou une manette est détecté, BatteryStack s'en souvient et l'affiche ici, même quand il est éteint.",
+    noneConnected:
+      "Aucun appareil connecté. Allume-le ou branche son dongle, il passe ici à la prochaine lecture.",
+    note: "La batterie affichée est la dernière lue. Un appareil oublié revient tout seul s'il est de nouveau détecté.",
+    away: (seen: string) => `Non connecté · vu ${seen}`,
+    lastKnown: (n: number) => `Dernière batterie connue : ${n} pour cent`,
+    forgetQuestion: "Oublier ?",
+    forgetGroup: (name: string) => `Oublier ${name} ?`,
+    cancel: "Annuler",
+    forget: "Oublier",
+    forgetTitle: "Oublier cet appareil",
+    forgetLabel: (name: string) => `Oublier ${name}`,
+    /** Depuis quand on n'a plus vu l'appareil (voir `seenAgo` dans known.ts). */
+    seen: {
+      now: "à l'instant",
+      minutes: (n: number) => `il y a ${n} min`,
+      hours: (n: number) => `il y a ${n} h`,
+      yesterday: (time: string) => `hier à ${time}`,
+      weekday: (day: string, time: string) => `${day} à ${time}`,
+      date: (date: string) => `le ${date}`,
+    },
+  },
+
   summary: {
     title: "Batteries",
     toCharge: (name: string) => `${name} à recharger`,
@@ -192,6 +238,7 @@ const en: Messages = {
 
   empty: {
     title: "No devices found",
+    noneConnected: "No device connected",
     body: "Turn on your headset or mouse and check that its dongle is plugged in. A Bluetooth device must show its battery in Settings > Bluetooth & devices.",
     short: "Turn it on or plug in its dongle.",
   },
@@ -293,6 +340,42 @@ const en: Messages = {
       const days = Math.floor(hours / 24);
       const rest = Math.round(hours - days * 24);
       return rest === 0 ? `${days} d` : `${days} d ${rest} h`;
+    },
+  },
+
+  known: {
+    title: "All devices",
+    back: "Back to settings",
+    connectedTitle: "Connected",
+    awayTitle: "Devices not connected",
+    awaySection: "Not connected",
+    navDescription: "Connected or not, with their last known battery",
+    navMore: (n) => `And ${n} more not connected, to find or forget`,
+    presence: (connected, away) => {
+      const c = connected === 0 ? "None connected" : `${connected} connected`;
+      return away === 0 ? c : `${c}, ${away} not connected`;
+    },
+    emptyTitle: "No devices yet",
+    emptyBody:
+      "As soon as a headset, mouse or controller is found, BatteryStack remembers it and shows it here, even when it's off.",
+    noneConnected:
+      "No device connected. Turn it on or plug in its dongle, it moves here at the next reading.",
+    note: "The battery shown is the last one read. A forgotten device comes back on its own if it's found again.",
+    away: (seen) => `Not connected · seen ${seen}`,
+    lastKnown: (n) => `Last known battery: ${n} percent`,
+    forgetQuestion: "Forget?",
+    forgetGroup: (name) => `Forget ${name}?`,
+    cancel: "Cancel",
+    forget: "Forget",
+    forgetTitle: "Forget this device",
+    forgetLabel: (name) => `Forget ${name}`,
+    seen: {
+      now: "just now",
+      minutes: (n) => `${n} min ago`,
+      hours: (n) => `${n} h ago`,
+      yesterday: (time) => `yesterday at ${time}`,
+      weekday: (day, time) => `${day} at ${time}`,
+      date: (date) => `on ${date}`,
     },
   },
 
