@@ -39,14 +39,27 @@ mod window;
 use state::AppState;
 use tauri::{Manager, RunEvent};
 
+/// Argument passé par l'installateur (voir `src-tauri/nsis/hooks.nsh`) pour
+/// fermer proprement l'appli avant une mise à jour ou une désinstallation :
+/// l'historique est enregistré et les icônes quittent la zone de notification.
+const QUIT_ARG: &str = "--quit";
+
+fn asks_to_quit<S: AsRef<str>>(args: &[S]) -> bool {
+    args.iter().any(|arg| arg.as_ref() == QUIT_ARG)
+}
+
 pub fn run() {
+    let quit_requested = asks_to_quit(&std::env::args().collect::<Vec<_>>());
     let app = tauri::Builder::default()
         // Doit être le premier plugin : si l'appli tourne déjà, la 2e instance
         // se ferme et demande à la 1re d'ouvrir ses réglages.
         // Sauf si c'est Windows qui la relance au démarrage : on ne veut pas
         // de fenêtre qui s'ouvre toute seule à l'ouverture de session.
+        // Avec `--quit`, c'est l'installateur qui demande à la 1re de se fermer.
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-            if !autostart::launched_at_startup(&args) {
+            if asks_to_quit(&args) {
+                app.exit(0);
+            } else if !autostart::launched_at_startup(&args) {
                 window::open_settings(app);
             }
         }))
@@ -64,7 +77,12 @@ pub fn run() {
             commands::get_autostart,
             commands::set_autostart
         ])
-        .setup(|app| {
+        .setup(move |app| {
+            // `--quit` alors qu'aucune instance ne tournait : rien à fermer,
+            // on s'arrête avant de créer la moindre icône.
+            if quit_requested {
+                std::process::exit(0);
+            }
             let handle = app.handle().clone();
             let state = app.state::<AppState>();
             let settings = settings::load(&handle);
@@ -126,4 +144,16 @@ fn load_history(app: &tauri::AppHandle) -> history::HistoryStore {
         return history::HistoryStore::new(demo, true);
     }
     history::HistoryStore::new(history::load(app), false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn quit_seulement_avec_l_argument_exact() {
+        assert!(asks_to_quit(&["battery-stack.exe", "--quit"]));
+        assert!(!asks_to_quit(&["battery-stack.exe", "--autostart"]));
+        assert!(!asks_to_quit(&["battery-stack.exe", "--quitter"]));
+    }
 }
