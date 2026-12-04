@@ -36,9 +36,22 @@ pub struct Model {
 /// qui répond sur la collection usage `0001:0003` avec la transaction 0x1F.
 /// Les autres lignes viennent de la documentation publique d'OpenRazer et
 /// restent à confirmer avec `hid_scan`.
+///
+/// Branchée en câble, la souris n'apparaît plus sous l'identifiant du dongle
+/// mais sous le sien. Chez Razer, l'identifiant câble précède d'une unité
+/// celui du sans-fil (Naga Pro 0x008F / 0x0090, Naga V2 Pro 0x00A7 / 0x00A8) :
+/// d'où 0x00E7 pour la Naga V3 Pro en câble. Si ce n'est pas le bon,
+/// [`model_for_device`] la retrouve quand même par son nom USB.
 pub const MODELS: &[Model] = &[
     Model {
         pid: 0x00e8,
+        key: "naga-v3-pro",
+        name: "Razer Naga V3 Pro",
+        kind: DeviceKind::Mouse,
+        transaction_id: 0x1f,
+    },
+    Model {
+        pid: 0x00e7,
         key: "naga-v3-pro",
         name: "Razer Naga V3 Pro",
         kind: DeviceKind::Mouse,
@@ -62,6 +75,30 @@ pub const MODELS: &[Model] = &[
 
 pub fn model_for(pid: u16) -> Option<&'static Model> {
     MODELS.iter().find(|m| m.pid == pid)
+}
+
+/// Mots qui peuvent suivre le nom du modèle dans le nom USB.
+const CONNECTION_WORDS: &[&str] = &["wired", "wireless", "hyperspeed", "receiver", "dongle"];
+
+/// Retrouve le modèle d'un périphérique Razer : d'abord par son identifiant
+/// produit, sinon par le nom qu'il annonce en USB (« Razer Naga V3 Pro »,
+/// parfois suivi de « (Wired) »…). Le nom sert de filet de sécurité quand
+/// la souris, branchée en câble, a un identifiant qu'on ne connaît pas encore.
+pub fn model_for_device(pid: u16, product: Option<&str>) -> Option<&'static Model> {
+    model_for(pid).or_else(|| {
+        let product = product?.trim().to_lowercase();
+        MODELS.iter().find(|m| {
+            let name = m.name.to_lowercase();
+            // Après le nom, on n'accepte que des mentions de connexion
+            // (« (Wired) », « Wireless »…) : « Razer Naga Pro » ne doit pas
+            // reconnaître un autre modèle dont le nom commence pareil.
+            product.strip_prefix(&name).is_some_and(|rest| {
+                rest.split(|c: char| !c.is_alphanumeric())
+                    .filter(|word| !word.is_empty())
+                    .all(|word| CONNECTION_WORDS.contains(&word))
+            })
+        })
+    })
 }
 
 #[derive(Default)]
@@ -98,7 +135,7 @@ impl BatterySource for RazerSource {
 #[cfg(windows)]
 pub mod hid {
     use super::protocol::{self, Command, Reply, REPORT_LEN};
-    use super::{model_for, Model, RAZER_VID};
+    use super::{model_for_device, Model, RAZER_VID};
     use crate::sources::Device;
     use hidapi::{HidApi, HidDevice};
     use std::collections::HashMap;
@@ -142,7 +179,10 @@ pub mod hid {
             // Les collections de chaque modèle présent, (modèle, chemin).
             let mut candidates: Vec<(&'static Model, CString)> = api
                 .device_list()
-                .filter_map(|info| Some((model_for(info.product_id())?, info.path().to_owned())))
+                .filter_map(|info| {
+                    let model = model_for_device(info.product_id(), info.product_string())?;
+                    Some((model, info.path().to_owned()))
+                })
                 .collect();
             // Le chemin qui a marché la dernière fois passe en premier.
             candidates.sort_by_key(|(model, path)| self.working_path.get(model.key) != Some(path));
@@ -207,5 +247,40 @@ pub mod hid {
     fn read_battery(handle: &HidDevice, transaction_id: u8) -> Option<u8> {
         let args = query(handle, transaction_id, protocol::GET_BATTERY)?;
         Some(protocol::battery_percent(&args))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dongle_et_cable_partagent_la_meme_cle() {
+        let dongle = model_for(0x00e8).unwrap();
+        let cable = model_for(0x00e7).unwrap();
+        assert_eq!(dongle.key, cable.key);
+    }
+
+    #[test]
+    fn reconnait_un_identifiant_inconnu_par_son_nom() {
+        let m = model_for_device(0x1234, Some("Razer Naga V3 Pro")).unwrap();
+        assert_eq!(m.key, "naga-v3-pro");
+        let m = model_for_device(0x1234, Some("Razer Naga V3 Pro (Wired)")).unwrap();
+        assert_eq!(m.key, "naga-v3-pro");
+    }
+
+    #[test]
+    fn ne_confond_pas_deux_modeles_proches() {
+        assert!(model_for_device(0x1234, Some("Razer Naga V3 Pro Wireless")).is_some());
+        assert!(model_for_device(0x1234, Some("Razer Naga V3 Pro X")).is_none());
+        assert_eq!(
+            model_for_device(0x1234, Some("Razer Naga Pro"))
+                .unwrap()
+                .key,
+            "naga-pro"
+        );
+        assert!(model_for_device(0x1234, Some("Razer Naga Pro V2")).is_none());
+        assert!(model_for_device(0x1234, None).is_none());
+        assert!(model_for_device(0x1234, Some("Razer BlackWidow")).is_none());
     }
 }
