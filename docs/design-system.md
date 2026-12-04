@@ -21,6 +21,9 @@ l'appli garde une seule apparence.
 4. **Les couleurs de niveau sont celles du tray.** Vert, orange, rouge viennent
    de `src-tauri/src/icon.rs` (palettes `LIGHT` et `DARK`). Les changer des deux
    côtés à la fois.
+   La charge se signale partout par le même éclair vert (`good`) : en haut à
+   droite des icônes du tray, juste après le pourcentage dans le widget de la
+   barre des tâches (`icon::bolt_coverage`).
 5. **Le thème suit Windows.** Clair ou sombre via `prefers-color-scheme` : on
    ne redéfinit que les variables dans le bloc sombre, jamais les composants.
 6. **Une seule animation non demandée** : le remplissage des jauges à
