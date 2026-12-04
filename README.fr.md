@@ -86,11 +86,14 @@ Désinstallation : **Paramètres Windows > Applications > Applications installé
 | --- | --- | --- | --- | --- |
 | Razer | Naga V3 Pro | Dongle HyperSpeed | Oui | ✅ Testé |
 | Razer | Naga Pro | Dongle HyperSpeed | Oui | ❔ Non testé |
+| ASUS | ROG Keris, Keris II Ace / Origin, Gladius II / III, Chakram, Chakram X, Harpe Ace, Harpe II Ace, Pugio II, Spatha X, Strix Impact II / III, Strix Carry, TUF Gaming M4 Wireless | Dongle, récepteur Omni ou câble | Oui | ❔ Non testé |
 | HyperX | Cloud Alpha Wireless | Dongle | Oui | ✅ Testé |
 | Bluetooth | Tout appareil dont la batterie apparaît dans Paramètres > Bluetooth et appareils | Bluetooth | Non (Windows ne le donne pas) | ✅ Testé |
 | Logitech | Souris, claviers et casques HID++ 2.0 (nom et type lus sur l'appareil) | Récepteur Unifying, Bolt, Lightspeed ou USB | Oui | ❔ Non testé |
 | SteelSeries | Arctis 1, 7, 7X, 7P, 9, 7+, Nova 5 / 5X, Nova 7 / 7X / 7P / 7 Gen 2, Nova Pro Wireless | Dongle | Oui | ❔ Non testé |
+| Glorious | Model O, O-, D, D- Wireless (première génération) | Dongle ou câble | Oui (câble) | ❔ Non testé |
 | Corsair | Void, Void Pro, Void Elite, HS70, Void Wireless v2, Virtuoso Max, HS80 Max | Dongle | Non | ❔ Non testé |
+| Turtle Beach (ROCCAT) | Kone Pro Air | Dongle ou câble | Oui (câble) | ❔ Non testé |
 | Sony | DualShock 4, DualSense, DualSense Edge | USB, adaptateur sans fil DS4, Bluetooth\* | Oui | ❔ Non testé |
 | Microsoft | Manettes Xbox | Adaptateur sans fil Xbox, Bluetooth, câble | Oui | ❔ Non testé |
 
