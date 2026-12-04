@@ -12,6 +12,7 @@
 //! l'appli n'écoute jamais les autres touches du clavier.
 
 use crate::state::AppState;
+use std::time::{Duration, Instant};
 use tauri::window::{Effect, EffectsBuilder};
 use tauri::{AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
@@ -30,6 +31,11 @@ const CHROME_HEIGHT: f64 = 124.0;
 const ROW_HEIGHT: f64 = 68.0;
 /// Écart entre le panneau et le bord de la zone de travail (comme Windows).
 const MARGIN: f64 = 12.0;
+/// Juste après l'ouverture, Windows peut retirer le focus au panneau une
+/// fraction de seconde (les touches du raccourci sont encore enfoncées,
+/// l'appli qui avait le focus le reprend…). Pendant ce délai, une perte de
+/// focus ne ferme pas le panneau, sinon il disparaîtrait aussitôt ouvert.
+const BLUR_GRACE: Duration = Duration::from_millis(400);
 
 /// Le plugin, avec ce qu'il faut faire quand le raccourci est pressé.
 /// Un seul raccourci est enregistré : on n'a pas besoin de savoir lequel.
@@ -39,7 +45,14 @@ pub fn plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
             // Le plugin prévient à l'appui et au relâchement : on ne réagit
             // qu'à l'appui, sinon le panneau s'ouvrirait et se refermerait.
             if event.state == ShortcutState::Pressed {
-                toggle(app);
+                // Ce code tourne sur le thread principal, au milieu du
+                // traitement d'un message Windows. Y créer une fenêtre
+                // WebView2 bloque l'appli (limite connue de Tauri sous
+                // Windows) : le panneau ne s'affichait jamais. On ouvre donc
+                // le panneau depuis un autre thread ; Tauri renvoie ensuite
+                // le travail au thread principal au bon moment.
+                let app = app.clone();
+                std::thread::spawn(move || toggle(&app));
             }
         })
         .build()
@@ -129,9 +142,12 @@ fn open(app: &AppHandle) {
 
     // Comme un panneau de Windows : il disparaît dès qu'on clique ailleurs.
     let handle = app.clone();
+    let opened_at = Instant::now();
     window.on_window_event(move |event| {
         if let WindowEvent::Focused(false) = event {
-            close(&handle);
+            if opened_at.elapsed() >= BLUR_GRACE {
+                close(&handle);
+            }
         }
     });
 }
