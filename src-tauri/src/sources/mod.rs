@@ -23,6 +23,7 @@ pub mod logitech;
 pub mod playstation;
 pub mod razer;
 pub mod steelseries;
+pub mod turtle_beach;
 pub mod xbox;
 
 /// Un appareil dont on connaît la batterie.
@@ -136,6 +137,7 @@ pub fn all_sources() -> Vec<Box<dyn BatterySource>> {
         Box::new(xbox::XboxSource::new()),
         Box::new(bluetooth::BluetoothSource::new()),
         Box::new(corsair::CorsairSource::new()),
+        Box::new(turtle_beach::TurtleBeachSource::new()),
         // Sources de marque (dongles 2,4 GHz).
         Box::new(playstation::PlayStationSource::new()),
         Box::new(razer::RazerSource::new()),
