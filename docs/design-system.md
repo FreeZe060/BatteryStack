@@ -23,10 +23,15 @@ l'appli garde une seule apparence.
    côtés à la fois.
 5. **Le thème suit Windows.** Clair ou sombre via `prefers-color-scheme` : on
    ne redéfinit que les variables dans le bloc sombre, jamais les composants.
-6. **Une seule animation non demandée** : le remplissage des jauges à
-   l'ouverture. Les autres mouvements répondent à une action (interrupteur,
-   curseur, rotation d'« Actualiser »). Tout est coupé si Windows demande moins
-   d'animations.
+6. **Des micro-animations courtes et calmes.** À l'ouverture, les blocs de
+   la page glissent en place l'un après l'autre et les jauges se remplissent.
+   Ensuite, un mouvement ne vient que d'un changement : chiffres qui roulent
+   quand le pourcentage change (`RollingNumber`, même mouvement que le widget
+   de la barre des tâches), liseré qui s'éclaire au survol d'une carte, halo
+   qui respire autour de la pastille « en charge », reflet sur la jauge
+   pendant la charge. Toujours la courbe `--ease`, jamais plus de 0,5 s
+   (sauf les boucles de charge), jamais de saut ni de rebond. Tout est coupé
+   si Windows demande moins d'animations.
 
 ## Jetons (`src/styles.css`, en tête de fichier)
 
@@ -71,6 +76,12 @@ haut de page, `role="alert"`), `.empty` (état vide dans une carte).
 - `batteryLevel(percent, threshold)` : `"good" | "warning" | "critical"`, mêmes
   règles que le tray.
 - `describeDevice(device)` : « Casque, dongle HyperX ».
+
+### `src/components/RollingNumber.tsx`
+
+- `RollingNumber` : affiche un nombre dont les chiffres qui changent roulent
+  (vers le haut quand il monte, vers le bas quand il descend). À utiliser pour
+  tout pourcentage affiché en grand.
 
 ### `src/Summary.tsx` (fenêtre « summary »)
 

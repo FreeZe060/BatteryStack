@@ -7,6 +7,10 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- Réglages et résumé animés : les pourcentages roulent comme un compteur quand ils changent, la page et les cartes apparaissent en glissant l'une après l'autre, le liseré des cartes s'éclaire au survol et un halo respire autour de la pastille « en charge ». Tout est coupé si Windows demande moins d'animations.
+
 ## [0.2.0] - 2026-12-04
 
 ### Ajouté
