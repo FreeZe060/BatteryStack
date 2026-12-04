@@ -15,7 +15,10 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Source Glorious : batterie des souris Model O, O-, D et D- Wireless (première génération) via leur dongle ou leur câble ; la souris reste affichée pendant sa mise en veille et charge quand elle est branchée. Non vérifié sur du vrai matériel.
 - Site vitrine sur GitHub Pages (`site/`) avec une page par marque, un plan du site et une image de partage pour les réseaux sociaux.
+- Source ASUS : batterie et état de charge des souris sans fil ROG et TUF Gaming (Keris, Gladius, Chakram, Harpe, Pugio II, Spatha X, Strix Impact, Strix Carry, TUF M4…) via leur dongle, le récepteur Omni ou le câble ; la souris reste affichée pendant sa mise en veille. Non vérifié sur du vrai matériel.
+- Source Turtle Beach : batterie de la souris Kone Pro Air (gamme ROCCAT) via son dongle ou son câble ; la souris disparaît du tray quand elle est éteinte. Non vérifié sur du vrai matériel.
 
 ### Modifié
 
@@ -25,6 +28,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 - Le raccourci du résumé (Ctrl+Alt+B) ouvre bien le panneau : il ne bloquait plus en silence ; une notification prévient si le raccourci est déjà pris par une autre appli.
 - « Lancer au démarrage de Windows » relance bien l'appli à l'ouverture de session : le chemin de l'exe est maintenant écrit entre guillemets dans le registre, une entrée désactivée dans le Gestionnaire des tâches est réactivée quand on coche la case, et une ancienne entrée cassée est réparée au lancement suivant.
+- La Razer Naga V3 Pro reste détectée quand on la branche directement en câble, sans le dongle : son identifiant USB câble est reconnu, et une souris Razer connue est aussi retrouvée par son nom USB. Elle garde le même nom et les mêmes réglages qu'en sans-fil.
 - Le widget de la barre des tâches ne recouvre plus la météo de Windows 11 quand les icônes sont alignées à gauche : il se place juste à sa gauche et suit ses changements de largeur.
 
 ## [0.1.0] - 2026-12-02

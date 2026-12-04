@@ -40,14 +40,20 @@ Si tu viens de Node : `src-tauri/` joue le rôle d'un back qui tourne en continu
 | `sources/playstation/protocol.rs` | octet de batterie dans les rapports DualShock 4 / DualSense (logique pure, testée) | non |
 | `sources/playstation/mod.rs` | manettes Sony connues + lecture d'un rapport d'entrée via `hidapi` | **oui** |
 | `sources/xbox.rs` | manettes Xbox via `Windows.Gaming.Input` (rapport de batterie en mWh) | **oui** |
+| `sources/asus/protocol.rs` | requête « état d'énergie » des souris ROG / TUF et liste d'appairage du récepteur Omni (logique pure, testée) | non |
+| `sources/asus/mod.rs` | souris ASUS connues (dongle, câble, récepteur Omni) + dialogue via `hidapi`, dernier niveau gardé pendant la veille | **oui** |
 | `sources/razer/protocol.rs` | format des rapports HID Razer (logique pure, testée) | non |
 | `sources/razer/mod.rs` | modèles Razer connus + dialogue avec le dongle via `hidapi` | **oui** |
 | `sources/corsair/protocol.rs` | ancien protocole Corsair et protocole Bragi (logique pure, testée) | non |
 | `sources/corsair/mod.rs` | casques Corsair connus + dialogue avec le dongle via `hidapi` | **oui** |
+| `sources/turtle_beach/protocol.rs` | requêtes liaison radio et batterie de la Kone Pro Air (logique pure, testée) | non |
+| `sources/turtle_beach/mod.rs` | souris Turtle Beach / ROCCAT connues (dongle et câble) + dialogue via `hidapi` | **oui** |
 | `sources/hyperx/protocol.rs` | format des rapports HID HyperX (logique pure, testée) | non |
 | `sources/hyperx/mod.rs` | modèles HyperX connus + dialogue avec le dongle via `hidapi` | **oui** |
 | `sources/logitech/protocol.rs` | requêtes et réponses HID++ 2.0, conversion tension → % (logique pure, testée) | non |
 | `sources/logitech/mod.rs` | récepteurs connus + dialogue HID++ via `hidapi`, nom et type lus sur l'appareil | **oui** |
+| `sources/glorious/protocol.rs` | requête et réponse batterie des Model O / D Wireless en feature reports (logique pure, testée) | non |
+| `sources/glorious/mod.rs` | souris Glorious connues (dongle et câble) + dialogue via `hidapi`, dernier niveau gardé pendant la veille | **oui** |
 | `sources/demo.rs` | appareils factices du mode démo (logique pure, testée) | non |
 | `sources/steelseries/protocol.rs` | requêtes et réponses des casques Arctis, une variante par génération (logique pure, testée) | non |
 | `sources/steelseries/mod.rs` | modèles Arctis connus + dialogue avec le dongle via `hidapi` | **oui** |
