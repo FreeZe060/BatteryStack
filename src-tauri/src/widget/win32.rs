@@ -20,6 +20,7 @@
 //! On se cache quand une appli est en plein écran (jeu, vidéo, présentation)
 //! ou quand la barre des tâches est en masquage automatique.
 
+use super::obstacle::{self, WM_OBSTACLE_CHANGED};
 use super::render::{self, Frame, Item, TextRenderer};
 use std::cell::RefCell;
 use std::sync::OnceLock;
@@ -115,6 +116,7 @@ fn destroy() {
     let widget = WIDGET.with(|cell| cell.try_borrow_mut().ok().and_then(|mut w| w.take()));
     if let Some(widget) = widget {
         // SAFETY : la fenêtre et le crochet ont été créés par nous, sur ce thread.
+        obstacle::unwatch();
         unsafe {
             let _ = KillTimer(Some(widget.hwnd), TIMER_ID);
             let _ = UnhookWinEvent(widget.hook);
@@ -166,6 +168,7 @@ fn create() -> Option<Widget> {
             0,
             WINEVENT_OUTOFCONTEXT,
         );
+        obstacle::watch(hwnd);
         Some(Widget {
             hwnd,
             hook,
@@ -225,7 +228,8 @@ fn hide(widget: &Widget) {
 }
 
 /// Coin haut gauche du widget, à l'écran : collé à gauche de la zone de
-/// notification et centré verticalement dans la barre des tâches.
+/// notification (ou de la météo de Windows 11 si elle s'y trouve) et centré
+/// verticalement dans la barre des tâches.
 fn position(taskbar: HWND, frame: &Frame, scale: f32) -> Option<(i32, i32)> {
     let mut bar = RECT::default();
     // SAFETY : on passe l'adresse de RECT que Windows remplit.
@@ -241,7 +245,12 @@ fn position(taskbar: HWND, frame: &Frame, scale: f32) -> Option<(i32, i32)> {
             valid.then_some(rect.left)
         });
     let right = tray.unwrap_or(bar.right - (300.0 * scale) as i32);
-    let x = right - frame.width as i32 - (MARGIN * scale) as i32;
+    let x = super::place_x(
+        right,
+        frame.width as i32,
+        (MARGIN * scale) as i32,
+        obstacle::current(),
+    );
     let y = bar.top + (bar.bottom - bar.top - frame.height as i32) / 2;
     (x > bar.left).then_some((x, y))
 }
@@ -532,6 +541,11 @@ unsafe extern "system" fn window_proc(
         // Thème, échelle, résolution ou barre des tâches qui change : on
         // recalcule tout.
         WM_SETTINGCHANGE | WM_DISPLAYCHANGE | WM_DPICHANGED => with_widget(redraw),
+        // La météo est apparue, a bougé ou changé de largeur.
+        WM_OBSTACLE_CHANGED => {
+            with_widget(redraw);
+            return LRESULT(0);
+        }
         m if m == taskbar_created() => with_widget(redraw),
         _ => {}
     }

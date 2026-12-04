@@ -1,0 +1,143 @@
+//! Repère le bouton « Widgets » de Windows 11 (la météo) dans la barre des
+//! tâches, pour que notre widget ne se pose pas dessus.
+//!
+//! Quand les icônes de la barre des tâches sont alignées à gauche, Windows
+//! place la météo à droite, collée à la zone de notification : exactement là
+//! où va notre widget. Ce bouton n'est pas une fenêtre Win32 (c'est du XAML
+//! dessiné par l'explorateur), `FindWindowEx` ne le voit donc pas. On passe
+//! par UI Automation, l'API d'accessibilité qu'utilisent les lecteurs
+//! d'écran : elle connaît chaque élément de la barre, avec sa position.
+//!
+//! UI Automation interroge l'explorateur, un autre processus : un appel peut
+//! prendre quelques dizaines de millisecondes, voire bloquer si
+//! l'explorateur ne répond plus. On le fait donc sur un thread à part, toutes
+//! les quelques secondes, jamais sur le thread principal. Le résultat est
+//! rangé dans une variable partagée, et le widget est prévenu par un message
+//! Windows quand il change.
+
+use std::sync::atomic::{AtomicIsize, Ordering};
+use std::sync::{Mutex, OnceLock};
+use std::time::Duration;
+use windows::core::BSTR;
+use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+use windows::Win32::System::Com::{
+    CoCreateInstance, CoInitializeEx, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED,
+};
+use windows::Win32::System::Variant::{VariantClear, VARIANT, VT_BSTR};
+use windows::Win32::UI::Accessibility::{
+    CUIAutomation, IUIAutomation, TreeScope_Descendants, UIA_AutomationIdPropertyId,
+};
+use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, PostMessageW, WM_APP};
+
+/// Message envoyé au widget quand la zone de la météo a changé.
+pub const WM_OBSTACLE_CHANGED: u32 = WM_APP + 1;
+
+/// Identifiant UI Automation du bouton météo/widgets de Windows 11.
+const WIDGETS_BUTTON_ID: &str = "WidgetsButton";
+
+/// Délai entre deux vérifications. La météo change de largeur quand son
+/// texte change (« Ensoleillé » → « Temps dégagé »), d'où ce suivi régulier.
+const POLL: Duration = Duration::from_secs(3);
+
+/// Bords gauche et droit (en pixels écran) du bouton météo, s'il est
+/// affiché dans la barre des tâches.
+static OBSTACLE: Mutex<Option<(i32, i32)>> = Mutex::new(None);
+
+/// Fenêtre du widget à prévenir (0 = pas de widget). Un `HWND` n'est qu'un
+/// nombre : on le range dans un entier atomique pour le partager entre threads.
+static TARGET: AtomicIsize = AtomicIsize::new(0);
+
+/// Dernière position connue du bouton météo.
+pub fn current() -> Option<(i32, i32)> {
+    OBSTACLE.lock().ok().and_then(|o| *o)
+}
+
+/// Commence à suivre la météo pour ce widget (lance le thread au premier appel).
+pub fn watch(hwnd: HWND) {
+    TARGET.store(hwnd.0 as isize, Ordering::Relaxed);
+    static STARTED: OnceLock<()> = OnceLock::new();
+    STARTED.get_or_init(|| {
+        let _ = std::thread::Builder::new()
+            .name("widget-meteo".into())
+            .spawn(run);
+    });
+}
+
+/// Arrête de prévenir le widget (il vient d'être détruit).
+pub fn unwatch() {
+    TARGET.store(0, Ordering::Relaxed);
+    if let Ok(mut o) = OBSTACLE.lock() {
+        *o = None;
+    }
+}
+
+fn run() {
+    // SAFETY : initialise COM pour ce thread, qui n'a aucune fenêtre.
+    let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+    // SAFETY : création classique de l'objet COM d'UI Automation.
+    let automation: Option<IUIAutomation> =
+        unsafe { CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER) }.ok();
+    let Some(automation) = automation else {
+        return;
+    };
+    loop {
+        let target = TARGET.load(Ordering::Relaxed);
+        if target != 0 {
+            let found = find_widgets_button(&automation);
+            let changed = OBSTACLE
+                .lock()
+                .map(|mut o| std::mem::replace(&mut *o, found) != found)
+                .unwrap_or(false);
+            if changed {
+                // SAFETY : si la fenêtre a disparu entre-temps, l'appel
+                // échoue simplement.
+                unsafe {
+                    let _ = PostMessageW(
+                        Some(HWND(target as *mut _)),
+                        WM_OBSTACLE_CHANGED,
+                        WPARAM(0),
+                        LPARAM(0),
+                    );
+                }
+            }
+        }
+        std::thread::sleep(POLL);
+    }
+}
+
+/// Cherche le bouton météo dans la barre des tâches principale.
+fn find_widgets_button(automation: &IUIAutomation) -> Option<(i32, i32)> {
+    // SAFETY : appels COM sur des objets valides ; `FindWindowW` ne fait que
+    // chercher une fenêtre par sa classe.
+    unsafe {
+        let taskbar = FindWindowW(windows::core::w!("Shell_TrayWnd"), None).ok()?;
+        let root = automation.ElementFromHandle(taskbar).ok()?;
+        let mut id = bstr_variant(WIDGETS_BUTTON_ID);
+        let condition = automation.CreatePropertyCondition(UIA_AutomationIdPropertyId, &id);
+        // Libère la chaîne que porte le VARIANT.
+        let _ = VariantClear(&mut id);
+        let condition = condition.ok()?;
+        let button = root.FindFirst(TreeScope_Descendants, &condition).ok()?;
+        // Bouton désactivé dans les réglages : il peut rester dans l'arbre,
+        // mais caché.
+        if button.CurrentIsOffscreen().is_ok_and(|off| off.as_bool()) {
+            return None;
+        }
+        let rect = button.CurrentBoundingRectangle().ok()?;
+        (rect.right > rect.left).then_some((rect.left, rect.right))
+    }
+}
+
+/// Un VARIANT qui contient une chaîne (BSTR) : le type « valeur
+/// quelconque » de COM. À libérer avec `VariantClear`.
+fn bstr_variant(text: &str) -> VARIANT {
+    let mut variant = VARIANT::default();
+    // SAFETY : on remplit l'union selon son étiquette `vt` ; le BSTR
+    // appartient désormais au VARIANT, qui le libérera dans `VariantClear`.
+    unsafe {
+        let inner = &mut *variant.Anonymous.Anonymous;
+        inner.vt = VT_BSTR;
+        inner.Anonymous.bstrVal = std::mem::ManuallyDrop::new(BSTR::from(text));
+    }
+    variant
+}
