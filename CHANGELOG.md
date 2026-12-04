@@ -11,6 +11,10 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 - Site vitrine sur GitHub Pages (`site/`) avec une page par marque, un plan du site et une image de partage pour les réseaux sociaux.
 
+### Corrigé
+
+- Le raccourci du résumé (Ctrl+Alt+B) ouvre bien le panneau : il ne bloquait plus en silence ; une notification prévient si le raccourci est déjà pris par une autre appli.
+
 ## [0.1.0] - 2026-12-02
 
 ### Ajouté
