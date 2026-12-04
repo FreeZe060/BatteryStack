@@ -38,6 +38,10 @@ export const getSettings = () => invoke<Settings>("get_settings");
 export const saveSettings = (settings: Settings) => invoke<Settings>("save_settings", { settings });
 export const getDevices = () => invoke<Device[]>("get_devices");
 export const refresh = () => invoke<void>("refresh");
+/** Lancement au démarrage de Windows (lu dans le registre). */
+export const getAutostart = () => invoke<boolean>("get_autostart");
+/** Coche ou décoche le lancement au démarrage ; renvoie l'état réel. */
+export const setAutostart = (enabled: boolean) => invoke<boolean>("set_autostart", { enabled });
 /** Historique des 7 derniers jours, par identifiant d'appareil. */
 export const getHistory = () => invoke<Record<string, Sample[]>>("get_history");
 
