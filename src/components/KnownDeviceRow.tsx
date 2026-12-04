@@ -1,0 +1,112 @@
+import { useState } from "react";
+import type { KnownDevice } from "../api";
+import { seenAgo } from "../known";
+import { BatteryGauge, BoltIcon, batteryLevel, describeDevice } from "./DeviceCard";
+import { Pictogram } from "./Pictogram";
+
+/** Petite corbeille au trait, même grille que l'icône « Actualiser ». */
+function ForgetIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+      <path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.8 6.5v4.5M9.2 6.5v4.5" />
+    </svg>
+  );
+}
+
+/** Ligne sous le nom : en ligne, ce qui compte ; sinon, depuis quand il est parti. */
+function meta(device: KnownDevice, now: Date) {
+  if (!device.connected) return `Non connecté · vu ${seenAgo(device.lastSeen, now)}`;
+  if (device.charging) return device.percent >= 100 ? "Chargé, tu peux le débrancher" : "En charge";
+  return describeDevice(device);
+}
+
+/**
+ * Une ligne de la liste « Tous les appareils ».
+ *
+ * Connecté : pastille verte sur la tuile, pourcentage et jauge du moment.
+ * Non connecté : tuile en pointillés, pourcentage et jauge « fantômes » (la
+ * dernière batterie connue, en gris), et un bouton pour l'oublier. Oublier
+ * demande une confirmation dans la ligne elle-même, sans boîte de dialogue.
+ */
+export function KnownDeviceRow(props: {
+  device: KnownDevice;
+  threshold: number;
+  /** Absent : pas de bouton « Oublier » (appareil connecté). */
+  onForget?: () => void;
+  /** Heure de référence pour « vu il y a… », pour que toute la liste soit cohérente. */
+  now: Date;
+}) {
+  const { device, threshold, now } = props;
+  const [confirming, setConfirming] = useState(false);
+  const level = batteryLevel(device.percent, threshold);
+  const away = !device.connected;
+  const classes = ["known-row", away ? "away" : "online", level];
+  if (device.connected && device.charging) classes.push("charging");
+
+  return (
+    <li className={classes.join(" ")}>
+      <div className="known-tile">
+        <Pictogram kind={device.kind} size={20} />
+        {device.connected && device.charging && (
+          <span className="charge-badge" title="En charge">
+            <BoltIcon />
+          </span>
+        )}
+        <span className="presence" aria-hidden="true" />
+      </div>
+      <div className="known-text">
+        <div className="known-name" title={device.name}>
+          {device.name}
+        </div>
+        <div className="known-meta">{meta(device, now)}</div>
+      </div>
+
+      {confirming ? (
+        <div className="known-confirm" role="group" aria-label={`Oublier ${device.name} ?`}>
+          <span>Oublier ?</span>
+          <button type="button" className="button" onClick={() => setConfirming(false)} autoFocus>
+            Annuler
+          </button>
+          <button
+            type="button"
+            className="button danger"
+            onClick={() => {
+              setConfirming(false);
+              props.onForget?.();
+            }}
+          >
+            Oublier
+          </button>
+        </div>
+      ) : (
+        <>
+          <div
+            className="known-level"
+            aria-label={
+              away
+                ? `Dernière batterie connue : ${device.percent} pour cent`
+                : `${device.percent} pour cent`
+            }
+          >
+            <span className="known-percent">
+              {device.percent}
+              <span className="unit">%</span>
+            </span>
+            <BatteryGauge percent={device.percent} threshold={threshold} level={level} />
+          </div>
+          {props.onForget && (
+            <button
+              type="button"
+              className="icon-button"
+              title="Oublier cet appareil"
+              aria-label={`Oublier ${device.name}`}
+              onClick={() => setConfirming(true)}
+            >
+              <ForgetIcon />
+            </button>
+          )}
+        </>
+      )}
+    </li>
+  );
+}
