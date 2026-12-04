@@ -7,6 +7,10 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- Le widget de la barre des tâches montre quand un appareil charge : un petit éclair vert apparaît juste après son pourcentage, le même que sur les icônes du tray, et la jauge s'allonge dessous.
+
 ## [0.2.0] - 2026-12-04
 
 ### Ajouté
