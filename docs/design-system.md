@@ -56,6 +56,7 @@ l'appli garde une seule apparence.
 | `Switch` | Interrupteur on/off | `<input type="checkbox" role="switch">`, donc clavier et lecteur d'écran gratuits. `label` obligatoire |
 | `Slider` | Curseur | `onInput` pendant le glissement, `onCommit` au relâchement (une seule écriture des réglages) |
 | `Select` | Liste déroulante | Chevron dessiné en CSS : la CSP interdit les images `data:` |
+| `Segmented` | Choix exclusif en ligne (2 à 4 options), pastille qui glisse sous l'option cochée | Vrais boutons radio ; `icon` et `hint` (petite étiquette d'accent) optionnels. Utilisé pour la langue |
 
 Classes CSS utiles sans composant : `.card` (couche de réglages), `.button`
 (bouton standard ; ajouter `.spinning` pour faire tourner son icône),
@@ -103,6 +104,12 @@ icônes du tray. Ils prennent la couleur du texte (`currentColor`).
 
 ## Écrire les textes
 
+- Chaque texte existe en français et en anglais : il s'écrit dans `src/i18n.ts`
+  (objet `fr`, puis `en`, que TypeScript exige complet) et se lit avec
+  `const t = useT()`. Côté Rust : `i18n::tr("…", "…")`. Aucun texte en dur
+  dans un composant.
+- En anglais : « 20% » sans espace, pas de tutoiement à traduire, même ton
+  direct et court.
 - Tutoiement, phrases courtes, casse normale (pas de MAJUSCULES pour les titres).
 - Un titre de réglage dit ce qu'on règle ; la description dit l'effet concret
   (« Prévient quand un appareil passe sous le seuil. »).
