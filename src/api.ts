@@ -17,6 +17,21 @@ export type Device = {
   charging: boolean | null;
 };
 
+/**
+ * Un appareil déjà vu, connecté ou non (voir src-tauri/src/known.rs).
+ * Pour un appareil déconnecté, `percent` et `charging` sont ceux de la
+ * dernière lecture, faite à `lastSeen`.
+ */
+export type KnownDevice = Device & {
+  /** Secondes Unix. */
+  firstSeen: number;
+  lastSeen: number;
+  connected: boolean;
+};
+
+/** Écrans de la fenêtre de réglages. */
+export type View = "reglages" | "appareils";
+
 export type Settings = {
   pollIntervalSecs: number;
   lowBatteryThreshold: number;
@@ -47,6 +62,15 @@ export const getAutostart = () => invoke<boolean>("get_autostart");
 export const setAutostart = (enabled: boolean) => invoke<boolean>("set_autostart", { enabled });
 /** Historique des 7 derniers jours, par identifiant d'appareil. */
 export const getHistory = () => invoke<Record<string, Sample[]>>("get_history");
+
+/** Tous les appareils déjà vus, connectés d'abord. */
+export const getKnownDevices = () => invoke<KnownDevice[]>("get_known_devices");
+/** Oublie un appareil déconnecté ; renvoie la liste à jour. */
+export const forgetDevice = (id: string) => invoke<KnownDevice[]>("forget_device", { id });
+
+/** Le menu du tray demande un écran précis alors que la fenêtre est déjà ouverte. */
+export const onShowView = (cb: (view: View) => void): Promise<UnlistenFn> =>
+  listen<View>("show-view", (event) => cb(event.payload));
 
 /** Appelé après chaque lecture des batteries par le thread Rust. */
 export const onDevicesUpdated = (cb: (devices: Device[]) => void): Promise<UnlistenFn> =>
