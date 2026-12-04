@@ -9,7 +9,14 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- BatteryStack se souvient des appareils déjà détectés : quand l'un d'eux est éteint ou débranché, il reste dans les réglages, marqué « Non connecté », avec sa dernière batterie connue et l'heure à laquelle il a été vu.
+- Écran « Tous les appareils » (depuis les réglages ou le menu du tray) : appareils connectés et non connectés, et un bouton pour oublier un appareil qui ne sert plus.
+- Le widget de la barre des tâches montre quand un appareil charge : un petit éclair vert apparaît juste après son pourcentage, le même que sur les icônes du tray, et la jauge s'allonge dessous.
 - Réglages et résumé animés : les pourcentages roulent comme un compteur quand ils changent, la page et les cartes apparaissent en glissant l'une après l'autre, le liseré des cartes s'éclaire au survol et un halo respire autour de la pastille « en charge ». Tout est coupé si Windows demande moins d'animations.
+
+### Corrigé
+
+- Mettre à jour BatteryStack ne demande plus de désinstaller l'ancienne version ni de lancer l'installateur en administrateur : l'installateur ferme l'appli, remplace les fichiers en place (même dossier, sans redemander où installer) puis propose de la relancer.
 
 ## [0.2.0] - 2026-12-04
 
