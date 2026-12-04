@@ -11,6 +11,10 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 - Site vitrine sur GitHub Pages (`site/`) avec une page par marque, un plan du site et une image de partage pour les réseaux sociaux.
 
+### Corrigé
+
+- « Lancer au démarrage de Windows » relance bien l'appli à l'ouverture de session : le chemin de l'exe est maintenant écrit entre guillemets dans le registre, une entrée désactivée dans le Gestionnaire des tâches est réactivée quand on coche la case, et une ancienne entrée cassée est réparée au lancement suivant.
+
 ## [0.1.0] - 2026-12-02
 
 ### Ajouté
