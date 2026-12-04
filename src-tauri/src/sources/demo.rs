@@ -9,6 +9,7 @@
 
 use super::{BatterySource, Device, DeviceKind};
 use crate::history::Sample;
+use crate::known::KnownDevice;
 use std::time::Duration;
 
 /// Intervalle entre deux lectures en mode démo, pour voir les changements vite.
@@ -91,6 +92,33 @@ fn demo_device(
         kind,
         charging,
     }
+}
+
+/// Des appareils « déjà vus » mais jamais connectés pendant la démo, pour
+/// voir l'état « Non connecté » sans rien débrancher.
+pub fn known_seed(now: u64) -> Vec<KnownDevice> {
+    vec![
+        KnownDevice {
+            id: "demo:clavier".into(),
+            name: "Clavier démo".into(),
+            source: "demo".into(),
+            kind: DeviceKind::Keyboard,
+            percent: 58,
+            charging: Some(false),
+            first_seen: now - 20 * 24 * 3600,
+            last_seen: now - 26 * 3600,
+        },
+        KnownDevice {
+            id: "demo:ecouteurs".into(),
+            name: "Écouteurs démo".into(),
+            source: "demo".into(),
+            kind: DeviceKind::Headset,
+            percent: 12,
+            charging: None,
+            first_seen: now - 9 * 24 * 3600,
+            last_seen: now - 3 * 3600,
+        },
+    ]
 }
 
 /// Une semaine d'historique inventée pour les appareils démo, afin de voir
