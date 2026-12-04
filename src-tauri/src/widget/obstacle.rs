@@ -15,6 +15,7 @@
 //! rangé dans une variable partagée, et le widget est prévenu par un message
 //! Windows quand il change.
 
+use super::Debounce;
 use std::sync::atomic::{AtomicIsize, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
@@ -37,7 +38,12 @@ const WIDGETS_BUTTON_ID: &str = "WidgetsButton";
 
 /// Délai entre deux vérifications. La météo change de largeur quand son
 /// texte change (« Ensoleillé » → « Temps dégagé »), d'où ce suivi régulier.
-const POLL: Duration = Duration::from_secs(3);
+const POLL: Duration = Duration::from_secs(2);
+
+/// Lectures identiques d'affilée avant d'accepter une nouvelle position :
+/// pendant l'ouverture du panneau météo ou d'un menu, la barre donne parfois
+/// une position fausse, un court instant.
+const CONFIRMATIONS: u32 = 2;
 
 /// Bords gauche et droit (en pixels écran) du bouton météo, s'il est
 /// affiché dans la barre des tâches.
@@ -80,14 +86,25 @@ fn run() {
     let Some(automation) = automation else {
         return;
     };
+    // La première lecture est prise telle quelle ; ensuite, une position
+    // ne remplace la précédente qu'après deux lectures identiques d'affilée.
+    let mut stable: Option<Debounce<Option<(i32, i32)>>> = None;
     loop {
         let target = TARGET.load(Ordering::Relaxed);
-        if target != 0 {
-            let found = find_widgets_button(&automation);
-            let changed = OBSTACLE
-                .lock()
-                .map(|mut o| std::mem::replace(&mut *o, found) != found)
-                .unwrap_or(false);
+        if target == 0 {
+            stable = None;
+        } else if let Ok(found) = find_widgets_button(&automation) {
+            let changed = match stable.as_mut() {
+                Some(stable) => stable.push(found),
+                None => {
+                    stable = Some(Debounce::new(found, CONFIRMATIONS));
+                    true
+                }
+            };
+            let value = stable.as_ref().map(|s| s.get()).unwrap_or(found);
+            if let Ok(mut o) = OBSTACLE.lock() {
+                *o = value;
+            }
             if changed {
                 // SAFETY : si la fenêtre a disparu entre-temps, l'appel
                 // échoue simplement.
@@ -106,25 +123,37 @@ fn run() {
 }
 
 /// Cherche le bouton météo dans la barre des tâches principale.
-fn find_widgets_button(automation: &IUIAutomation) -> Option<(i32, i32)> {
+///
+/// - `Ok(Some(..))` : trouvé, avec ses bords gauche et droit ;
+/// - `Ok(None)` : la barre a répondu, il n'y a pas de météo ;
+/// - `Err(())` : la barre n'a pas répondu correctement. C'est fréquent
+///   pendant qu'un panneau ou un menu de la barre est ouvert : on garde
+///   alors la dernière position connue au lieu de croire la météo partie.
+fn find_widgets_button(automation: &IUIAutomation) -> Result<Option<(i32, i32)>, ()> {
     // SAFETY : appels COM sur des objets valides ; `FindWindowW` ne fait que
     // chercher une fenêtre par sa classe.
     unsafe {
-        let taskbar = FindWindowW(windows::core::w!("Shell_TrayWnd"), None).ok()?;
-        let root = automation.ElementFromHandle(taskbar).ok()?;
+        let taskbar = FindWindowW(windows::core::w!("Shell_TrayWnd"), None).map_err(drop)?;
+        let root = automation.ElementFromHandle(taskbar).map_err(drop)?;
         let mut id = bstr_variant(WIDGETS_BUTTON_ID);
         let condition = automation.CreatePropertyCondition(UIA_AutomationIdPropertyId, &id);
         // Libère la chaîne que porte le VARIANT.
         let _ = VariantClear(&mut id);
-        let condition = condition.ok()?;
-        let button = root.FindFirst(TreeScope_Descendants, &condition).ok()?;
+        let condition = condition.map_err(drop)?;
+        let button = match root.FindFirst(TreeScope_Descendants, &condition) {
+            Ok(button) => button,
+            // Aucun élément trouvé : l'appel « réussit » avec un pointeur
+            // nul, que le crate `windows` traduit en erreur sans code.
+            Err(e) if e.code().is_ok() => return Ok(None),
+            Err(_) => return Err(()),
+        };
         // Bouton désactivé dans les réglages : il peut rester dans l'arbre,
         // mais caché.
-        if button.CurrentIsOffscreen().is_ok_and(|off| off.as_bool()) {
-            return None;
+        if button.CurrentIsOffscreen().map_err(drop)?.as_bool() {
+            return Ok(None);
         }
-        let rect = button.CurrentBoundingRectangle().ok()?;
-        (rect.right > rect.left).then_some((rect.left, rect.right))
+        let rect = button.CurrentBoundingRectangle().map_err(drop)?;
+        Ok((rect.right > rect.left).then_some((rect.left, rect.right)))
     }
 }
 

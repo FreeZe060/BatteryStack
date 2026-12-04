@@ -78,9 +78,81 @@ pub fn covers_monitor(window: (i32, i32, i32, i32), monitor: (i32, i32, i32, i32
     mr > ml && mb > mt && wl <= ml && wt <= mt && wr >= mr && wb >= mb
 }
 
+/// Ne retient une nouvelle valeur qu'après `needed` lectures identiques
+/// d'affilée. Sert à ignorer les valeurs passagères (une position fausse
+/// pendant qu'un menu de Windows s'ouvre, par exemple).
+pub struct Debounce<T> {
+    current: T,
+    candidate: T,
+    streak: u32,
+    needed: u32,
+}
+
+impl<T: Copy + PartialEq> Debounce<T> {
+    pub fn new(initial: T, needed: u32) -> Self {
+        Debounce {
+            current: initial,
+            candidate: initial,
+            streak: 0,
+            needed: needed.max(1),
+        }
+    }
+
+    /// Valeur retenue.
+    pub fn get(&self) -> T {
+        self.current
+    }
+
+    /// Ajoute une lecture. Renvoie `true` si la valeur retenue a changé.
+    pub fn push(&mut self, reading: T) -> bool {
+        if reading == self.current {
+            self.streak = 0;
+            return false;
+        }
+        if reading == self.candidate && self.streak > 0 {
+            self.streak += 1;
+        } else {
+            self.candidate = reading;
+            self.streak = 1;
+        }
+        if self.streak >= self.needed {
+            self.current = reading;
+            self.streak = 0;
+            return true;
+        }
+        false
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{covers_monitor, place_x};
+    use super::{covers_monitor, place_x, Debounce};
+
+    #[test]
+    fn une_lecture_isolee_est_ignoree() {
+        let mut d = Debounce::new(Some((850, 995)), 2);
+        assert!(!d.push(None));
+        assert!(!d.push(Some((850, 995))));
+        assert_eq!(d.get(), Some((850, 995)));
+    }
+
+    #[test]
+    fn deux_lectures_identiques_sont_retenues() {
+        let mut d = Debounce::new(Some((850, 995)), 2);
+        assert!(!d.push(Some((840, 995))));
+        assert!(d.push(Some((840, 995))));
+        assert_eq!(d.get(), Some((840, 995)));
+    }
+
+    #[test]
+    fn des_lectures_qui_alternent_ne_changent_rien() {
+        let mut d = Debounce::new(Some((850, 995)), 2);
+        for _ in 0..5 {
+            assert!(!d.push(None));
+            assert!(!d.push(Some((0, 10))));
+        }
+        assert_eq!(d.get(), Some((850, 995)));
+    }
 
     const ECRAN: (i32, i32, i32, i32) = (0, 0, 1920, 1080);
 

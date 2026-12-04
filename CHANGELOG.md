@@ -7,6 +7,10 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Corrigé
+
+- Le widget de la barre des tâches ne clignote plus et ne se replace plus par-dessus la météo quand on ouvre la météo ou un menu de la barre des tâches.
+
 ## [0.2.0] - 2026-12-04
 
 ### Ajouté
