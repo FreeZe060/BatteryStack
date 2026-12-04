@@ -95,6 +95,7 @@ Uninstall from **Windows Settings > Apps > Installed apps > BatteryStack**.
 | SteelSeries | Arctis 1, 7, 7X, 7P, 9, 7+, Nova 5 / 5X, Nova 7 / 7X / 7P / 7 Gen 2, Nova Pro Wireless | Dongle | Yes | ❔ Not tested |
 | Glorious | Model O, O-, D, D- Wireless (first generation) | Dongle or cable | Yes (cable) | ❔ Not tested |
 | Corsair | Void, Void Pro, Void Elite, HS70, Void Wireless v2, Virtuoso Max, HS80 Max | Dongle | No | ❔ Not tested |
+| Turtle Beach (ROCCAT) | Kone Pro Air | Dongle or cable | Yes (cable) | ❔ Not tested |
 | Sony | DualShock 4, DualSense, DualSense Edge | USB, DS4 wireless adapter, Bluetooth\* | Yes | ❔ Not tested |
 | Microsoft | Xbox controllers | Xbox Wireless Adapter, Bluetooth, cable | Yes | ❔ Not tested |
 

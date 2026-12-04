@@ -14,6 +14,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 - Source Glorious : batterie des souris Model O, O-, D et D- Wireless (première génération) via leur dongle ou leur câble ; la souris reste affichée pendant sa mise en veille et charge quand elle est branchée. Non vérifié sur du vrai matériel.
 - Site vitrine sur GitHub Pages (`site/`) avec une page par marque, un plan du site et une image de partage pour les réseaux sociaux.
 - Source ASUS : batterie et état de charge des souris sans fil ROG et TUF Gaming (Keris, Gladius, Chakram, Harpe, Pugio II, Spatha X, Strix Impact, Strix Carry, TUF M4…) via leur dongle, le récepteur Omni ou le câble ; la souris reste affichée pendant sa mise en veille. Non vérifié sur du vrai matériel.
+- Source Turtle Beach : batterie de la souris Kone Pro Air (gamme ROCCAT) via son dongle ou son câble ; la souris disparaît du tray quand elle est éteinte. Non vérifié sur du vrai matériel.
 
 ### Modifié
 

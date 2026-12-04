@@ -46,6 +46,8 @@ Si tu viens de Node : `src-tauri/` joue le rôle d'un back qui tourne en continu
 | `sources/razer/mod.rs` | modèles Razer connus + dialogue avec le dongle via `hidapi` | **oui** |
 | `sources/corsair/protocol.rs` | ancien protocole Corsair et protocole Bragi (logique pure, testée) | non |
 | `sources/corsair/mod.rs` | casques Corsair connus + dialogue avec le dongle via `hidapi` | **oui** |
+| `sources/turtle_beach/protocol.rs` | requêtes liaison radio et batterie de la Kone Pro Air (logique pure, testée) | non |
+| `sources/turtle_beach/mod.rs` | souris Turtle Beach / ROCCAT connues (dongle et câble) + dialogue via `hidapi` | **oui** |
 | `sources/hyperx/protocol.rs` | format des rapports HID HyperX (logique pure, testée) | non |
 | `sources/hyperx/mod.rs` | modèles HyperX connus + dialogue avec le dongle via `hidapi` | **oui** |
 | `sources/logitech/protocol.rs` | requêtes et réponses HID++ 2.0, conversion tension → % (logique pure, testée) | non |
