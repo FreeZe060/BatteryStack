@@ -88,6 +88,7 @@ Uninstall from **Windows Settings > Apps > Installed apps > BatteryStack**.
 | --- | --- | --- | --- | --- |
 | Razer | Naga V3 Pro | HyperSpeed dongle | Yes | ✅ Tested |
 | Razer | Naga Pro | HyperSpeed dongle | Yes | ❔ Not tested |
+| ASUS | ROG Keris, Keris II Ace / Origin, Gladius II / III, Chakram, Chakram X, Harpe Ace, Harpe II Ace, Pugio II, Spatha X, Strix Impact II / III, Strix Carry, TUF Gaming M4 Wireless | Dongle, Omni receiver or cable | Yes | ❔ Not tested |
 | HyperX | Cloud Alpha Wireless | Dongle | Yes | ✅ Tested |
 | Bluetooth | Any device whose battery shows in Windows Settings > Bluetooth & devices | Bluetooth | No (Windows does not expose it) | ✅ Tested |
 | Logitech | HID++ 2.0 mice, keyboards and headsets (name and type read from the device) | Unifying, Bolt, Lightspeed receiver or USB | Yes | ❔ Not tested |
