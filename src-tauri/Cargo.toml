@@ -21,8 +21,6 @@ tauri-build = { version = "2", features = [] }
 # Tauri gère l'icône de tray, le menu et la fenêtre de réglages.
 # La fonctionnalité "tray-icon" active l'API TrayIconBuilder.
 tauri = { version = "2", features = ["tray-icon"] }
-# Lancement automatique au démarrage de Windows (activable depuis les réglages).
-tauri-plugin-autostart = "2"
 # Notification Windows quand une batterie passe sous le seuil.
 tauri-plugin-notification = "2"
 # Empêche de lancer deux fois l'appli (sinon deux icônes dans le tray).
@@ -46,7 +44,10 @@ windows = { version = "0.61", features = [
   "Win32_Foundation",
   "Win32_Devices_DeviceAndDriverInstallation",
   "Win32_Devices_Properties",
+  "Win32_System_Com",
+  "Win32_System_Ole",
   "Win32_System_Registry",
+  "Win32_System_Variant",
   "Win32_System_WinRT",
   "Win32_Graphics_Gdi",
   "Win32_System_LibraryLoader",
@@ -56,6 +57,9 @@ windows = { version = "0.61", features = [
   "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",
 ] }
+# Lecture et écriture du registre, pour le lancement au démarrage
+# (voir `src/autostart.rs`). Déjà utilisé par Tauri : rien de plus à compiler.
+windows-registry = "0.6"
 # Accès HID (USB) pour parler aux dongles des marques (Razer, HyperX…).
 # Backend `windows-native` : 100 % Rust, pas de bibliothèque C à compiler.
 hidapi = { version = "2.6", default-features = false, features = ["windows-native"] }
