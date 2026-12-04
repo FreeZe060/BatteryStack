@@ -12,8 +12,11 @@
 //!  ╰──────────────╯ ╰──────────────╯
 //! ```
 //!
-//! Le fond de chaque pastille est presque transparent : on voit la barre
-//! des tâches (Mica / acrylique de Windows 11) au travers, d'où l'effet verre.
+//! Les pastilles reprennent le style des boutons de la barre des tâches de
+//! Windows 11 (météo, langue, « ^ ») : au repos, ni fond ni contour, le
+//! contenu flotte sur la barre ; au survol, un fond discret aux coins de
+//! 4 px avec un liseré à peine visible, plus clair en haut (le « relief »
+//! des contrôles Fluent).
 
 use crate::icon;
 use crate::sources::DeviceKind;
@@ -52,10 +55,10 @@ impl Frame {
 }
 
 /// Dimensions à 100 % d'échelle, en pixels. Calquées sur les boutons de la
-/// barre des tâches de Windows 11 (40 px de haut, coins de 4 à 8 px).
+/// barre des tâches de Windows 11 (40 px de haut, coins de 4 px).
 mod metrics {
-    pub const CHIP_HEIGHT: f32 = 36.0;
-    pub const RADIUS: f32 = 6.0;
+    pub const CHIP_HEIGHT: f32 = 40.0;
+    pub const RADIUS: f32 = 4.0;
     pub const PAD_LEFT: f32 = 8.0;
     pub const ICON: f32 = 20.0;
     pub const ICON_GAP: f32 = 7.0;
@@ -69,25 +72,32 @@ mod metrics {
 /// Taille de police du pourcentage à 100 %, en pixels.
 pub const FONT_PX: f32 = 13.0;
 
-/// Couleurs « verre » d'une pastille, selon le thème de la barre.
+/// Couleurs d'une pastille survolée, selon le thème de la barre. Valeurs
+/// des jetons Fluent de Windows 11 (`SubtleFillColorSecondary`,
+/// `ControlStrokeColorDefault`…), celles qu'utilise la barre des tâches.
 struct Glass {
-    fill: ([u8; 3], f32),
+    /// Fond au survol.
     hover: ([u8; 3], f32),
-    border: ([u8; 3], f32),
+    /// Liseré au survol : opacité en haut, puis sur le reste du contour.
+    border: [u8; 3],
+    border_top: f32,
+    border_rest: f32,
     track_alpha: f32,
 }
 
 const GLASS_DARK: Glass = Glass {
-    fill: ([255, 255, 255], 0.06),
-    hover: ([255, 255, 255], 0.12),
-    border: ([255, 255, 255], 0.10),
+    hover: ([255, 255, 255], 0.06),
+    border: [255, 255, 255],
+    border_top: 0.09,
+    border_rest: 0.04,
     track_alpha: 0.20,
 };
 
 const GLASS_LIGHT: Glass = Glass {
-    fill: ([255, 255, 255], 0.45),
-    hover: ([255, 255, 255], 0.80),
-    border: ([0, 0, 0], 0.08),
+    hover: ([255, 255, 255], 0.70),
+    border: [0, 0, 0],
+    border_top: 0.04,
+    border_rest: 0.08,
     track_alpha: 0.15,
 };
 
@@ -138,23 +148,32 @@ pub fn render(
         let h = height as f32;
         let r = px(RADIUS);
         let (cx, cy) = (x + w / 2.0, h / 2.0);
-        // Fond en verre, plus marqué au survol, puis un liseré d'un pixel.
-        let (fill, alpha) = if hovered == Some(i) {
-            glass.hover
-        } else {
-            glass.fill
-        };
-        canvas.fill(fill, alpha, |px_x, px_y| {
-            icon::coverage(
-                icon::round_rect_sdf(px_x - cx, px_y - cy, w / 2.0, h / 2.0, r),
-                0.0,
-            )
-        });
-        let (border, border_alpha) = glass.border;
-        canvas.fill(border, border_alpha, |px_x, px_y| {
-            let d = icon::round_rect_sdf(px_x - cx, px_y - cy, w / 2.0 - 0.5, h / 2.0 - 0.5, r);
-            icon::coverage(d.abs(), 0.5)
-        });
+        // Au repos, rien : comme les autres boutons de la barre. Au survol,
+        // un fond discret et un liseré d'un pixel, dont l'opacité glisse du
+        // haut vers le bas (lumière qui vient d'en haut, à la Fluent).
+        if hovered == Some(i) {
+            let (fill, alpha) = glass.hover;
+            canvas.fill(fill, alpha, |px_x, px_y| {
+                icon::coverage(
+                    icon::round_rect_sdf(px_x - cx, px_y - cy, w / 2.0, h / 2.0, r),
+                    0.0,
+                )
+            });
+            let line = scale.max(1.0);
+            canvas.fill(glass.border, 1.0, |px_x, px_y| {
+                let d = icon::round_rect_sdf(
+                    px_x - cx,
+                    px_y - cy,
+                    w / 2.0 - line / 2.0,
+                    h / 2.0 - line / 2.0,
+                    r,
+                );
+                // 0 en haut, 1 dès le tiers de la hauteur.
+                let t = (px_y / (h / 3.0)).clamp(0.0, 1.0);
+                let alpha = glass.border_top + (glass.border_rest - glass.border_top) * t;
+                icon::coverage(d.abs(), line / 2.0) * alpha
+            });
+        }
 
         // Pictogramme, centré verticalement.
         let icon_size = px(ICON) as u32;
@@ -325,8 +344,8 @@ mod tests {
     fn le_widget_suit_l_echelle_de_l_ecran() {
         let small = render(&items(), 20, false, 1.0, None, &BlockText);
         let big = render(&items(), 20, false, 1.5, None, &BlockText);
-        assert_eq!(small.height, 36);
-        assert_eq!(big.height, 54);
+        assert_eq!(small.height, 40);
+        assert_eq!(big.height, 60);
         assert!(big.width > small.width);
     }
 
@@ -345,6 +364,17 @@ mod tests {
         let normal = render(&items(), 20, false, 1.0, None, &BlockText);
         let hovered = render(&items(), 20, false, 1.0, Some(0), &BlockText);
         assert_ne!(normal.bgra, hovered.bgra);
+    }
+
+    #[test]
+    fn au_repos_ni_fond_ni_contour() {
+        // Seuls le pictogramme, le texte et la jauge sont dessinés : les
+        // coins de la pastille restent totalement transparents.
+        let frame = render(&items(), 20, false, 1.0, None, &BlockText);
+        let alpha = |x: u32, y: u32| frame.bgra[((y * frame.width + x) * 4 + 3) as usize];
+        assert_eq!(alpha(1, 1), 0);
+        assert_eq!(alpha(frame.width / 4, 0), 0);
+        assert_eq!(alpha(frame.width / 4, frame.height - 1), 0);
     }
 
     #[test]
