@@ -30,13 +30,23 @@
 //! main. Après chaque changement de fenêtre active, on revérifie donc toutes
 //! les 100 ms pendant 3 secondes, puis on revient à une vérification par
 //! seconde (quelques appels de fonction, rien de coûteux).
+//!
+//! ## Animations
+//!
+//! `anim.rs` dit à quel moment redessiner (`next_frame`). Pendant un
+//! mouvement, un troisième minuteur redessine environ 60 fois par seconde,
+//! sans refaire les vérifications de plein écran ni le placement
+//! (`animate`) ; dès que tout est immobile, il s'arrête. Le widget suit le
+//! réglage « Effets d'animation » de Windows.
 
+use super::anim::Motion;
 use super::obstacle::{self, WM_OBSTACLE_CHANGED};
 use super::render::{self, Frame, Item, TextRenderer};
 use std::cell::RefCell;
 use std::sync::OnceLock;
+use std::time::Instant;
 use tauri::AppHandle;
-use windows::core::{w, PCWSTR};
+use windows::core::{w, BOOL, PCWSTR};
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WPARAM};
 use windows::Win32::Graphics::Gdi::{
     CreateCompatibleDC, CreateDIBSection, CreateFontW, DeleteDC, DeleteObject, GetDC,
@@ -60,17 +70,20 @@ use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, FindWindowExW, FindWindowW, GetClassNameW,
     GetDesktopWindow, GetForegroundWindow, GetShellWindow, GetWindowRect, IsIconic,
     IsWindowVisible, KillTimer, LoadCursorW, RegisterClassExW, RegisterWindowMessageW, SetTimer,
-    SetWindowPos, ShowWindow, EVENT_SYSTEM_FOREGROUND, HWND_TOPMOST, IDC_HAND, MA_NOACTIVATE,
-    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_HIDE, ULW_ALPHA,
-    WINEVENT_OUTOFCONTEXT, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_LBUTTONUP, WM_MOUSEACTIVATE,
-    WM_MOUSEMOVE, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
-    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+    SetWindowPos, ShowWindow, SystemParametersInfoW, EVENT_SYSTEM_FOREGROUND, HWND_TOPMOST,
+    IDC_HAND, MA_NOACTIVATE, SPI_GETCLIENTAREAANIMATION, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+    SWP_SHOWWINDOW, SW_HIDE, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, ULW_ALPHA, WINEVENT_OUTOFCONTEXT,
+    WM_DISPLAYCHANGE, WM_DPICHANGED, WM_LBUTTONUP, WM_MOUSEACTIVATE, WM_MOUSEMOVE,
+    WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+    WS_EX_TOPMOST, WS_POPUP,
 };
 
 const CLASS_NAME: PCWSTR = w!("BatteryStackTaskbarWidget");
 const TIMER_ID: usize = 1;
 /// Minuteur rapide, actif juste après un changement de fenêtre active.
 const FAST_TIMER_ID: usize = 2;
+/// Minuteur des animations, actif seulement pendant un mouvement.
+const ANIM_TIMER_ID: usize = 3;
 /// « La souris a quitté la fenêtre ». Déclaré dans le module `Controls` du
 /// crate `windows`, qu'on évite d'activer pour une seule constante.
 const WM_MOUSELEAVE: u32 = 0x02A3;
@@ -99,9 +112,15 @@ struct Widget {
     hook: HWINEVENTHOOK,
     items: Vec<Item>,
     low_threshold: u8,
-    hovered: Option<usize>,
     tracking_mouse: bool,
     frame: Option<Frame>,
+    /// Où en sont les animations (survol, chiffres, charge, apparition).
+    motion: Motion,
+    /// Dernier dessin réussi : la fenêtre est visible à `placed`, avec ces
+    /// réglages. `None` : cachée (la prochaine apparition sera en fondu).
+    placed: Option<Placement>,
+    /// Police mise en cache entre deux images (recréée si l'échelle change).
+    text: Option<GdiText>,
     /// Caché à cause du plein écran ou du masquage automatique : le
     /// minuteur le réaffichera quand ça cessera.
     hidden_by_system: bool,
@@ -109,6 +128,15 @@ struct Widget {
     ticks: u32,
     /// Tics restants du minuteur rapide (0 : arrêté).
     fast_ticks_left: u32,
+}
+
+/// Où et comment le widget est affiché en ce moment.
+#[derive(Clone, Copy)]
+struct Placement {
+    x: i32,
+    y: i32,
+    scale: f32,
+    light: bool,
 }
 
 thread_local! {
@@ -129,11 +157,9 @@ pub fn apply(enabled: bool, items: Vec<Item>, low_threshold: u8) {
             *slot = create();
         }
         if let Some(widget) = slot.as_mut() {
+            widget.motion.sync(&items, Instant::now());
             widget.items = items;
             widget.low_threshold = low_threshold;
-            if widget.hovered.is_some_and(|i| i >= widget.items.len()) {
-                widget.hovered = None;
-            }
             redraw(widget);
         }
     });
@@ -147,6 +173,7 @@ fn destroy() {
         unsafe {
             let _ = KillTimer(Some(widget.hwnd), TIMER_ID);
             let _ = KillTimer(Some(widget.hwnd), FAST_TIMER_ID);
+            let _ = KillTimer(Some(widget.hwnd), ANIM_TIMER_ID);
             let _ = UnhookWinEvent(widget.hook);
             let _ = DestroyWindow(widget.hwnd);
         }
@@ -202,9 +229,11 @@ fn create() -> Option<Widget> {
             hook,
             items: Vec::new(),
             low_threshold: 20,
-            hovered: None,
             tracking_mouse: false,
             frame: None,
+            motion: Motion::new(animations_enabled(), Instant::now()),
+            placed: None,
+            text: None,
             hidden_by_system: false,
             ticks: 0,
             fast_ticks_left: 0,
@@ -228,29 +257,112 @@ fn redraw(widget: &mut Widget) {
 
     let scale = unsafe { GetDpiForWindow(taskbar) }.max(96) as f32 / 96.0;
     let light = crate::taskbar::current_style().light_taskbar;
-    let Some(text) = GdiText::new(scale) else {
+    let now = Instant::now();
+    let Some(frame) = draw(widget, scale, light, now) else {
         return;
     };
-    let frame = render::render(
-        &widget.items,
-        widget.low_threshold,
-        light,
-        scale,
-        widget.hovered,
-        &text,
-    );
-    drop(text);
 
     let Some((x, y)) = position(taskbar, &frame, scale) else {
         hide(widget);
         return;
     };
-    upload(widget.hwnd, &frame, x, y);
+    // Il était caché (démarrage, fin du plein écran) : il revient en fondu.
+    if widget.placed.is_none() {
+        widget.motion.appear(now);
+    }
+    upload(widget.hwnd, &frame, x, y, widget.motion.opacity(now));
     keep_on_top(widget.hwnd);
     widget.frame = Some(frame);
+    widget.placed = Some(Placement { x, y, scale, light });
+    schedule(widget, now);
 }
 
-fn hide(widget: &Widget) {
+/// Image suivante d'une animation : même place, mêmes réglages, seul le
+/// dessin change. Les vérifications (plein écran, position) restent au
+/// rythme des autres minuteurs.
+fn animate(widget: &mut Widget) {
+    let Some(placed) = widget.placed else {
+        stop_animation(widget);
+        return;
+    };
+    let now = Instant::now();
+    let Some(frame) = draw(widget, placed.scale, placed.light, now) else {
+        return;
+    };
+    // La largeur ne change qu'avec la liste des appareils, qui passe par
+    // `redraw` ; par sécurité, on replace si jamais elle a bougé.
+    if widget.frame.as_ref().map(|f| f.width) != Some(frame.width) {
+        redraw(widget);
+        return;
+    }
+    upload(
+        widget.hwnd,
+        &frame,
+        placed.x,
+        placed.y,
+        widget.motion.opacity(now),
+    );
+    widget.frame = Some(frame);
+    schedule(widget, now);
+}
+
+/// Dessine le widget tel qu'il doit être à l'instant `now`.
+fn draw(widget: &mut Widget, scale: f32, light: bool, now: Instant) -> Option<Frame> {
+    if widget.text.as_ref().map(|t| t.scale) != Some(scale) {
+        widget.text = None;
+        widget.text = Some(GdiText::new(scale)?);
+    }
+    let text = widget.text.as_ref()?;
+    let looks = widget.motion.looks(now);
+    Some(render::render(
+        &widget.items,
+        &looks,
+        widget.low_threshold,
+        light,
+        scale,
+        text,
+    ))
+}
+
+/// Programme la prochaine image d'animation, ou arrête le minuteur si plus
+/// rien ne bouge.
+fn schedule(widget: &Widget, now: Instant) {
+    match widget.motion.next_frame(now) {
+        Some(delay) => {
+            let ms = delay.as_millis().clamp(10, u32::MAX as u128) as u32;
+            // SAFETY : fenêtre à nous ; un minuteur du même numéro est remplacé.
+            unsafe { SetTimer(Some(widget.hwnd), ANIM_TIMER_ID, ms, None) };
+        }
+        None => stop_animation(widget),
+    }
+}
+
+fn stop_animation(widget: &Widget) {
+    // SAFETY : fenêtre à nous.
+    unsafe {
+        let _ = KillTimer(Some(widget.hwnd), ANIM_TIMER_ID);
+    }
+}
+
+/// Le réglage « Effets d'animation » de Windows (Accessibilité > Effets
+/// visuels) est-il activé ?
+fn animations_enabled() -> bool {
+    let mut enabled = BOOL(1);
+    // SAFETY : Windows écrit un BOOL à l'adresse donnée.
+    let ok = unsafe {
+        SystemParametersInfoW(
+            SPI_GETCLIENTAREAANIMATION,
+            0,
+            Some(&mut enabled as *mut BOOL as *mut _),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        )
+    };
+    ok.is_err() || enabled.as_bool()
+}
+
+fn hide(widget: &mut Widget) {
+    widget.placed = None;
+    stop_animation(widget);
     // SAFETY : fenêtre à nous.
     unsafe {
         let _ = ShowWindow(widget.hwnd, SW_HIDE);
@@ -369,7 +481,8 @@ fn keep_on_top(hwnd: HWND) {
 
 /// Envoie l'image à Windows : on la copie dans un bitmap GDI, puis
 /// `UpdateLayeredWindow` l'affiche avec sa transparence.
-fn upload(hwnd: HWND, frame: &Frame, x: i32, y: i32) {
+/// `opacity` (0 à 1) s'applique à toute l'image : c'est le fondu d'apparition.
+fn upload(hwnd: HWND, frame: &Frame, x: i32, y: i32, opacity: f32) {
     // SAFETY : chaque objet GDI créé ici est libéré avant de sortir.
     unsafe {
         let screen = GetDC(None);
@@ -380,7 +493,7 @@ fn upload(hwnd: HWND, frame: &Frame, x: i32, y: i32) {
             let blend = BLENDFUNCTION {
                 BlendOp: windows::Win32::Graphics::Gdi::AC_SRC_OVER as u8,
                 BlendFlags: 0,
-                SourceConstantAlpha: 255,
+                SourceConstantAlpha: (opacity.clamp(0.0, 1.0) * 255.0).round() as u8,
                 AlphaFormat: windows::Win32::Graphics::Gdi::AC_SRC_ALPHA as u8,
             };
             let _ = windows::Win32::UI::WindowsAndMessaging::UpdateLayeredWindow(
@@ -427,6 +540,8 @@ unsafe fn dib_section(dc: HDC, width: u32, height: u32) -> Option<(HBITMAP, *mut
 
 /// Texte dessiné par GDI avec la police de Windows 11.
 struct GdiText {
+    /// Échelle pour laquelle la police a été créée.
+    scale: f32,
     dc: HDC,
     font: HFONT,
     old: HGDIOBJ,
@@ -453,7 +568,12 @@ impl GdiText {
                 font = make_font(height, w!("Segoe UI"));
                 old = SelectObject(dc, font.into());
             }
-            Some(GdiText { dc, font, old })
+            Some(GdiText {
+                scale,
+                dc,
+                font,
+                old,
+            })
         }
     }
 }
@@ -604,9 +724,9 @@ unsafe extern "system" fn window_proc(
                     widget.tracking_mouse = TrackMouseEvent(&mut track).is_ok();
                 }
                 let hovered = widget.frame.as_ref().and_then(|f| f.chip_at(x));
-                if hovered != widget.hovered {
-                    widget.hovered = hovered;
-                    redraw(widget);
+                if hovered != widget.motion.hovered() {
+                    widget.motion.set_hovered(hovered, Instant::now());
+                    animate(widget);
                 }
             });
             return LRESULT(0);
@@ -614,8 +734,9 @@ unsafe extern "system" fn window_proc(
         WM_MOUSELEAVE => {
             with_widget(|widget| {
                 widget.tracking_mouse = false;
-                if widget.hovered.take().is_some() {
-                    redraw(widget);
+                if widget.motion.hovered().is_some() {
+                    widget.motion.set_hovered(None, Instant::now());
+                    animate(widget);
                 }
             });
             return LRESULT(0);
@@ -624,6 +745,10 @@ unsafe extern "system" fn window_proc(
             if let Some(app) = APP.get() {
                 crate::window::open_settings(app);
             }
+            return LRESULT(0);
+        }
+        WM_TIMER if wparam.0 == ANIM_TIMER_ID => {
+            with_widget(animate);
             return LRESULT(0);
         }
         WM_TIMER if wparam.0 == FAST_TIMER_ID => {
@@ -651,7 +776,13 @@ unsafe extern "system" fn window_proc(
         }
         // Thème, échelle, résolution ou barre des tâches qui change : on
         // recalcule tout.
-        WM_SETTINGCHANGE | WM_DISPLAYCHANGE | WM_DPICHANGED => with_widget(redraw),
+        WM_SETTINGCHANGE | WM_DISPLAYCHANGE | WM_DPICHANGED => with_widget(|widget| {
+            // Le réglage « Effets d'animation » a peut-être changé.
+            widget
+                .motion
+                .set_enabled(animations_enabled(), Instant::now());
+            redraw(widget);
+        }),
         // La météo est apparue, a bougé ou changé de largeur.
         WM_OBSTACLE_CHANGED => {
             with_widget(redraw);

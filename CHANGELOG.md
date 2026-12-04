@@ -7,6 +7,10 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- Widget animé : au survol, le fond et le contour de la pastille apparaissent en fondu ; quand le pourcentage change, les chiffres qui changent roulent comme un compteur et la jauge glisse jusqu'à sa nouvelle longueur ; pendant la charge, un reflet parcourt la jauge ; le widget apparaît en fondu. Tout est instantané si les effets d'animation de Windows sont désactivés, et rien ne tourne quand rien ne bouge.
+
 ## [0.2.0] - 2026-12-04
 
 ### Ajouté
