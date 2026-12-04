@@ -1,0 +1,342 @@
+// Textes de l'interface, en français et en anglais.
+//
+// La langue est choisie côté Rust (voir src-tauri/src/i18n.rs) : celle de
+// Windows par défaut, ou celle forcée dans les réglages. Le front la demande
+// au démarrage (`get_language`) puis suit l'événement `language-changed`,
+// pour que toutes les fenêtres ouvertes changent de langue en même temps.
+//
+// Ajouter un texte : l'écrire dans `fr`, puis TypeScript exige sa traduction
+// dans `en` (même forme, `Messages`). Les textes qui dépendent d'un nombre ou
+// d'un nom sont des fonctions.
+import { createContext, createElement, type ReactNode, useContext, useEffect, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import type { DeviceKind } from "./api";
+
+export type Lang = "fr" | "en";
+/** Valeur enregistrée dans les réglages : « auto » suit Windows. */
+export type LanguageChoice = "auto" | Lang;
+
+const fr = {
+  locale: "fr-FR",
+  /** « 20 % » en français (espace avant %), « 20% » en anglais. */
+  percent: (n: number) => `${n} %`,
+
+  loading: "Chargement…",
+  refresh: "Actualiser",
+  saveFailed: "Le réglage n'a pas été enregistré.",
+  /** « 2 appareils, lus à 17:08 » sous le titre. */
+  summaryLine: (count: number, time: string | null) => {
+    const devices =
+      count === 0 ? "Aucun appareil" : count === 1 ? "1 appareil" : `${count} appareils`;
+    if (!time) return devices;
+    return `${devices}, ${count > 1 ? "lus" : "lu"} à ${time}`;
+  },
+
+  sections: {
+    devices: "Appareils",
+    history: "Historique sur 7 jours",
+    alerts: "Alertes",
+    display: "Affichage",
+    general: "Général",
+  },
+
+  empty: {
+    title: "Aucun appareil détecté",
+    body: "Allume ton casque ou ta souris et vérifie que son dongle est branché. Un appareil Bluetooth doit afficher sa batterie dans Paramètres > Bluetooth et appareils.",
+    short: "Allume-le ou branche son dongle.",
+  },
+
+  threshold: {
+    title: "Seuil de batterie faible",
+    description:
+      "Pour les appareils sans seuil propre. Règle le seuil d'un appareil depuis sa carte.",
+  },
+  notify: {
+    title: "Notification Windows",
+    description: "Prévient quand un appareil passe sous le seuil.",
+  },
+  fullCharge: {
+    title: "Charge terminée",
+    label: "Notification de charge terminée",
+    description: "Prévient quand un appareil en charge atteint 100 %, pour le débrancher.",
+  },
+  gameMode: {
+    title: "Mode jeu",
+    description:
+      "Aucune notification pendant un jeu, une vidéo ou une présentation en plein écran. Elles arrivent à la sortie, regroupées en une seule.",
+  },
+  widget: {
+    title: "Widget dans la barre des tâches",
+    description:
+      "Une pastille par appareil, à gauche de l'horloge, au lieu d'une icône par appareil dans la zone de notification.",
+  },
+  language: {
+    title: "Langue",
+    /** Description quand la langue suit Windows. */
+    auto: (current: string) => `Suit la langue de Windows, ici le ${current}.`,
+    forced: "Choisie ici, quelle que soit la langue de Windows.",
+    autoOption: "Windows",
+    /** Nom de chaque langue dans la phrase « ici le … ». */
+    names: { fr: "français", en: "anglais" } as Record<Lang, string>,
+  },
+  interval: {
+    title: "Fréquence de lecture",
+    description: "Plus c'est espacé, moins l'appli consomme.",
+    options: { 30: "30 secondes", 60: "1 minute", 300: "5 minutes", 900: "15 minutes" } as Record<
+      number,
+      string
+    >,
+  },
+  shortcut: {
+    title: "Résumé des batteries",
+    description:
+      "Ce raccourci affiche toutes les batteries d'un coup, de n'importe où. Retour arrière pour le désactiver.",
+    recordingLabel: "Appuie sur la combinaison voulue, Échap pour annuler",
+    currentLabel: (value: string) =>
+      `Raccourci actuel : ${value || "aucun"}. Activer pour le changer`,
+    recording: "Appuie sur les touches…",
+    none: "Aucun",
+    keycapsLabel: (shortcut: string) => `Raccourci ${shortcut}`,
+  },
+  autostart: "Lancer au démarrage de Windows",
+
+  kinds: {
+    headset: "Casque",
+    mouse: "Souris",
+    keyboard: "Clavier",
+    controller: "Manette",
+    other: "Appareil",
+  } as Record<DeviceKind, string>,
+  /** Façon dont on lit l'appareil ; une source absente garde son nom brut. */
+  sources: {
+    bluetooth: "Bluetooth",
+    razer: "dongle Razer",
+    hyperx: "dongle HyperX",
+    demo: "démo",
+  } as Record<string, string>,
+
+  device: {
+    charging: "En charge",
+    charged: "Chargé, tu peux le débrancher",
+    low: "Batterie faible, à recharger",
+    percentLabel: (n: number) => `${n} pour cent`,
+    thresholdLabel: (name: string) => `Seuil d'alerte de ${name}`,
+    alreadyBelow: "Déjà sous ce seuil : l'alerte part à la prochaine lecture.",
+    pointsLeft: (n: number) => `Encore ${n} point${n > 1 ? "s" : ""} avant l'alerte.`,
+    reset: (n: number) => `Remettre ${n} %`,
+    alertRow: "Alerte batterie faible",
+    done: "Terminé",
+    below: (n: number, isDefault: boolean) => `Sous ${n} %${isDefault ? " (par défaut)" : ""}`,
+    trayRow: "Icône dans la zone de notification",
+    trayLabel: (name: string) => `Afficher ${name} dans la zone de notification`,
+  },
+
+  history: {
+    empty:
+      "La courbe apparaît après quelques lectures. BatteryStack garde les 7 derniers jours de chaque appareil, sans rien envoyer nulle part.",
+    tabs: "Appareil",
+    charging: ", en charge",
+    runtime: "Autonomie en usage",
+    toMeasure: "À mesurer",
+    charges: "Recharges",
+    none: "Aucune",
+    wear: "Usure",
+    faster: (n: number) => `Se vide ${n} % plus vite`,
+    slower: "Tient plus longtemps",
+    stable: "Stable",
+    tooEarly: "Encore trop tôt",
+    /** « 14 h », « 2 j 5 h » : une durée arrondie pour être lue d'un coup d'œil. */
+    hours: (hours: number) => {
+      if (hours < 1) return "moins d'1 h";
+      if (hours < 24) return `${Math.round(hours)} h`;
+      const days = Math.floor(hours / 24);
+      const rest = Math.round(hours - days * 24);
+      return rest === 0 ? `${days} j` : `${days} j ${rest} h`;
+    },
+  },
+
+  summary: {
+    title: "Batteries",
+    toCharge: (name: string) => `${name} à recharger`,
+    readAt: (time: string) => `Lues à ${time}`,
+    statusCharged: "Chargé, à débrancher",
+    statusCharging: "En charge",
+    statusLow: "À recharger",
+    openSettings: "Ouvrir les réglages",
+    escToClose: "Échap pour fermer",
+  },
+};
+
+export type Messages = typeof fr;
+
+const en: Messages = {
+  locale: "en-US",
+  percent: (n) => `${n}%`,
+
+  loading: "Loading…",
+  refresh: "Refresh",
+  saveFailed: "The setting wasn't saved.",
+  summaryLine: (count, time) => {
+    const devices = count === 0 ? "No devices" : count === 1 ? "1 device" : `${count} devices`;
+    return time ? `${devices}, read at ${time}` : devices;
+  },
+
+  sections: {
+    devices: "Devices",
+    history: "Last 7 days",
+    alerts: "Alerts",
+    display: "Display",
+    general: "General",
+  },
+
+  empty: {
+    title: "No devices found",
+    body: "Turn on your headset or mouse and check that its dongle is plugged in. A Bluetooth device must show its battery in Settings > Bluetooth & devices.",
+    short: "Turn it on or plug in its dongle.",
+  },
+
+  threshold: {
+    title: "Low battery level",
+    description: "For devices without their own level. Set a device's level from its card.",
+  },
+  notify: {
+    title: "Windows notification",
+    description: "Lets you know when a device drops below the level.",
+  },
+  fullCharge: {
+    title: "Fully charged",
+    label: "Fully charged notification",
+    description: "Lets you know when a charging device reaches 100%, so you can unplug it.",
+  },
+  gameMode: {
+    title: "Game mode",
+    description:
+      "No notifications during a full-screen game, video or presentation. They arrive when you leave, grouped into one.",
+  },
+  widget: {
+    title: "Taskbar widget",
+    description:
+      "One pill per device, left of the clock, instead of one icon per device in the notification area.",
+  },
+  language: {
+    title: "Language",
+    auto: (current) => `Follows the Windows language, currently ${current}.`,
+    forced: "Set here, whatever the Windows language is.",
+    autoOption: "Windows",
+    names: { fr: "French", en: "English" },
+  },
+  interval: {
+    title: "Reading frequency",
+    description: "The less often, the less power the app uses.",
+    options: { 30: "30 seconds", 60: "1 minute", 300: "5 minutes", 900: "15 minutes" },
+  },
+  shortcut: {
+    title: "Battery summary",
+    description:
+      "This shortcut shows every battery at once, from anywhere. Backspace turns it off.",
+    recordingLabel: "Press the keys you want, Esc to cancel",
+    currentLabel: (value) => `Current shortcut: ${value || "none"}. Activate to change it`,
+    recording: "Press the keys…",
+    none: "None",
+    keycapsLabel: (shortcut) => `Shortcut ${shortcut}`,
+  },
+  autostart: "Start with Windows",
+
+  kinds: {
+    headset: "Headset",
+    mouse: "Mouse",
+    keyboard: "Keyboard",
+    controller: "Controller",
+    other: "Device",
+  },
+  sources: {
+    bluetooth: "Bluetooth",
+    razer: "Razer dongle",
+    hyperx: "HyperX dongle",
+    demo: "demo",
+  },
+
+  device: {
+    charging: "Charging",
+    charged: "Charged, you can unplug it",
+    low: "Low battery, needs charging",
+    percentLabel: (n) => `${n} percent`,
+    thresholdLabel: (name) => `Alert level for ${name}`,
+    alreadyBelow: "Already below this level: the alert goes off at the next reading.",
+    pointsLeft: (n) => `${n} point${n > 1 ? "s" : ""} left before the alert.`,
+    reset: (n) => `Reset to ${n}%`,
+    alertRow: "Low battery alert",
+    done: "Done",
+    below: (n, isDefault) => `Below ${n}%${isDefault ? " (default)" : ""}`,
+    trayRow: "Icon in the notification area",
+    trayLabel: (name) => `Show ${name} in the notification area`,
+  },
+
+  history: {
+    empty:
+      "The chart shows up after a few readings. BatteryStack keeps the last 7 days of each device, without sending anything anywhere.",
+    tabs: "Device",
+    charging: ", charging",
+    runtime: "Battery life in use",
+    toMeasure: "Not measured yet",
+    charges: "Charges",
+    none: "None",
+    wear: "Wear",
+    faster: (n) => `Drains ${n}% faster`,
+    slower: "Lasts longer",
+    stable: "Stable",
+    tooEarly: "Too early to tell",
+    hours: (hours) => {
+      if (hours < 1) return "under 1 h";
+      if (hours < 24) return `${Math.round(hours)} h`;
+      const days = Math.floor(hours / 24);
+      const rest = Math.round(hours - days * 24);
+      return rest === 0 ? `${days} d` : `${days} d ${rest} h`;
+    },
+  },
+
+  summary: {
+    title: "Batteries",
+    toCharge: (name) => `${name} needs charging`,
+    readAt: (time) => `Read at ${time}`,
+    statusCharged: "Charged, unplug it",
+    statusCharging: "Charging",
+    statusLow: "Needs charging",
+    openSettings: "Open settings",
+    escToClose: "Esc to close",
+  },
+};
+
+export const MESSAGES: Record<Lang, Messages> = { fr, en };
+
+/** Langue de secours avant la réponse de Rust (ou dans un simple navigateur). */
+function browserLang(): Lang {
+  return navigator.language.toLowerCase().startsWith("fr") ? "fr" : "en";
+}
+
+const LangContext = createContext<Lang>("fr");
+
+/** Fournit la langue à toute la page et la suit quand elle change. */
+export function LanguageProvider(props: { children: ReactNode }) {
+  const [lang, setLang] = useState<Lang>(browserLang);
+  useEffect(() => {
+    invoke<Lang>("get_language")
+      .then(setLang)
+      .catch(() => {});
+    const unlisten = listen<Lang>("language-changed", (event) => setLang(event.payload));
+    return () => {
+      unlisten.then((stop) => stop());
+    };
+  }, []);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+  return createElement(LangContext.Provider, { value: lang }, props.children);
+}
+
+/** Langue active : `"fr"` ou `"en"`. */
+export const useLang = () => useContext(LangContext);
+
+/** Textes dans la langue active : `const t = useT(); t.refresh`. */
+export const useT = () => MESSAGES[useLang()];
