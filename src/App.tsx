@@ -16,24 +16,26 @@ import { DeviceCard } from "./components/DeviceCard";
 import { ShortcutField } from "./components/ShortcutField";
 import { HistoryChart } from "./components/HistoryChart";
 import { Pictogram } from "./components/Pictogram";
-import { Section, Select, SettingRow, Slider, Switch } from "./components/controls";
+import {
+  Section,
+  Segmented,
+  Select,
+  SettingRow,
+  Slider,
+  Switch,
+} from "./components/controls";
+import { type LanguageChoice, useLang, useT } from "./i18n";
 
-const INTERVALS = [
-  { value: 30, label: "30 secondes" },
-  { value: 60, label: "1 minute" },
-  { value: 300, label: "5 minutes" },
-  { value: 900, label: "15 minutes" },
-];
+const INTERVALS = [30, 60, 300, 900];
 
-const timeFormat = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
-
-/** « 2 appareils, lus à 17:08 » sous le titre. */
-function summary(count: number, readAt: Date | null) {
-  const devices =
-    count === 0 ? "Aucun appareil" : count === 1 ? "1 appareil" : `${count} appareils`;
-  if (!readAt) return devices;
-  const read = count > 1 ? "lus" : "lu";
-  return `${devices}, ${read} à ${timeFormat.format(readAt)}`;
+/** Petite fenêtre : l'option « suivre Windows » du choix de langue. */
+function WindowsIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <rect x="1.5" y="2.5" width="13" height="9" rx="1.5" />
+      <path d="M5.5 14h5M8 11.5V14" />
+    </svg>
+  );
 }
 
 function RefreshIcon() {
@@ -46,6 +48,9 @@ function RefreshIcon() {
 }
 
 export default function App() {
+  const t = useT();
+  const lang = useLang();
+  const timeFormat = new Intl.DateTimeFormat(t.locale, { hour: "2-digit", minute: "2-digit" });
   const [devices, setDevices] = useState<Device[]>([]);
   const [readAt, setReadAt] = useState<Date | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -130,7 +135,7 @@ export default function App() {
   if (!settings) {
     return (
       <main className="app">
-        <p className="loading">{error ?? "Chargement…"}</p>
+        <p className="loading">{error ?? t.loading}</p>
       </main>
     );
   }
@@ -141,7 +146,7 @@ export default function App() {
         <div>
           <h1>BatteryStack</h1>
           <p className="subtitle" aria-live="polite">
-            {summary(devices.length, readAt)}
+            {t.summaryLine(devices.length, readAt && timeFormat.format(readAt))}
           </p>
         </div>
         <button
@@ -151,28 +156,25 @@ export default function App() {
           disabled={refreshing}
         >
           <RefreshIcon />
-          Actualiser
+          {t.refresh}
         </button>
       </header>
 
       {error && (
         <div className="info-bar" role="alert">
-          <strong>Le réglage n'a pas été enregistré.</strong> {error}
+          <strong>{t.saveFailed}</strong> {error}
         </div>
       )}
 
-      <Section title="Appareils">
+      <Section title={t.sections.devices}>
         {devices.length === 0 ? (
           <div className="card empty">
             <div className="device-tile">
               <Pictogram kind="other" />
             </div>
             <div>
-              <div className="setting-title">Aucun appareil détecté</div>
-              <p className="setting-description">
-                Allume ton casque ou ta souris et vérifie que son dongle est branché. Un appareil
-                Bluetooth doit afficher sa batterie dans Paramètres &gt; Bluetooth et appareils.
-              </p>
+              <div className="setting-title">{t.empty.title}</div>
+              <p className="setting-description">{t.empty.body}</p>
             </div>
           </div>
         ) : (
@@ -192,7 +194,7 @@ export default function App() {
         )}
       </Section>
 
-      <Section title="Historique sur 7 jours">
+      <Section title={t.sections.history}>
         <HistoryChart
           devices={devices}
           history={history}
@@ -200,18 +202,18 @@ export default function App() {
         />
       </Section>
 
-      <Section title="Alertes">
+      <Section title={t.sections.alerts}>
         <div className="card">
           <SettingRow
-            title="Seuil de batterie faible"
-            description="Pour les appareils sans seuil propre. Règle le seuil d'un appareil depuis sa carte."
-            control={<span className="value-badge">{threshold} %</span>}
+            title={t.threshold.title}
+            description={t.threshold.description}
+            control={<span className="value-badge">{t.percent(threshold)}</span>}
             below={
               // Le curseur ne met à jour que l'affichage pendant le glissement ;
               // on enregistre une seule fois, quand on le lâche.
               <Slider
-                label="Seuil de batterie faible"
-                valueText={`${threshold} %`}
+                label={t.threshold.title}
+                valueText={t.percent(threshold)}
                 min={5}
                 max={50}
                 step={5}
@@ -222,33 +224,33 @@ export default function App() {
             }
           />
           <SettingRow
-            title="Notification Windows"
-            description="Prévient quand un appareil passe sous le seuil."
+            title={t.notify.title}
+            description={t.notify.description}
             control={
               <Switch
-                label="Notification Windows"
+                label={t.notify.title}
                 checked={settings.notifyLowBattery}
                 onChange={(on) => update({ notifyLowBattery: on })}
               />
             }
           />
           <SettingRow
-            title="Charge terminée"
-            description="Prévient quand un appareil en charge atteint 100 %, pour le débrancher."
+            title={t.fullCharge.title}
+            description={t.fullCharge.description}
             control={
               <Switch
-                label="Notification de charge terminée"
+                label={t.fullCharge.label}
                 checked={settings.notifyFullCharge}
                 onChange={(on) => update({ notifyFullCharge: on })}
               />
             }
           />
           <SettingRow
-            title="Mode jeu"
-            description="Aucune notification pendant un jeu, une vidéo ou une présentation en plein écran. Elles arrivent à la sortie, regroupées en une seule."
+            title={t.gameMode.title}
+            description={t.gameMode.description}
             control={
               <Switch
-                label="Mode jeu"
+                label={t.gameMode.title}
                 checked={settings.quietInFullscreen}
                 onChange={(on) => update({ quietInFullscreen: on })}
               />
@@ -257,14 +259,14 @@ export default function App() {
         </div>
       </Section>
 
-      <Section title="Affichage">
+      <Section title={t.sections.display}>
         <div className="card">
           <SettingRow
-            title="Widget dans la barre des tâches"
-            description="Une pastille par appareil, à gauche de l'horloge, au lieu d'une icône par appareil dans la zone de notification."
+            title={t.widget.title}
+            description={t.widget.description}
             control={
               <Switch
-                label="Widget dans la barre des tâches"
+                label={t.widget.title}
                 checked={settings.taskbarWidget}
                 onChange={(on) => update({ taskbarWidget: on })}
               />
@@ -273,23 +275,50 @@ export default function App() {
         </div>
       </Section>
 
-      <Section title="Général">
+      <Section title={t.sections.general}>
         <div className="card">
           <SettingRow
-            title="Fréquence de lecture"
-            description="Plus c'est espacé, moins l'appli consomme."
+            title={t.language.title}
+            description={
+              settings.language === "auto"
+                ? t.language.auto(t.language.names[lang])
+                : t.language.forced
+            }
+            below={
+              <Segmented<LanguageChoice>
+                label={t.language.title}
+                value={settings.language}
+                onChange={(language) => update({ language })}
+                options={[
+                  {
+                    value: "auto",
+                    label: t.language.autoOption,
+                    icon: <WindowsIcon />,
+                    // Rappelle la langue détectée, sans avoir à lire la description.
+                    hint: settings.language === "auto" ? lang.toUpperCase() : undefined,
+                  },
+                  // Chaque langue est écrite dans sa propre langue, comme dans Windows.
+                  { value: "fr", label: "Français" },
+                  { value: "en", label: "English" },
+                ]}
+              />
+            }
+          />
+          <SettingRow
+            title={t.interval.title}
+            description={t.interval.description}
             control={
               <Select
-                label="Fréquence de lecture"
+                label={t.interval.title}
                 value={settings.pollIntervalSecs}
-                options={INTERVALS}
+                options={INTERVALS.map((value) => ({ value, label: t.interval.options[value] }))}
                 onChange={(secs) => update({ pollIntervalSecs: secs })}
               />
             }
           />
           <SettingRow
-            title="Résumé des batteries"
-            description="Ce raccourci affiche toutes les batteries d'un coup, de n'importe où. Retour arrière pour le désactiver."
+            title={t.shortcut.title}
+            description={t.shortcut.description}
             control={
               <ShortcutField
                 value={settings.summaryShortcut}
@@ -298,10 +327,10 @@ export default function App() {
             }
           />
           <SettingRow
-            title="Lancer au démarrage de Windows"
+            title={t.autostart}
             control={
               <Switch
-                label="Lancer au démarrage de Windows"
+                label={t.autostart}
                 checked={autostart}
                 onChange={toggleAutostart}
               />
