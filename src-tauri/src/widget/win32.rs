@@ -17,8 +17,19 @@
 //! - à chaque changement de fenêtre active (crochet `SetWinEventHook`) ;
 //! - toutes les 5 secondes, par sécurité (un simple `SetWindowPos`).
 //!
+//! ## Disparaître dès qu'un jeu passe en plein écran
+//!
 //! On se cache quand une appli est en plein écran (jeu, vidéo, présentation)
-//! ou quand la barre des tâches est en masquage automatique.
+//! ou quand la barre des tâches est en masquage automatique. Deux indices :
+//! - la fenêtre au premier plan couvre tout l'écran de la barre des tâches
+//!   (`foreground_is_fullscreen`) : immédiat, dès l'Alt+Tab ;
+//! - `SHQueryUserNotificationState`, la réponse de Windows lui-même, qui
+//!   couvre aussi les présentations mais arrive parfois avec du retard.
+//!
+//! Un jeu met souvent un instant à prendre tout l'écran après avoir pris la
+//! main. Après chaque changement de fenêtre active, on revérifie donc toutes
+//! les 100 ms pendant 3 secondes, puis on revient à une vérification par
+//! seconde (quelques appels de fonction, rien de coûteux).
 
 use super::obstacle::{self, WM_OBSTACLE_CHANGED};
 use super::render::{self, Frame, Item, TextRenderer};
@@ -34,6 +45,9 @@ use windows::Win32::Graphics::Gdi::{
     CLIP_DEFAULT_PRECIS, DEFAULT_CHARSET, DIB_RGB_COLORS, FW_SEMIBOLD, HBITMAP, HDC, HFONT,
     HGDIOBJ, OUT_DEFAULT_PRECIS, TRANSPARENT,
 };
+use windows::Win32::Graphics::Gdi::{
+    GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
@@ -43,21 +57,30 @@ use windows::Win32::UI::Shell::{
     QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, FindWindowExW, FindWindowW, GetWindowRect,
-    KillTimer, LoadCursorW, RegisterClassExW, RegisterWindowMessageW, SetTimer, SetWindowPos,
-    ShowWindow, EVENT_SYSTEM_FOREGROUND, HWND_TOPMOST, IDC_HAND, MA_NOACTIVATE, SWP_NOACTIVATE,
-    SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_HIDE, ULW_ALPHA, WINEVENT_OUTOFCONTEXT,
-    WM_DISPLAYCHANGE, WM_DPICHANGED, WM_LBUTTONUP, WM_MOUSEACTIVATE, WM_MOUSEMOVE,
-    WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-    WS_EX_TOPMOST, WS_POPUP,
+    CreateWindowExW, DefWindowProcW, DestroyWindow, FindWindowExW, FindWindowW, GetClassNameW,
+    GetDesktopWindow, GetForegroundWindow, GetShellWindow, GetWindowRect, IsIconic,
+    IsWindowVisible, KillTimer, LoadCursorW, RegisterClassExW, RegisterWindowMessageW, SetTimer,
+    SetWindowPos, ShowWindow, EVENT_SYSTEM_FOREGROUND, HWND_TOPMOST, IDC_HAND, MA_NOACTIVATE,
+    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_HIDE, ULW_ALPHA,
+    WINEVENT_OUTOFCONTEXT, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_LBUTTONUP, WM_MOUSEACTIVATE,
+    WM_MOUSEMOVE, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
 };
 
 const CLASS_NAME: PCWSTR = w!("BatteryStackTaskbarWidget");
 const TIMER_ID: usize = 1;
+/// Minuteur rapide, actif juste après un changement de fenêtre active.
+const FAST_TIMER_ID: usize = 2;
 /// « La souris a quitté la fenêtre ». Déclaré dans le module `Controls` du
 /// crate `windows`, qu'on évite d'activer pour une seule constante.
 const WM_MOUSELEAVE: u32 = 0x02A3;
-const TIMER_MS: u32 = 5_000;
+/// Vérification de routine du plein écran.
+const TIMER_MS: u32 = 1_000;
+/// On se remet devant la barre des tâches tous les 5 tics (5 secondes).
+const KEEP_ON_TOP_EVERY: u32 = 5;
+const FAST_TIMER_MS: u32 = 100;
+/// 30 × 100 ms : le temps qu'un jeu bascule en plein écran.
+const FAST_TICKS: u32 = 30;
 /// Espace entre le widget et la zone de notification, à 100 %.
 const MARGIN: f32 = 8.0;
 
@@ -82,6 +105,10 @@ struct Widget {
     /// Caché à cause du plein écran ou du masquage automatique : le
     /// minuteur le réaffichera quand ça cessera.
     hidden_by_system: bool,
+    /// Tics du minuteur de routine, pour `KEEP_ON_TOP_EVERY`.
+    ticks: u32,
+    /// Tics restants du minuteur rapide (0 : arrêté).
+    fast_ticks_left: u32,
 }
 
 thread_local! {
@@ -119,6 +146,7 @@ fn destroy() {
         obstacle::unwatch();
         unsafe {
             let _ = KillTimer(Some(widget.hwnd), TIMER_ID);
+            let _ = KillTimer(Some(widget.hwnd), FAST_TIMER_ID);
             let _ = UnhookWinEvent(widget.hook);
             let _ = DestroyWindow(widget.hwnd);
         }
@@ -178,6 +206,8 @@ fn create() -> Option<Widget> {
             tracking_mouse: false,
             frame: None,
             hidden_by_system: false,
+            ticks: 0,
+            fast_ticks_left: 0,
         })
     }
 }
@@ -190,7 +220,7 @@ fn redraw(widget: &mut Widget) {
         hide(widget);
         return;
     };
-    widget.hidden_by_system = should_hide();
+    widget.hidden_by_system = should_hide(taskbar);
     if widget.items.is_empty() || widget.hidden_by_system {
         hide(widget);
         return;
@@ -256,7 +286,10 @@ fn position(taskbar: HWND, frame: &Frame, scale: f32) -> Option<(i32, i32)> {
 }
 
 /// Plein écran (jeu, vidéo, présentation) ou barre en masquage automatique.
-fn should_hide() -> bool {
+fn should_hide(taskbar: HWND) -> bool {
+    if foreground_is_fullscreen(taskbar) {
+        return true;
+    }
     // SAFETY : fonctions sans pointeur, sauf APPBARDATA qu'on initialise.
     unsafe {
         let fullscreen = matches!(
@@ -269,6 +302,53 @@ fn should_hide() -> bool {
         };
         let autohide = SHAppBarMessage(ABM_GETSTATE, &mut data) as u32 & ABS_AUTOHIDE != 0;
         fullscreen || autohide
+    }
+}
+
+/// La fenêtre au premier plan couvre-t-elle tout l'écran où se trouve la
+/// barre des tâches ? Un jeu en plein écran sur un autre écran ne cache pas
+/// le widget : il ne le recouvre pas.
+fn foreground_is_fullscreen(taskbar: HWND) -> bool {
+    // SAFETY : fonctions de lecture ; on passe l'adresse de structures
+    // qu'on initialise et que Windows remplit.
+    unsafe {
+        let window = GetForegroundWindow();
+        if window.is_invalid()
+            || window == GetDesktopWindow()
+            || window == GetShellWindow()
+            || !IsWindowVisible(window).as_bool()
+            || IsIconic(window).as_bool()
+        {
+            return false;
+        }
+        // Le bureau (fond d'écran) et la barre des tâches couvrent eux
+        // aussi l'écran ou y touchent : ce ne sont pas des jeux.
+        let mut class = [0u16; 32];
+        let len = GetClassNameW(window, &mut class).max(0) as usize;
+        let class = String::from_utf16_lossy(&class[..len.min(class.len())]);
+        if matches!(
+            class.as_str(),
+            "Progman" | "WorkerW" | "Shell_TrayWnd" | "Shell_SecondaryTrayWnd"
+        ) {
+            return false;
+        }
+        let mut rect = RECT::default();
+        if GetWindowRect(window, &mut rect).is_err() {
+            return false;
+        }
+        let monitor = MonitorFromWindow(taskbar, MONITOR_DEFAULTTONEAREST);
+        let mut info = MONITORINFO {
+            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+        if !GetMonitorInfoW(monitor, &mut info).as_bool() {
+            return false;
+        }
+        let m = info.rcMonitor;
+        super::covers_monitor(
+            (rect.left, rect.top, rect.right, rect.bottom),
+            (m.left, m.top, m.right, m.bottom),
+        )
     }
 }
 
@@ -458,7 +538,27 @@ unsafe extern "system" fn on_foreground_change(
     _thread: u32,
     _time: u32,
 ) {
-    with_widget(redraw);
+    with_widget(|widget| {
+        redraw(widget);
+        // Le jeu peut prendre tout l'écran un peu après avoir pris la main :
+        // on surveille de près pendant quelques secondes.
+        widget.fast_ticks_left = FAST_TICKS;
+        SetTimer(Some(widget.hwnd), FAST_TIMER_ID, FAST_TIMER_MS, None);
+    });
+}
+
+/// Le plein écran a-t-il commencé ou cessé depuis le dernier dessin ? Si
+/// oui, on redessine (ce qui cache ou réaffiche le widget).
+fn recheck_hidden(widget: &mut Widget) -> bool {
+    // SAFETY : `FindWindowW` ne fait que chercher une fenêtre par sa classe.
+    let Ok(taskbar) = (unsafe { FindWindowW(w!("Shell_TrayWnd"), None) }) else {
+        return false;
+    };
+    let hide_now = should_hide(taskbar);
+    if hide_now != widget.hidden_by_system {
+        redraw(widget);
+    }
+    hide_now
 }
 
 /// Exécute `f` sur le widget s'il existe et n'est pas déjà en cours d'usage
@@ -526,13 +626,24 @@ unsafe extern "system" fn window_proc(
             }
             return LRESULT(0);
         }
+        WM_TIMER if wparam.0 == FAST_TIMER_ID => {
+            with_widget(|widget| {
+                recheck_hidden(widget);
+                widget.fast_ticks_left = widget.fast_ticks_left.saturating_sub(1);
+                if widget.fast_ticks_left == 0 {
+                    let _ = KillTimer(Some(hwnd), FAST_TIMER_ID);
+                }
+            });
+            return LRESULT(0);
+        }
         WM_TIMER => {
             with_widget(|widget| {
-                let hide_now = should_hide();
-                if hide_now != widget.hidden_by_system {
-                    // Entrée ou sortie du plein écran : on refait tout.
-                    redraw(widget);
-                } else if !hide_now && widget.frame.is_some() && !widget.items.is_empty() {
+                let was_hidden = widget.hidden_by_system;
+                let hide_now = recheck_hidden(widget);
+                widget.ticks = widget.ticks.wrapping_add(1);
+                let visible = !hide_now && widget.frame.is_some() && !widget.items.is_empty();
+                // Si on vient d'être redessiné, on est déjà devant.
+                if visible && !was_hidden && widget.ticks % KEEP_ON_TOP_EVERY == 0 {
                     keep_on_top(widget.hwnd);
                 }
             });

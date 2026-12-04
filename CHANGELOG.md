@@ -7,6 +7,10 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Corrigé
+
+- Le widget de la barre des tâches disparaît aussitôt qu'un jeu passe en plein écran (Alt+Tab compris), au lieu de rester visible plusieurs secondes, et revient tout aussi vite à la sortie.
+
 ## [0.1.1] - 2026-12-04
 
 ### Ajouté
