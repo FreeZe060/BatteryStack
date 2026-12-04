@@ -10,7 +10,7 @@
 
 #[cfg(windows)]
 fn main() {
-    use battery_stack_lib::sources::razer::{hid, model_for, protocol, RAZER_VID};
+    use battery_stack_lib::sources::razer::{hid, model_for_device, protocol, RAZER_VID};
     use hidapi::HidApi;
 
     let api = match HidApi::new() {
@@ -48,7 +48,7 @@ fn main() {
         println!("Aucun périphérique Razer (VID 1532) trouvé.");
     }
     for info in razer {
-        let known = model_for(info.product_id())
+        let known = model_for_device(info.product_id(), info.product_string())
             .map(|m| m.name)
             .unwrap_or("modèle inconnu");
         let Ok(handle) = api.open_path(info.path()) else {

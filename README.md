@@ -93,6 +93,7 @@ Uninstall from **Windows Settings > Apps > Installed apps > BatteryStack**.
 | Bluetooth | Any device whose battery shows in Windows Settings > Bluetooth & devices | Bluetooth | No (Windows does not expose it) | ✅ Tested |
 | Logitech | HID++ 2.0 mice, keyboards and headsets (name and type read from the device) | Unifying, Bolt, Lightspeed receiver or USB | Yes | ❔ Not tested |
 | SteelSeries | Arctis 1, 7, 7X, 7P, 9, 7+, Nova 5 / 5X, Nova 7 / 7X / 7P / 7 Gen 2, Nova Pro Wireless | Dongle | Yes | ❔ Not tested |
+| Glorious | Model O, O-, D, D- Wireless (first generation) | Dongle or cable | Yes (cable) | ❔ Not tested |
 | Corsair | Void, Void Pro, Void Elite, HS70, Void Wireless v2, Virtuoso Max, HS80 Max | Dongle | No | ❔ Not tested |
 | Sony | DualShock 4, DualSense, DualSense Edge | USB, DS4 wireless adapter, Bluetooth\* | Yes | ❔ Not tested |
 | Microsoft | Xbox controllers | Xbox Wireless Adapter, Bluetooth, cable | Yes | ❔ Not tested |
