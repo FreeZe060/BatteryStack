@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
-import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import {
   type Device,
   type Sample,
   type Settings,
+  getAutostart,
   getDevices,
   getHistory,
   getSettings,
   onDevicesUpdated,
   refresh,
   saveSettings,
+  setAutostart as setAutostartEnabled,
 } from "./api";
 import { DeviceCard } from "./components/DeviceCard";
 import { ShortcutField } from "./components/ShortcutField";
@@ -67,7 +68,9 @@ export default function App() {
     };
     getSettings().then(setSettings).catch((e) => setError(String(e)));
     getDevices().then(receive);
-    isEnabled().then(setAutostart).catch(() => setAutostart(false));
+    getAutostart()
+      .then(setAutostart)
+      .catch(() => setAutostart(false));
     const unlisten = onDevicesUpdated(receive);
     return () => {
       unlisten.then((stop) => stop());
@@ -111,9 +114,7 @@ export default function App() {
 
   const toggleAutostart = async (on: boolean) => {
     try {
-      if (on) await enable();
-      else await disable();
-      setAutostart(await isEnabled());
+      setAutostart(await setAutostartEnabled(on));
     } catch (e) {
       setError(String(e));
     }

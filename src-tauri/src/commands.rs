@@ -5,6 +5,7 @@
 //! et appelée côté front dans `src/api.ts`. Les arguments et les valeurs
 //! de retour sont convertis en JSON automatiquement grâce à serde.
 
+use crate::autostart;
 use crate::history::Sample;
 use crate::poller;
 use crate::settings::{self, Settings};
@@ -60,8 +61,10 @@ pub fn refresh(state: State<AppState>) {
 }
 
 /// Le résumé demande l'ouverture des réglages (bouton en bas du panneau).
+/// `async` : Tauri l'exécute alors hors du thread principal. Une commande
+/// synchrone qui crée une fenêtre bloque l'appli sous Windows (WebView2).
 #[tauri::command]
-pub fn open_settings(app: AppHandle) {
+pub async fn open_settings(app: AppHandle) {
     summary::close(&app);
     crate::window::open_settings(&app);
 }
@@ -70,6 +73,24 @@ pub fn open_settings(app: AppHandle) {
 #[tauri::command]
 pub fn close_summary(app: AppHandle) {
     summary::close(&app);
+}
+
+/// La case « Lancer au démarrage de Windows » est-elle active ?
+#[tauri::command]
+pub fn get_autostart() -> bool {
+    autostart::is_enabled()
+}
+
+/// Coche ou décoche le lancement au démarrage. Renvoie l'état réel relu
+/// dans le registre, pour que la case affiche toujours la vérité.
+#[tauri::command]
+pub fn set_autostart(enabled: bool) -> Result<bool, String> {
+    if enabled {
+        autostart::enable()?;
+    } else {
+        autostart::disable()?;
+    }
+    Ok(autostart::is_enabled())
 }
 
 /// Historique des 7 derniers jours, pour les courbes des réglages.
