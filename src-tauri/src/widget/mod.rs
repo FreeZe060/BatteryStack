@@ -65,9 +65,50 @@ pub fn place_x(anchor: i32, width: i32, margin: i32, obstacle: Option<(i32, i32)
     }
 }
 
+/// La fenêtre `window` couvre-t-elle tout l'écran `monitor` ? Rectangles
+/// en `(gauche, haut, droite, bas)`, pixels écran.
+///
+/// C'est le signe d'un jeu ou d'une vidéo en plein écran. Une fenêtre
+/// simplement agrandie s'arrête au-dessus de la barre des tâches : elle ne
+/// couvre pas l'écran entier. On tolère un débordement (certains jeux
+/// dépassent de quelques pixels), mais pas un manque.
+pub fn covers_monitor(window: (i32, i32, i32, i32), monitor: (i32, i32, i32, i32)) -> bool {
+    let (wl, wt, wr, wb) = window;
+    let (ml, mt, mr, mb) = monitor;
+    mr > ml && mb > mt && wl <= ml && wt <= mt && wr >= mr && wb >= mb
+}
+
 #[cfg(test)]
 mod tests {
-    use super::place_x;
+    use super::{covers_monitor, place_x};
+
+    const ECRAN: (i32, i32, i32, i32) = (0, 0, 1920, 1080);
+
+    #[test]
+    fn jeu_plein_ecran_couvre_l_ecran() {
+        assert!(covers_monitor((0, 0, 1920, 1080), ECRAN));
+    }
+
+    #[test]
+    fn fenetre_qui_deborde_un_peu_compte_aussi() {
+        assert!(covers_monitor((-8, -8, 1928, 1088), ECRAN));
+    }
+
+    #[test]
+    fn fenetre_agrandie_laisse_la_barre_des_taches() {
+        // Agrandie : s'arrête au-dessus de la barre des tâches (48 px).
+        assert!(!covers_monitor((-8, -8, 1928, 1040), ECRAN));
+    }
+
+    #[test]
+    fn plein_ecran_sur_un_autre_ecran_ne_compte_pas() {
+        assert!(!covers_monitor((1920, 0, 3840, 1080), ECRAN));
+    }
+
+    #[test]
+    fn ecran_vide_ignore() {
+        assert!(!covers_monitor((0, 0, 10, 10), (0, 0, 0, 0)));
+    }
 
     #[test]
     fn sans_meteo_colle_a_la_zone_de_notification() {
