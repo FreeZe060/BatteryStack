@@ -65,8 +65,18 @@ pub fn run() {
             let state = app.state::<AppState>();
             let settings = settings::load(&handle);
             // Raccourci déjà pris par une autre appli : on démarre quand
-            // même, sans raccourci ; les réglages permettent d'en choisir un autre.
-            let _ = summary::apply(&handle, &settings.summary_shortcut);
+            // même, sans raccourci, et on le dit (sinon le raccourci ne fait
+            // rien sans qu'on sache pourquoi) ; les réglages permettent d'en
+            // choisir un autre.
+            if let Err(error) = summary::apply(&handle, &settings.summary_shortcut) {
+                use tauri_plugin_notification::NotificationExt;
+                let _ = handle
+                    .notification()
+                    .builder()
+                    .title("Raccourci du résumé indisponible")
+                    .body(format!("{error}. Choisis-en un autre dans les réglages."))
+                    .show();
+            }
             state.set_settings(settings);
             state.set_history(load_history(&handle));
             tray::create(&handle)?;
