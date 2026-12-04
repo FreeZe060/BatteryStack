@@ -10,6 +10,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 ### Ajouté
 
 - Site vitrine sur GitHub Pages (`site/`) avec une page par marque, un plan du site et une image de partage pour les réseaux sociaux.
+- Source ASUS : batterie et état de charge des souris sans fil ROG et TUF Gaming (Keris, Gladius, Chakram, Harpe, Pugio II, Spatha X, Strix Impact, Strix Carry, TUF M4…) via leur dongle, le récepteur Omni ou le câble ; la souris reste affichée pendant sa mise en veille. Non vérifié sur du vrai matériel.
 
 ### Modifié
 

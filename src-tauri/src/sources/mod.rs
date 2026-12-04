@@ -13,6 +13,7 @@
 
 use serde::Serialize;
 
+pub mod asus;
 pub mod bluetooth;
 pub mod corsair;
 pub mod demo;
@@ -137,6 +138,7 @@ pub fn all_sources() -> Vec<Box<dyn BatterySource>> {
         // Sources de marque (dongles 2,4 GHz).
         Box::new(playstation::PlayStationSource::new()),
         Box::new(razer::RazerSource::new()),
+        Box::new(asus::AsusSource::new()),
         Box::new(steelseries::SteelSeriesSource::new()),
         Box::new(hyperx::HyperXSource::new()),
         Box::new(logitech::LogitechSource::new()),
