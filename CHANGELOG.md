@@ -11,6 +11,10 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 - Site vitrine sur GitHub Pages (`site/`) avec une page par marque, un plan du site et une image de partage pour les réseaux sociaux.
 
+### Modifié
+
+- Les pastilles du widget de la barre des tâches adoptent le style des boutons de Windows 11 : plus de contour au repos, coins de 4 px, et au survol un fond discret avec un liseré plus clair en haut.
+
 ## [0.1.0] - 2026-12-02
 
 ### Ajouté
