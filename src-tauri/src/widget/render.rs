@@ -17,6 +17,10 @@
 //! contenu flotte sur la barre ; au survol, un fond discret aux coins de
 //! 4 px avec un liseré à peine visible, plus clair en haut (le « relief »
 //! des contrôles Fluent).
+//!
+//! Les mouvements (fondu du survol, chiffres qui roulent, reflet de charge)
+//! sont calculés par `anim.rs` et arrivent ici sous forme de `ChipLook` :
+//! ce fichier ne connaît pas le temps, il dessine un instant.
 
 use crate::icon;
 use crate::sources::DeviceKind;
@@ -26,6 +30,41 @@ use crate::sources::DeviceKind;
 pub struct Item {
     pub kind: DeviceKind,
     pub percent: u8,
+    /// La source affirme qu'il charge : on ajoute l'éclair.
+    pub charging: bool,
+}
+
+/// Apparence d'une pastille à un instant donné (voir `anim.rs`).
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct ChipLook {
+    /// Intensité du survol : 0 = au repos, 1 = fond et liseré complets.
+    pub hover: f32,
+    /// Longueur de la jauge, en pourcentage (peut être entre deux valeurs).
+    pub gauge: f32,
+    /// Chiffres en train de rouler depuis l'ancien pourcentage.
+    pub roll: Option<Roll>,
+    /// Position du reflet de charge, de 0 (à droite) à 1 (à gauche).
+    pub sweep: Option<f32>,
+}
+
+impl ChipLook {
+    /// Pastille immobile : tout à sa valeur finale.
+    pub fn still(item: &Item, hovered: bool) -> Self {
+        ChipLook {
+            hover: if hovered { 1.0 } else { 0.0 },
+            gauge: item.percent as f32,
+            roll: None,
+            sweep: None,
+        }
+    }
+}
+
+/// Roulement des chiffres : `from` est l'ancien pourcentage, `progress`
+/// va de 0 (ancien chiffre en place) à 1 (nouveau chiffre en place).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Roll {
+    pub from: u8,
+    pub progress: f32,
 }
 
 /// Dessine du texte en niveaux de gris : 0 = vide, 255 = plein.
@@ -104,16 +143,30 @@ const GLASS_LIGHT: Glass = Glass {
 /// Texte affiché pour un pourcentage. L'espace avant « % » est une espace
 /// fine insécable, comme en typographie française.
 pub fn percent_label(percent: u8) -> String {
-    format!("{}\u{202f}%", percent.min(100))
+    format!("{}{UNIT}", percent.min(100))
 }
 
-/// Dessine le widget. `scale` vaut 1,0 à 100 %, 1,5 à 150 %…
+/// Ce qui suit le nombre : espace fine insécable et « % ».
+const UNIT: &str = "\u{202f}%";
+
+/// Nombre de caractères identiques au début des deux nombres. Seuls les
+/// chiffres suivants roulent : de 39 à 38, le « 3 » ne bouge pas. Si le
+/// nombre change de longueur (99 → 100), tout roule.
+pub fn common_prefix(a: &str, b: &str) -> usize {
+    if a.len() != b.len() {
+        return 0;
+    }
+    a.chars().zip(b.chars()).take_while(|(x, y)| x == y).count()
+}
+
+/// Dessine le widget. `scale` vaut 1,0 à 100 %, 1,5 à 150 %… `looks`
+/// donne l'état des animations de chaque pastille (immobile s'il manque).
 pub fn render(
     items: &[Item],
+    looks: &[ChipLook],
     low_threshold: u8,
     light_taskbar: bool,
     scale: f32,
-    hovered: Option<usize>,
     text: &impl TextRenderer,
 ) -> Frame {
     use metrics::*;
@@ -148,19 +201,26 @@ pub fn render(
         let h = height as f32;
         let r = px(RADIUS);
         let (cx, cy) = (x + w / 2.0, h / 2.0);
+        let look = looks
+            .get(i)
+            .copied()
+            .unwrap_or_else(|| ChipLook::still(item, false));
+        // On ne parcourt que les pixels de la pastille.
+        let span = (x.floor() as i32, (x + w).ceil() as i32);
         // Au repos, rien : comme les autres boutons de la barre. Au survol,
         // un fond discret et un liseré d'un pixel, dont l'opacité glisse du
-        // haut vers le bas (lumière qui vient d'en haut, à la Fluent).
-        if hovered == Some(i) {
+        // haut vers le bas (lumière qui vient d'en haut, à la Fluent). Les
+        // deux apparaissent en fondu (`look.hover`).
+        if look.hover > 0.001 {
             let (fill, alpha) = glass.hover;
-            canvas.fill(fill, alpha, |px_x, px_y| {
+            canvas.fill(fill, alpha * look.hover, span, |px_x, px_y| {
                 icon::coverage(
                     icon::round_rect_sdf(px_x - cx, px_y - cy, w / 2.0, h / 2.0, r),
                     0.0,
                 )
             });
             let line = scale.max(1.0);
-            canvas.fill(glass.border, 1.0, |px_x, px_y| {
+            canvas.fill(glass.border, look.hover, span, |px_x, px_y| {
                 let d = icon::round_rect_sdf(
                     px_x - cx,
                     px_y - cy,
@@ -184,6 +244,11 @@ pub fn render(
 
         // Pourcentage, puis la jauge en dessous ; le bloc est centré verticalement.
         let (mask, mask_w, mask_h) = text.rasterize(&labels[i]);
+        let full = Mask {
+            data: &mask,
+            w: mask_w,
+            h: mask_h,
+        };
         let bar_h = px(BAR_HEIGHT).max(2.0);
         let block_h = mask_h as f32 + px(BAR_GAP) + bar_h;
         let text_x = (x + px(PAD_LEFT) + px(ICON) + px(ICON_GAP)) as i32;
@@ -195,12 +260,25 @@ pub fn render(
         } else {
             fg
         };
-        canvas.blit_mask(&mask, mask_w, mask_h, text_x, text_y, text_color);
+        match look.roll {
+            Some(roll) if roll.from != item.percent => {
+                draw_rolling(
+                    &mut canvas,
+                    text,
+                    &full,
+                    item.percent,
+                    roll,
+                    (text_x, text_y),
+                    text_color,
+                );
+            }
+            _ => canvas.blit_mask(&full, text_x, text_y, text_color, 1.0, (0, mask_w), None),
+        }
 
         let bar_w = text_widths[i];
         let bar_top = text_y as f32 + mask_h as f32 + px(BAR_GAP);
         let bar_left = text_x as f32;
-        let filled = bar_w * item.percent.min(100) as f32 / 100.0;
+        let filled = bar_w * look.gauge.clamp(0.0, 100.0) / 100.0;
         let bar = |left: f32, right: f32| {
             move |px_x: f32, px_y: f32| {
                 let (bcx, bcy) = ((left + right) / 2.0, bar_top + bar_h / 2.0);
@@ -211,9 +289,21 @@ pub fn render(
                 )
             }
         };
-        canvas.fill(fg, glass.track_alpha, bar(bar_left, bar_left + bar_w));
-        if item.percent > 0 {
-            canvas.fill(level, 1.0, bar(bar_left, bar_left + filled));
+        canvas.fill(fg, glass.track_alpha, span, bar(bar_left, bar_left + bar_w));
+        if look.gauge > 0.0 {
+            canvas.fill(level, 1.0, span, bar(bar_left, bar_left + filled));
+        }
+        // En charge : un reflet de lumière parcourt le remplissage, de
+        // droite à gauche. Une tache douce (gaussienne) plutôt qu'un trait
+        // net, pour rester discret dans la barre des tâches.
+        if let (Some(p), true) = (look.sweep, look.gauge > 0.0) {
+            let glow = px(10.0).max(filled * 0.22);
+            let center = bar_left + filled + glow - p * (filled + 2.0 * glow);
+            let inside = bar(bar_left, bar_left + filled);
+            canvas.fill([255, 255, 255], SWEEP_ALPHA, span, move |px_x, px_y| {
+                let d = (px_x - center) / glow;
+                inside(px_x, px_y) * (-d * d).exp()
+            });
         }
 
         chips.push((x as i32, (x + w) as i32));
@@ -225,6 +315,53 @@ pub fn render(
         height,
         bgra: canvas.into_bgra(),
         chips,
+    }
+}
+
+/// Opacité maximale du reflet de charge.
+const SWEEP_ALPHA: f32 = 0.75;
+
+/// Masque de couverture du texte (0 = vide, 255 = plein).
+struct Mask<'a> {
+    data: &'a [u8],
+    w: u32,
+    h: u32,
+}
+
+/// Dessine un pourcentage dont les derniers chiffres roulent : l'ancien
+/// chiffre s'en va (vers le haut si ça monte, vers le bas si ça descend)
+/// en s'effaçant, le nouveau arrive de l'autre côté. Le mouvement est
+/// coupé à la hauteur du texte, comme la fenêtre d'un compteur.
+fn draw_rolling(
+    canvas: &mut Premultiplied,
+    text: &impl TextRenderer,
+    full: &Mask,
+    percent: u8,
+    roll: Roll,
+    (left, top): (i32, i32),
+    rgb: [u8; 3],
+) {
+    let (old, new) = (roll.from.min(100).to_string(), percent.min(100).to_string());
+    let keep = common_prefix(&old, &new);
+    // Partie fixe : début commun et « % » (pris dans le texte complet).
+    let fixed_end = text.measure(&new[..keep]).0;
+    let number_end = text.measure(&new).0;
+    canvas.blit_mask(full, left, top, rgb, 1.0, (0, fixed_end), None);
+    canvas.blit_mask(full, left, top, rgb, 1.0, (number_end, full.w), None);
+
+    // Partie qui roule. `dir` : +1 si ça monte (le nouveau vient d'en bas).
+    let dir = if percent > roll.from { 1.0 } else { -1.0 };
+    let travel = full.h as f32 * 0.8;
+    let p = roll.progress.clamp(0.0, 1.0);
+    let clip = Some((top, top + full.h as i32));
+    for (label, offset, alpha) in [
+        (&old, -dir * p * travel, 1.0 - p),
+        (&new, dir * (1.0 - p) * travel, p),
+    ] {
+        let (data, w, h) = text.rasterize(label);
+        let mask = Mask { data: &data, w, h };
+        let y = top + offset.round() as i32;
+        canvas.blit_mask(&mask, left, y, rgb, alpha, (fixed_end, w), clip);
     }
 }
 
@@ -257,10 +394,19 @@ impl Premultiplied {
         px[3] = a + px[3] * (1.0 - a);
     }
 
-    /// Remplit avec `rgb` à l'opacité `alpha` × la couverture de chaque pixel.
-    fn fill(&mut self, rgb: [u8; 3], alpha: f32, cover: impl Fn(f32, f32) -> f32) {
+    /// Remplit avec `rgb` à l'opacité `alpha` × la couverture de chaque
+    /// pixel, entre les colonnes `span` (le reste n'est pas parcouru : à
+    /// 60 images par seconde, ça compte).
+    fn fill(
+        &mut self,
+        rgb: [u8; 3],
+        alpha: f32,
+        span: (i32, i32),
+        cover: impl Fn(f32, f32) -> f32,
+    ) {
+        let (x0, x1) = (span.0.max(0), span.1.min(self.width as i32));
         for y in 0..self.height as i32 {
-            for x in 0..self.width as i32 {
+            for x in x0..x1 {
                 let a = cover(x as f32 + 0.5, y as f32 + 0.5);
                 self.over(x, y, rgb, a * alpha);
             }
@@ -280,12 +426,32 @@ impl Premultiplied {
         }
     }
 
-    /// Peint `rgb` à travers un masque de couverture (le texte).
-    fn blit_mask(&mut self, mask: &[u8], w: u32, h: u32, left: i32, top: i32, rgb: [u8; 3]) {
-        for y in 0..h {
-            for x in 0..w {
-                let a = mask[(y * w + x) as usize] as f32 / 255.0;
-                self.over(left + x as i32, top + y as i32, rgb, a);
+    /// Peint `rgb` à travers un masque de couverture (le texte), à
+    /// l'opacité `alpha`, seulement pour les colonnes `cols` du masque et,
+    /// si `clip` est donné, seulement entre ces deux lignes de l'image.
+    #[allow(clippy::too_many_arguments)]
+    fn blit_mask(
+        &mut self,
+        mask: &Mask,
+        left: i32,
+        top: i32,
+        rgb: [u8; 3],
+        alpha: f32,
+        cols: (u32, u32),
+        clip: Option<(i32, i32)>,
+    ) {
+        if alpha <= 0.0 {
+            return;
+        }
+        let (c0, c1) = (cols.0.min(mask.w), cols.1.min(mask.w));
+        for y in 0..mask.h {
+            let py = top + y as i32;
+            if clip.is_some_and(|(a, b)| py < a || py >= b) {
+                continue;
+            }
+            for x in c0..c1 {
+                let a = mask.data[(y * mask.w + x) as usize] as f32 / 255.0;
+                self.over(left + x as i32, py, rgb, a * alpha);
             }
         }
     }
@@ -322,17 +488,29 @@ mod tests {
             Item {
                 kind: DeviceKind::Headset,
                 percent: 45,
+                charging: false,
             },
             Item {
                 kind: DeviceKind::Mouse,
                 percent: 100,
+                charging: false,
             },
         ]
     }
 
+    /// Rendu immobile, avec la pastille `hovered` survolée.
+    fn draw(items: &[Item], light: bool, scale: f32, hovered: Option<usize>) -> Frame {
+        let looks: Vec<ChipLook> = items
+            .iter()
+            .enumerate()
+            .map(|(i, item)| ChipLook::still(item, hovered == Some(i)))
+            .collect();
+        render(items, &looks, 20, light, scale, &BlockText)
+    }
+
     #[test]
     fn une_pastille_par_appareil_sans_chevauchement() {
-        let frame = render(&items(), 20, false, 1.0, None, &BlockText);
+        let frame = draw(&items(), false, 1.0, None);
         assert_eq!(frame.chips.len(), 2);
         assert!(frame.chips[0].1 < frame.chips[1].0);
         assert_eq!(frame.bgra.len(), (frame.width * frame.height * 4) as usize);
@@ -342,8 +520,8 @@ mod tests {
 
     #[test]
     fn le_widget_suit_l_echelle_de_l_ecran() {
-        let small = render(&items(), 20, false, 1.0, None, &BlockText);
-        let big = render(&items(), 20, false, 1.5, None, &BlockText);
+        let small = draw(&items(), false, 1.0, None);
+        let big = draw(&items(), false, 1.5, None);
         assert_eq!(small.height, 40);
         assert_eq!(big.height, 60);
         assert!(big.width > small.width);
@@ -352,7 +530,7 @@ mod tests {
     #[test]
     fn les_couleurs_sont_bien_premultipliees() {
         for light in [false, true] {
-            let frame = render(&items(), 20, light, 1.25, Some(0), &BlockText);
+            let frame = draw(&items(), light, 1.25, Some(0));
             for px in frame.bgra.chunks_exact(4) {
                 assert!(px[0] <= px[3] && px[1] <= px[3] && px[2] <= px[3]);
             }
@@ -361,8 +539,8 @@ mod tests {
 
     #[test]
     fn le_survol_change_le_rendu() {
-        let normal = render(&items(), 20, false, 1.0, None, &BlockText);
-        let hovered = render(&items(), 20, false, 1.0, Some(0), &BlockText);
+        let normal = draw(&items(), false, 1.0, None);
+        let hovered = draw(&items(), false, 1.0, Some(0));
         assert_ne!(normal.bgra, hovered.bgra);
     }
 
@@ -370,7 +548,7 @@ mod tests {
     fn au_repos_ni_fond_ni_contour() {
         // Seuls le pictogramme, le texte et la jauge sont dessinés : les
         // coins de la pastille restent totalement transparents.
-        let frame = render(&items(), 20, false, 1.0, None, &BlockText);
+        let frame = draw(&items(), false, 1.0, None);
         let alpha = |x: u32, y: u32| frame.bgra[((y * frame.width + x) * 4 + 3) as usize];
         assert_eq!(alpha(1, 1), 0);
         assert_eq!(alpha(frame.width / 4, 0), 0);
@@ -379,7 +557,7 @@ mod tests {
 
     #[test]
     fn sans_appareil_l_image_est_vide() {
-        let frame = render(&[], 20, false, 1.0, None, &BlockText);
+        let frame = draw(&[], false, 1.0, None);
         assert_eq!((frame.width, frame.chips.len()), (0, 0));
     }
 
@@ -387,5 +565,76 @@ mod tests {
     fn le_pourcentage_a_une_espace_fine() {
         assert_eq!(percent_label(45), "45\u{202f}%");
         assert_eq!(percent_label(250), "100\u{202f}%");
+    }
+
+    #[test]
+    fn le_survol_apparait_en_fondu() {
+        let all = items();
+        let mut look = ChipLook::still(&all[0], false);
+        let alpha_at =
+            |frame: &Frame| frame.bgra[((frame.height / 2) * frame.width + 2) as usize * 4 + 3];
+        let rest = alpha_at(&render(&all, &[look], 20, false, 1.0, &BlockText));
+        look.hover = 0.5;
+        let half = alpha_at(&render(&all, &[look], 20, false, 1.0, &BlockText));
+        look.hover = 1.0;
+        let full = alpha_at(&render(&all, &[look], 20, false, 1.0, &BlockText));
+        assert!(rest < half && half < full, "{rest} < {half} < {full}");
+    }
+
+    #[test]
+    fn seuls_les_chiffres_qui_changent_roulent() {
+        assert_eq!(common_prefix("39", "38"), 1);
+        assert_eq!(common_prefix("39", "29"), 0);
+        assert_eq!(common_prefix("99", "100"), 0);
+        assert_eq!(common_prefix("7", "7"), 1);
+    }
+
+    #[test]
+    fn le_roulement_change_le_rendu_puis_s_arrete() {
+        let all = vec![Item {
+            kind: DeviceKind::Mouse,
+            percent: 38,
+            charging: false,
+        }];
+        let still = ChipLook::still(&all[0], false);
+        let rolling = ChipLook {
+            roll: Some(Roll {
+                from: 39,
+                progress: 0.5,
+            }),
+            ..still
+        };
+        let done = ChipLook {
+            roll: Some(Roll {
+                from: 39,
+                progress: 1.0,
+            }),
+            ..still
+        };
+        let a = render(&all, &[still], 20, false, 1.0, &BlockText);
+        let b = render(&all, &[rolling], 20, false, 1.0, &BlockText);
+        let c = render(&all, &[done], 20, false, 1.0, &BlockText);
+        assert_ne!(a.bgra, b.bgra);
+        assert_eq!(a.bgra, c.bgra);
+    }
+
+    #[test]
+    fn le_reflet_de_charge_eclaircit_la_jauge() {
+        let all = vec![Item {
+            kind: DeviceKind::Mouse,
+            percent: 80,
+            charging: true,
+        }];
+        let still = ChipLook::still(&all[0], false);
+        let shine = ChipLook {
+            sweep: Some(0.5),
+            ..still
+        };
+        let a = render(&all, &[still], 20, false, 1.0, &BlockText);
+        let b = render(&all, &[shine], 20, false, 1.0, &BlockText);
+        assert_ne!(a.bgra, b.bgra);
+        for px in b.bgra.chunks_exact(4) {
+            assert!(px[0] <= px[3] && px[1] <= px[3] && px[2] <= px[3]);
+        }
     }
 }
