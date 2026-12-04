@@ -61,8 +61,10 @@ pub fn refresh(state: State<AppState>) {
 }
 
 /// Le résumé demande l'ouverture des réglages (bouton en bas du panneau).
+/// `async` : Tauri l'exécute alors hors du thread principal. Une commande
+/// synchrone qui crée une fenêtre bloque l'appli sous Windows (WebView2).
 #[tauri::command]
-pub fn open_settings(app: AppHandle) {
+pub async fn open_settings(app: AppHandle) {
     summary::close(&app);
     crate::window::open_settings(&app);
 }
