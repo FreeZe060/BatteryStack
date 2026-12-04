@@ -58,7 +58,9 @@ l'appli garde une seule apparence.
 | `Select` | Liste déroulante | Chevron dessiné en CSS : la CSP interdit les images `data:` |
 
 Classes CSS utiles sans composant : `.card` (couche de réglages), `.button`
-(bouton standard ; ajouter `.spinning` pour faire tourner son icône),
+(bouton standard ; ajouter `.spinning` pour faire tourner son icône, `.danger`
+pour une action destructrice confirmée), `.icon-button` (bouton discret à
+icône seule, `aria-label` obligatoire),
 `.value-badge` (valeur numérique à droite d'une ligne), `.info-bar` (erreur en
 haut de page, `role="alert"`), `.empty` (état vide dans une carte).
 
@@ -71,6 +73,23 @@ haut de page, `role="alert"`), `.empty` (état vide dans une carte).
 - `batteryLevel(percent, threshold)` : `"good" | "warning" | "critical"`, mêmes
   règles que le tray.
 - `describeDevice(device)` : « Casque, dongle HyperX ».
+
+### `src/Devices.tsx` et `src/components/KnownDeviceRow.tsx`
+
+Écran « Tous les appareils » : un écran secondaire de la même fenêtre
+(`#appareils` dans l'adresse), ouvert par une **ligne de navigation**
+(`.nav-row` : texte, compteur `.nav-count`, chevron) en bas de la section
+« Appareils », ou par le menu du tray. En-tête avec `.back-button` ; l'écran
+arrive avec un léger glissement (`.page-enter`), en réponse au clic.
+
+- `KnownDeviceRow` : une ligne compacte par appareil, dans une `.card
+  .known-list`. Pastille de présence sur la tuile (verte = connecté).
+  Non connecté (`.away`) : tuile en pointillés, pastille creuse, pourcentage
+  et mini-jauge en gris (la dernière batterie connue), « vu il y a… ».
+  Oublier demande une confirmation dans la ligne (`.known-confirm`,
+  `.button.danger`), jamais une boîte de dialogue.
+- `src/known.ts` : `seenAgo` (« il y a 3 h », « hier à 18:04 »…) et les
+  regroupements, fonctions pures.
 
 ### `src/Summary.tsx` (fenêtre « summary »)
 
