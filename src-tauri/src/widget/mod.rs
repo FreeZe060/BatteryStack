@@ -1,5 +1,5 @@
 //! Le widget de la barre des tâches : une rangée de pastilles « verre »
-//! (pictogramme, pourcentage, jauge), posée à gauche de la zone de
+//! (pictogramme, pourcentage, éclair s'il charge, jauge), posée à gauche de la zone de
 //! notification, comme le widget météo de Windows 11.
 //!
 //! Il est optionnel (réglage « Widget dans la barre des tâches »). Quand il
@@ -39,6 +39,7 @@ pub fn update(app: &AppHandle, devices: &[Device], settings: &Settings) {
         .map(|d| render::Item {
             kind: d.kind,
             percent: d.percent,
+            charging: d.is_charging(),
         })
         .collect();
     let threshold = settings.low_battery_threshold;
