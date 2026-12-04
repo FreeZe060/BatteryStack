@@ -7,6 +7,8 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.1.1] - 2026-12-04
+
 ### Ajouté
 
 - Site vitrine sur GitHub Pages (`site/`) avec une page par marque, un plan du site et une image de partage pour les réseaux sociaux.
@@ -55,5 +57,6 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 - Carte par appareil avec pictogramme, grand pourcentage et jauge en forme de pile ; un repère sur chaque jauge suit le seuil d'alerte en direct.
 - Interrupteurs, curseur et liste déroulante dessinés comme ceux de Windows 11, avec focus clavier visible et prise en charge du contraste élevé.
 
-[Non publié]: https://github.com/FreeZe060/BatteryStack/compare/v0.1.0...HEAD
+[Non publié]: https://github.com/FreeZe060/BatteryStack/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/FreeZe060/BatteryStack/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/FreeZe060/BatteryStack/releases/tag/v0.1.0
