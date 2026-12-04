@@ -11,6 +11,7 @@
 
 use crate::game_mode::{self, Pending};
 use crate::history;
+use crate::i18n::{is_french, tr};
 use crate::sources;
 use crate::state::{AppState, Shown};
 use crate::taskbar;
@@ -97,6 +98,7 @@ pub fn refresh_display(app: &AppHandle) {
             .collect(),
         style,
         widget: settings.taskbar_widget,
+        lang: crate::i18n::current(),
     };
     if state.set_shown(shown) {
         tray::update(app, &visible, &settings, style);
@@ -122,11 +124,20 @@ pub fn refresh_display(app: &AppHandle) {
     let newly_low = state.check_alerts(&visible, &settings);
     if settings.notify_low_battery {
         for device in newly_low {
+            let (name, percent) = (&device.name, device.percent);
             notify(Pending {
                 key: format!("low:{}", device.id),
-                title: "Batterie faible".into(),
-                body: format!("{} : {} %", device.name, device.percent),
-                line: format!("{} : batterie faible ({} %)", device.name, device.percent),
+                title: tr("Batterie faible", "Low battery").into(),
+                body: if is_french() {
+                    format!("{name} : {percent} %")
+                } else {
+                    format!("{name}: {percent}%")
+                },
+                line: if is_french() {
+                    format!("{name} : batterie faible ({percent} %)")
+                } else {
+                    format!("{name}: low battery ({percent}%)")
+                },
             });
         }
     }
@@ -134,11 +145,20 @@ pub fn refresh_display(app: &AppHandle) {
     let newly_full = state.check_full_charge(&visible);
     if settings.notify_full_charge {
         for device in newly_full {
+            let name = &device.name;
             notify(Pending {
                 key: format!("full:{}", device.id),
-                title: "Charge terminée".into(),
-                body: format!("{} est chargé à 100 %, tu peux le débrancher.", device.name),
-                line: format!("{} : chargé à 100 %", device.name),
+                title: tr("Charge terminée", "Fully charged").into(),
+                body: if is_french() {
+                    format!("{name} est chargé à 100 %, tu peux le débrancher.")
+                } else {
+                    format!("{name} is charged to 100%, you can unplug it.")
+                },
+                line: if is_french() {
+                    format!("{name} : chargé à 100 %")
+                } else {
+                    format!("{name}: charged to 100%")
+                },
             });
         }
     }
