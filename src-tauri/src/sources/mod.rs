@@ -16,6 +16,7 @@ use serde::Serialize;
 pub mod bluetooth;
 pub mod corsair;
 pub mod demo;
+pub mod glorious;
 pub mod hyperx;
 pub mod logitech;
 pub mod playstation;
@@ -140,6 +141,7 @@ pub fn all_sources() -> Vec<Box<dyn BatterySource>> {
         Box::new(steelseries::SteelSeriesSource::new()),
         Box::new(hyperx::HyperXSource::new()),
         Box::new(logitech::LogitechSource::new()),
+        Box::new(glorious::GloriousSource::new()),
     ]
 }
 

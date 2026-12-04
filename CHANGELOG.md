@@ -9,6 +9,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Source Glorious : batterie des souris Model O, O-, D et D- Wireless (première génération) via leur dongle ou leur câble ; la souris reste affichée pendant sa mise en veille et charge quand elle est branchée. Non vérifié sur du vrai matériel.
 - Site vitrine sur GitHub Pages (`site/`) avec une page par marque, un plan du site et une image de partage pour les réseaux sociaux.
 
 ### Modifié
