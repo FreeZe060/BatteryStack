@@ -15,6 +15,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 - Le raccourci du résumé (Ctrl+Alt+B) ouvre bien le panneau : il ne bloquait plus en silence ; une notification prévient si le raccourci est déjà pris par une autre appli.
 - « Lancer au démarrage de Windows » relance bien l'appli à l'ouverture de session : le chemin de l'exe est maintenant écrit entre guillemets dans le registre, une entrée désactivée dans le Gestionnaire des tâches est réactivée quand on coche la case, et une ancienne entrée cassée est réparée au lancement suivant.
+- Le widget de la barre des tâches ne recouvre plus la météo de Windows 11 quand les icônes sont alignées à gauche : il se place juste à sa gauche et suit ses changements de largeur.
 
 ## [0.1.0] - 2026-12-02
 
