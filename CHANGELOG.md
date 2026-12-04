@@ -7,6 +7,10 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- Le widget de la barre des tâches montre quand un appareil charge : un petit éclair vert apparaît juste après son pourcentage, le même que sur les icônes du tray, et la jauge s'allonge dessous.
+
 ### Corrigé
 
 - Mettre à jour BatteryStack ne demande plus de désinstaller l'ancienne version ni de lancer l'installateur en administrateur : l'installateur ferme l'appli, remplace les fichiers en place (même dossier, sans redemander où installer) puis propose de la relancer.
