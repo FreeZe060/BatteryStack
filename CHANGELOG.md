@@ -11,6 +11,10 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 - Site vitrine sur GitHub Pages (`site/`) avec une page par marque, un plan du site et une image de partage pour les réseaux sociaux.
 
+### Corrigé
+
+- Le widget de la barre des tâches ne recouvre plus la météo de Windows 11 quand les icônes sont alignées à gauche : il se place juste à sa gauche et suit ses changements de largeur.
+
 ## [0.1.0] - 2026-12-02
 
 ### Ajouté
