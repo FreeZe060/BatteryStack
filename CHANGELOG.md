@@ -7,11 +7,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
-### Corrigé
-
-- Le widget de la barre des tâches disparaît aussitôt qu'un jeu passe en plein écran (Alt+Tab compris), au lieu de rester visible plusieurs secondes, et revient tout aussi vite à la sortie.
-
-## [0.1.1] - 2026-12-04
+## [0.2.0] - 2026-12-04
 
 ### Ajouté
 
@@ -26,6 +22,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ### Corrigé
 
+- Le widget de la barre des tâches disparaît aussitôt qu'un jeu passe en plein écran (Alt+Tab compris), au lieu de rester visible plusieurs secondes, et revient tout aussi vite à la sortie.
 - Le raccourci du résumé (Ctrl+Alt+B) ouvre bien le panneau : il ne bloquait plus en silence ; une notification prévient si le raccourci est déjà pris par une autre appli.
 - « Lancer au démarrage de Windows » relance bien l'appli à l'ouverture de session : le chemin de l'exe est maintenant écrit entre guillemets dans le registre, une entrée désactivée dans le Gestionnaire des tâches est réactivée quand on coche la case, et une ancienne entrée cassée est réparée au lancement suivant.
 - La Razer Naga V3 Pro reste détectée quand on la branche directement en câble, sans le dongle : son identifiant USB câble est reconnu, et une souris Razer connue est aussi retrouvée par son nom USB. Elle garde le même nom et les mêmes réglages qu'en sans-fil.
@@ -65,6 +62,6 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 - Carte par appareil avec pictogramme, grand pourcentage et jauge en forme de pile ; un repère sur chaque jauge suit le seuil d'alerte en direct.
 - Interrupteurs, curseur et liste déroulante dessinés comme ceux de Windows 11, avec focus clavier visible et prise en charge du contraste élevé.
 
-[Non publié]: https://github.com/FreeZe060/BatteryStack/compare/v0.1.1...HEAD
-[0.1.1]: https://github.com/FreeZe060/BatteryStack/compare/v0.1.0...v0.1.1
+[Non publié]: https://github.com/FreeZe060/BatteryStack/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/FreeZe060/BatteryStack/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/FreeZe060/BatteryStack/releases/tag/v0.1.0
