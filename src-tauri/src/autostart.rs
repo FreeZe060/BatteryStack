@@ -52,6 +52,15 @@ mod imp {
     const APPROVED_KEY: &str =
         r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
 
+    /// Erreur d'écriture dans le registre, affichée dans les réglages.
+    fn registry_error(e: impl std::fmt::Display) -> String {
+        let message = crate::i18n::tr(
+            "impossible d'écrire dans le registre",
+            "could not write to the registry",
+        );
+        format!("{message} : {e}")
+    }
+
     fn current_command() -> Result<String, String> {
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         Ok(command_line(&exe.display().to_string()))
@@ -81,13 +90,13 @@ mod imp {
         CURRENT_USER
             .create(RUN_KEY)
             .and_then(|key| key.set_string(ENTRY_NAME, &command))
-            .map_err(|e| format!("impossible d'écrire dans le registre : {e}"))?;
+            .map_err(registry_error)?;
         // Si l'entrée avait été désactivée dans le Gestionnaire des tâches,
         // cocher la case doit la réactiver, sinon Windows l'ignorerait.
         CURRENT_USER
             .create(APPROVED_KEY)
             .and_then(|key| key.set_bytes(ENTRY_NAME, Type::Bytes, &APPROVED_ENABLED))
-            .map_err(|e| format!("impossible d'écrire dans le registre : {e}"))
+            .map_err(registry_error)
     }
 
     pub fn disable() -> Result<(), String> {
@@ -95,8 +104,7 @@ mod imp {
         if let Ok(key) = CURRENT_USER.options().write().open(RUN_KEY) {
             // Valeur déjà absente : rien à faire, ce n'est pas une erreur.
             if key.get_string(ENTRY_NAME).is_ok() {
-                key.remove_value(ENTRY_NAME)
-                    .map_err(|e| format!("impossible d'écrire dans le registre : {e}"))?;
+                key.remove_value(ENTRY_NAME).map_err(registry_error)?;
             }
         }
         if let Ok(key) = CURRENT_USER.options().write().open(APPROVED_KEY) {
@@ -123,7 +131,11 @@ mod imp {
         false
     }
     pub fn enable() -> Result<(), String> {
-        Err("le lancement au démarrage n'existe que sous Windows".into())
+        Err(crate::i18n::tr(
+            "le lancement au démarrage n'existe que sous Windows",
+            "launch at startup only exists on Windows",
+        )
+        .into())
     }
     pub fn disable() -> Result<(), String> {
         Ok(())

@@ -7,13 +7,15 @@
 
 use crate::autostart;
 use crate::history::Sample;
+use crate::i18n;
 use crate::poller;
 use crate::settings::{self, Settings};
 use crate::sources::Device;
 use crate::state::AppState;
 use crate::summary;
+use crate::tray;
 use std::collections::BTreeMap;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 #[tauri::command]
 pub fn get_settings(state: State<AppState>) -> Settings {
@@ -39,6 +41,16 @@ pub fn save_settings(
     }
     settings::save(&app, &settings)?;
     state.set_settings(settings.clone());
+    // Nouvelle langue : menu du tray, titre de la fenêtre, et les fenêtres
+    // ouvertes (réglages, résumé) qui écoutent l'événement. Les infobulles
+    // suivent avec `refresh_display` juste en dessous.
+    if settings.language != previous.language && i18n::apply(settings.language) {
+        tray::relabel(&app);
+        if let Some(window) = app.get_webview_window(crate::window::SETTINGS_WINDOW) {
+            let _ = window.set_title(&crate::window::title());
+        }
+        let _ = app.emit(i18n::LANGUAGE_EVENT, i18n::current().code());
+    }
     // Seuil ou appareils masqués : on réaffiche la dernière lecture,
     // inutile d'interroger le matériel.
     poller::refresh_display(&app);
@@ -98,4 +110,10 @@ pub fn set_autostart(enabled: bool) -> Result<bool, String> {
 #[tauri::command]
 pub fn get_history(state: State<AppState>) -> BTreeMap<String, Vec<Sample>> {
     state.history()
+}
+
+/// Langue de l'interface, une fois « Auto » résolu : `"fr"` ou `"en"`.
+#[tauri::command]
+pub fn get_language() -> &'static str {
+    i18n::current().code()
 }

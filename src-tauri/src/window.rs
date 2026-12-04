@@ -16,6 +16,11 @@ use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 /// Label de la fenêtre (doit correspondre à `capabilities/default.json`).
 pub const SETTINGS_WINDOW: &str = "settings";
 
+/// Titre de la fenêtre de réglages, dans la langue active.
+pub fn title() -> String {
+    format!("BatteryStack – {}", crate::i18n::tr("Réglages", "Settings"))
+}
+
 /// Ouvre la fenêtre de réglages, ou la remet au premier plan si elle existe déjà.
 pub fn open_settings(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(SETTINGS_WINDOW) {
@@ -26,7 +31,7 @@ pub fn open_settings(app: &AppHandle) {
     }
     let mut builder =
         WebviewWindowBuilder::new(app, SETTINGS_WINDOW, WebviewUrl::App("index.html".into()))
-            .title("BatteryStack – Réglages")
+            .title(title())
             .inner_size(440.0, 720.0)
             .min_inner_size(380.0, 480.0)
             .center();

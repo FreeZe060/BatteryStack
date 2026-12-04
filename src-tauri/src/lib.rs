@@ -6,6 +6,7 @@
 //! - `sources/`    : lecture des batteries (Bluetooth aujourd'hui, marques plus tard) ;
 //! - `game_mode.rs` : retenir les notifications pendant le plein écran ;
 //! - `history.rs` : historique de 7 jours pour les courbes des réglages ;
+//! - `i18n.rs`    : langue de l'interface (français ou anglais) ;
 //! - `poller.rs`   : boucle qui lit les batteries toutes les N secondes ;
 //! - `tray.rs`     : icône de la zone de notification, infobulle, menu ;
 //! - `icon.rs`     : dessin des icônes (pictogramme + pourcentage) ;
@@ -25,6 +26,7 @@ mod autostart;
 mod commands;
 mod game_mode;
 mod history;
+mod i18n;
 mod icon;
 mod poller;
 pub mod settings;
@@ -61,6 +63,7 @@ pub fn run() {
             commands::open_settings,
             commands::close_summary,
             commands::get_history,
+            commands::get_language,
             commands::get_autostart,
             commands::set_autostart
         ])
@@ -68,6 +71,9 @@ pub fn run() {
             let handle = app.handle().clone();
             let state = app.state::<AppState>();
             let settings = settings::load(&handle);
+            // Langue de Windows, ou celle choisie dans les réglages : avant
+            // tout texte affiché (notification, menu du tray…).
+            i18n::apply(settings.language);
             // Entrée de démarrage écrite par une ancienne version (sans
             // guillemets) ou pour un autre emplacement de l'exe : on la remet
             // d'aplomb pour que le prochain démarrage de Windows fonctionne.
@@ -81,8 +87,17 @@ pub fn run() {
                 let _ = handle
                     .notification()
                     .builder()
-                    .title("Raccourci du résumé indisponible")
-                    .body(format!("{error}. Choisis-en un autre dans les réglages."))
+                    .title(i18n::tr(
+                        "Raccourci du résumé indisponible",
+                        "Summary shortcut unavailable",
+                    ))
+                    .body(format!(
+                        "{error}. {}",
+                        i18n::tr(
+                            "Choisis-en un autre dans les réglages.",
+                            "Pick another one in the settings.",
+                        )
+                    ))
                     .show();
             }
             state.set_settings(settings);
