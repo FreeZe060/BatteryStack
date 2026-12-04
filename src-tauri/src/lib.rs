@@ -2,6 +2,7 @@
 //!
 //! Carte des modules (détails dans `docs/architecture.md`) :
 //! - `alerts.rs`   : quand notifier une batterie faible ;
+//! - `autostart.rs` : lancement au démarrage de Windows (registre) ;
 //! - `sources/`    : lecture des batteries (Bluetooth aujourd'hui, marques plus tard) ;
 //! - `game_mode.rs` : retenir les notifications pendant le plein écran ;
 //! - `history.rs` : historique de 7 jours pour les courbes des réglages ;
@@ -20,6 +21,7 @@
 //! de lecture.
 
 mod alerts;
+mod autostart;
 mod commands;
 mod game_mode;
 mod history;
@@ -41,13 +43,13 @@ pub fn run() {
     let app = tauri::Builder::default()
         // Doit être le premier plugin : si l'appli tourne déjà, la 2e instance
         // se ferme et demande à la 1re d'ouvrir ses réglages.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            window::open_settings(app);
+        // Sauf si c'est Windows qui la relance au démarrage : on ne veut pas
+        // de fenêtre qui s'ouvre toute seule à l'ouverture de session.
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            if !autostart::launched_at_startup(&args) {
+                window::open_settings(app);
+            }
         }))
-        .plugin(tauri_plugin_autostart::init(
-            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
-            None,
-        ))
         .plugin(tauri_plugin_notification::init())
         .plugin(summary::plugin())
         .manage(AppState::default())
@@ -58,12 +60,18 @@ pub fn run() {
             commands::refresh,
             commands::open_settings,
             commands::close_summary,
-            commands::get_history
+            commands::get_history,
+            commands::get_autostart,
+            commands::set_autostart
         ])
         .setup(|app| {
             let handle = app.handle().clone();
             let state = app.state::<AppState>();
             let settings = settings::load(&handle);
+            // Entrée de démarrage écrite par une ancienne version (sans
+            // guillemets) ou pour un autre emplacement de l'exe : on la remet
+            // d'aplomb pour que le prochain démarrage de Windows fonctionne.
+            autostart::repair();
             // Raccourci déjà pris par une autre appli : on démarre quand
             // même, sans raccourci, et on le dit (sinon le raccourci ne fait
             // rien sans qu'on sache pourquoi) ; les réglages permettent d'en
