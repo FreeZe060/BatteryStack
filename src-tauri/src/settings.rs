@@ -3,8 +3,8 @@
 //! Emplacement : `%APPDATA%\fr.freeze060.batterystack\settings.json`
 //! (le dossier « config » de l'appli que Tauri nous donne).
 //!
-//! Le lancement au démarrage n'est pas ici : il est géré par le plugin
-//! `autostart`, qui écrit directement dans le registre Windows.
+//! Le lancement au démarrage n'est pas ici : il est lu et écrit directement
+//! dans le registre Windows (voir `autostart.rs`).
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
