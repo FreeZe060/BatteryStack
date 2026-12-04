@@ -7,6 +7,10 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- Interface en anglais : réglages, résumé, menu et infobulles du tray, notifications. La langue suit celle de Windows (français si Windows est en français, anglais sinon) et peut être forcée dans Réglages > Général > Langue.
+
 ## [0.2.0] - 2026-12-04
 
 ### Ajouté
