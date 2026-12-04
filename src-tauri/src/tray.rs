@@ -70,7 +70,8 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     // identifiants) : un seul gestionnaire, au niveau de l'appli, suffit.
     app.on_menu_event(|app, event| match event.id.as_ref() {
         "refresh" => crate::poller::refresh_now(app),
-        "settings" => crate::window::open_settings(app),
+        "settings" => crate::window::open_settings_at(app, Some(crate::window::SETTINGS_VIEW)),
+        "devices" => crate::window::open_settings_at(app, Some(crate::window::DEVICES_VIEW)),
         "quit" => app.exit(0),
         _ => {}
     });
@@ -88,10 +89,11 @@ fn base_builder(app: &AppHandle, id: &str) -> tauri::Result<TrayIconBuilder<taur
     // Chaque icône a son propre menu (Windows l'attache à la fenêtre cachée
     // de l'icône), mais les identifiants sont les mêmes partout.
     let refresh = MenuItem::with_id(app, "refresh", "Actualiser", true, None::<&str>)?;
+    let devices = MenuItem::with_id(app, "devices", "Tous les appareils…", true, None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", "Réglages…", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, "quit", "Quitter", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&refresh, &settings, &separator, &quit])?;
+    let menu = Menu::with_items(app, &[&refresh, &devices, &settings, &separator, &quit])?;
 
     Ok(TrayIconBuilder::with_id(id)
         .menu(&menu)
