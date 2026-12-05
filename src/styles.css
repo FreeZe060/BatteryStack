@@ -1366,6 +1366,280 @@ html.mica .presence {
 }
 
 /* ------------------------------------------------------------------------ */
+/* Contribuer : signaler un appareil non reconnu (contribute.rs)            */
+/* ------------------------------------------------------------------------ */
+
+/* Bouton d'accent : l'action principale d'un écran, une seule à la fois. */
+.button.accent {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+}
+.button.accent:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.button.accent:active:not(:disabled) {
+  color: color-mix(in srgb, var(--on-accent) 80%, transparent);
+}
+.button.accent:disabled {
+  background: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--on-accent);
+}
+.button.spinning-search svg {
+  animation: search-sweep 1.2s var(--ease) infinite;
+}
+@keyframes search-sweep {
+  50% {
+    transform: translateX(2px) rotate(-12deg);
+  }
+}
+
+/* Lien discret sous un état vide. */
+.link-button {
+  margin-top: var(--space-2);
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--accent);
+  cursor: pointer;
+}
+.link-button:hover {
+  text-decoration: underline;
+}
+
+/* Enveloppe de la section (pour y descendre) : même écart qu'entre deux
+   sections. */
+.report-anchor {
+  margin-top: var(--space-6);
+  scroll-margin-top: var(--space-4);
+}
+.report-card {
+  overflow: hidden;
+}
+
+/* En-tête : la balise qui émet, l'invitation, le bouton. */
+.report-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+.report-intro {
+  flex: 1;
+  min-width: 0;
+}
+.report-intro .setting-description {
+  margin: 2px 0 0;
+}
+.report-tip {
+  margin: var(--space-1) 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-tertiary);
+}
+
+/* Balise : tuile en pointillés d'accent (l'appareil qu'on ne connaît pas
+   encore), dont les ondes s'allument l'une après l'autre pendant la
+   recherche. */
+.report-beacon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-raised);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  outline: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: -1px;
+}
+.report-beacon svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.report-beacon .fill {
+  fill: currentColor;
+  stroke: none;
+}
+.report-beacon .wave {
+  transition: opacity 0.3s var(--ease);
+}
+.report-beacon .wave-2 {
+  opacity: 0.45;
+}
+.report-beacon.scanning .wave {
+  animation: beacon 1.2s var(--ease) infinite;
+}
+.report-beacon.scanning .wave-2 {
+  animation-delay: 0.2s;
+}
+@keyframes beacon {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+.report-error {
+  margin: 0 var(--space-4) var(--space-3);
+}
+.report-none {
+  margin: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-top: 1px solid var(--divider);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* Résultats : les lignes de « Tous les appareils », qui arrivent l'une
+   après l'autre. La tuile garde les pointillés d'un appareil inconnu. */
+.report-list {
+  border-top: 1px solid var(--divider);
+}
+.report-row {
+  animation: flyout-in 0.4s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+.report-row + .report-row {
+  border-top: 1px solid var(--divider);
+}
+.report-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 60px;
+  padding: var(--space-2) var(--space-4);
+}
+.report-tile {
+  color: var(--text-secondary);
+  background: transparent;
+  outline: 1px dashed var(--control-strong);
+  outline-offset: -1px;
+  transition:
+    background-color 0.3s var(--ease),
+    color 0.3s var(--ease);
+}
+.report-tile svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.report-row.open {
+  background: var(--subtle);
+}
+.report-row.open .report-tile {
+  color: var(--accent);
+  outline-color: var(--accent);
+}
+/* Signalé : la tuile devient une coche verte, pleine. */
+.report-row.sent .report-tile {
+  color: var(--on-good);
+  background: var(--good-fill);
+  outline-color: transparent;
+}
+.report-row.sent .report-tile svg {
+  stroke-width: 2;
+  animation: check-in 0.4s var(--ease) both;
+}
+@keyframes check-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.report-row.sent .known-meta {
+  color: var(--good);
+  font-weight: 600;
+}
+
+/* Consentement : le rapport tel qu'il partira, comme un aperçu d'issue. */
+.report-consent {
+  padding: 0 var(--space-4) var(--space-4);
+  animation: flyout-in 0.3s var(--ease) both;
+}
+.report-ticket {
+  border: 1px solid var(--layer-stroke);
+  border-radius: var(--radius-card);
+  background: var(--layer-raised);
+  box-shadow: var(--shadow-layer);
+  overflow: hidden;
+}
+.report-ticket-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px var(--space-3);
+  border-bottom: 1px solid var(--divider);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.report-ticket-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--good-fill);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--good-fill) 22%, transparent);
+}
+.report-preview {
+  margin: 0;
+  max-height: 180px;
+  overflow: auto;
+  padding: var(--space-3);
+  font-family: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--text);
+  white-space: pre;
+}
+.report-preview:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.report-promises {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.report-promises li {
+  display: flex;
+  gap: var(--space-2);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.report-promises svg {
+  flex: none;
+  margin-top: 0;
+  fill: none;
+  stroke: var(--good);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.report-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.report-all {
+  border-top: 1px solid var(--divider);
+}
+
+/* ------------------------------------------------------------------------ */
 /* Accessibilité                                                            */
 /* ------------------------------------------------------------------------ */
 
@@ -1395,6 +1669,16 @@ html.mica .presence {
   }
   .segmented-option:has(input:checked) {
     color: HighlightText;
+  }
+  .button.accent {
+    background: Highlight;
+    color: HighlightText;
+  }
+  .report-beacon,
+  .report-tile,
+  .report-ticket {
+    outline-color: CanvasText;
+    border-color: CanvasText;
   }
 }
 

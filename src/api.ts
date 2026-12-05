@@ -121,3 +121,25 @@ export const onShowView = (cb: (view: View) => void): Promise<UnlistenFn> =>
 /** Appelé après chaque lecture des batteries par le thread Rust. */
 export const onDevicesUpdated = (cb: (devices: Device[]) => void): Promise<UnlistenFn> =>
   listen<Device[]>("devices-updated", (event) => cb(event.payload));
+
+/**
+ * Un appareil branché que BatteryStack ne sait pas encore lire (voir
+ * src-tauri/src/contribute.rs). `report` est le texte exact envoyé dans
+ * l'issue GitHub, montré avant l'envoi.
+ */
+export type UnknownDevice = {
+  /** « 1532:00c1 » (VID:PID). */
+  key: string;
+  name: string;
+  manufacturer: string | null;
+  kind: DeviceKind;
+  /** Probablement un casque, une souris ou une manette sans fil : montré d'office. */
+  likely: boolean;
+  report: string;
+  issueUrl: string;
+};
+
+/** Liste les appareils branchés non reconnus. Rien n'est envoyé. */
+export const scanUnknownDevices = () => invoke<UnknownDevice[]>("scan_unknown_devices");
+/** Ouvre l'issue préremplie dans le navigateur (seulement sur le dépôt). */
+export const openDeviceReport = (url: string) => invoke<void>("open_device_report", { url });
