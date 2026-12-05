@@ -1,8 +1,8 @@
 // Un nombre dont les chiffres roulent quand il change, comme un compteur :
 // de 39 à 38, le « 3 » reste en place, le « 9 » descend et le « 8 » arrive
 // d'en haut (l'inverse quand ça monte). Même mouvement que le widget de la
-// barre des tâches. Coupé, comme toutes les animations, si Windows demande
-// moins d'animations (règle `prefers-reduced-motion` de styles.css).
+// barre des tâches. Joue toujours, même si Windows demande moins
+// d'animations (voir la section Accessibilité de styles.css).
 
 import { useEffect, useRef, useState } from "react";
 
