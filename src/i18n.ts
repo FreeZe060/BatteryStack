@@ -202,6 +202,45 @@ const fr = {
     },
   },
 
+
+  report: {
+    section: "Contribuer",
+    title: "Un appareil manque à l'appel ?",
+    body: "BatteryStack apprend de nouvelles marques grâce à ceux qui l'utilisent. Cherche les appareils branchés qu'il ne sait pas encore lire, puis envoie leurs identifiants en un clic.",
+    tip: "Allume l'appareil et branche son dongle avant de chercher.",
+    scan: "Chercher",
+    scanning: "Recherche…",
+    rescan: "Chercher à nouveau",
+    /** Sous le titre une fois la recherche faite. */
+    found: (n: number) =>
+      n === 0
+        ? "Aucun appareil à signaler"
+        : n === 1
+          ? "1 appareil non reconnu"
+          : `${n} appareils non reconnus`,
+    noneLikely:
+      "Rien à signaler : tout ce qui ressemble à un casque, une souris ou une manette est déjà reconnu.",
+    showAll: "Montrer tous les périphériques USB",
+    showAllDescription: (n: number) =>
+      `${n} de plus : webcams, claviers filaires… Utile si ta marque est peu connue.`,
+    listLabel: "Appareils non reconnus",
+    report: "Signaler",
+    reportLabel: (name: string) => `Signaler ${name}`,
+    consentTitle: "Voici exactement ce qui sera envoyé",
+    ticket: "Nouvelle issue · FreeZe060/BatteryStack",
+    promises: [
+      "Seulement ce que le fabricant a gravé dans l'appareil : aucun numéro de série, nom d'utilisateur ni fichier.",
+      "La page s'ouvre sur GitHub : tu relis, tu complètes, et c'est toi qui l'envoies avec ton compte.",
+      "La demande est publique, pour que n'importe quel contributeur puisse ajouter l'appareil.",
+    ],
+    open: "Ouvrir sur GitHub",
+    cancel: "Annuler",
+    sent: "Ouvert dans ton navigateur. Merci !",
+    reopen: "Rouvrir",
+    openFailed: "Le navigateur ne s'est pas ouvert.",
+    scanFailed: "La recherche n'a pas abouti.",
+    emptyLink: "Ton appareil n'est pas reconnu ? Signale-le",
+  },
   summary: {
     title: "Batteries",
     toCharge: (name: string) => `${name} à recharger`,
@@ -379,6 +418,40 @@ const en: Messages = {
     },
   },
 
+
+  report: {
+    section: "Contribute",
+    title: "Missing a device?",
+    body: "BatteryStack learns new brands from the people who use it. Look for plugged-in devices it can't read yet, then send their IDs in one click.",
+    tip: "Turn the device on and plug in its dongle before you look.",
+    scan: "Look for devices",
+    scanning: "Looking…",
+    rescan: "Look again",
+    found: (n) =>
+      n === 0 ? "Nothing to report" : n === 1 ? "1 unrecognized device" : `${n} unrecognized devices`,
+    noneLikely:
+      "Nothing to report: everything that looks like a headset, mouse or controller is already supported.",
+    showAll: "Show every USB device",
+    showAllDescription: (n) =>
+      `${n} more: webcams, wired keyboards… Useful if your brand is less known.`,
+    listLabel: "Unrecognized devices",
+    report: "Report",
+    reportLabel: (name) => `Report ${name}`,
+    consentTitle: "Here's exactly what will be sent",
+    ticket: "New issue · FreeZe060/BatteryStack",
+    promises: [
+      "Only what the manufacturer built into the device: no serial number, user name or file.",
+      "The page opens on GitHub: you check it, add to it, and send it yourself with your account.",
+      "The request is public, so any contributor can add the device.",
+    ],
+    open: "Open on GitHub",
+    cancel: "Cancel",
+    sent: "Opened in your browser. Thank you!",
+    reopen: "Reopen",
+    openFailed: "The browser didn't open.",
+    scanFailed: "The search didn't work.",
+    emptyLink: "Device not recognized? Report it",
+  },
   summary: {
     title: "Batteries",
     toCharge: (name) => `${name} needs charging`,

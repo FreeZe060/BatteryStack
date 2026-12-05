@@ -2,8 +2,10 @@
 // que BatteryStack a déjà détecté, connecté ou non, avec sa dernière batterie
 // connue. On y arrive depuis la section « Appareils » des réglages ou par
 // « Tous les appareils… » dans le menu du tray.
+import { useEffect, useRef } from "react";
 import type { KnownDevice, Settings } from "./api";
 import { KnownDeviceRow } from "./components/KnownDeviceRow";
+import { ReportDevices } from "./components/ReportDevices";
 import { Pictogram } from "./components/Pictogram";
 import { Section } from "./components/controls";
 import { splitByPresence } from "./known";
@@ -23,12 +25,18 @@ export default function Devices(props: {
   now: Date;
   onBack: () => void;
   onForget: (id: string) => void;
+  /** Arrivé par « Signaler un appareil » : on descend jusqu'à la section. */
+  focusReport?: boolean;
 }) {
   const { known, settings, now } = props;
   const t = useT();
   const { connected, away } = splitByPresence(known);
   const thresholdOf = (id: string) =>
     settings.deviceThresholds[id] ?? settings.lowBatteryThreshold;
+  const reportRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (props.focusReport) reportRef.current?.scrollIntoView({ block: "start" });
+  }, [props.focusReport]);
 
   return (
     <main className="app page-enter">
@@ -92,6 +100,12 @@ export default function Devices(props: {
           )}
         </>
       )}
+
+      <div ref={reportRef} className="report-anchor">
+        <Section title={t.report.section}>
+          <ReportDevices />
+        </Section>
+      </div>
     </main>
   );
 }
