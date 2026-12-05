@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { KnownDevice } from "../api";
 import { seenAgo } from "../known";
+import { type Messages, useT } from "../i18n";
 import { BatteryGauge, BoltIcon, batteryLevel, describeDevice } from "./DeviceCard";
 import { Pictogram } from "./Pictogram";
 
@@ -14,10 +15,10 @@ function ForgetIcon() {
 }
 
 /** Ligne sous le nom : en ligne, ce qui compte ; sinon, depuis quand il est parti. */
-function meta(device: KnownDevice, now: Date) {
-  if (!device.connected) return `Non connecté · vu ${seenAgo(device.lastSeen, now)}`;
-  if (device.charging) return device.percent >= 100 ? "Chargé, tu peux le débrancher" : "En charge";
-  return describeDevice(device);
+function meta(t: Messages, device: KnownDevice, now: Date) {
+  if (!device.connected) return t.known.away(seenAgo(t, device.lastSeen, now));
+  if (device.charging) return device.percent >= 100 ? t.device.charged : t.device.charging;
+  return describeDevice(t, device);
 }
 
 /**
@@ -38,6 +39,7 @@ export function KnownDeviceRow(props: {
 }) {
   const { device, threshold, now } = props;
   const [confirming, setConfirming] = useState(false);
+  const t = useT();
   const level = batteryLevel(device.percent, threshold);
   const away = !device.connected;
   const classes = ["known-row", away ? "away" : "online", level];
@@ -48,7 +50,7 @@ export function KnownDeviceRow(props: {
       <div className="known-tile">
         <Pictogram kind={device.kind} size={20} />
         {device.connected && device.charging && (
-          <span className="charge-badge" title="En charge">
+          <span className="charge-badge" title={t.device.charging}>
             <BoltIcon />
           </span>
         )}
@@ -58,14 +60,14 @@ export function KnownDeviceRow(props: {
         <div className="known-name" title={device.name}>
           {device.name}
         </div>
-        <div className="known-meta">{meta(device, now)}</div>
+        <div className="known-meta">{meta(t, device, now)}</div>
       </div>
 
       {confirming ? (
-        <div className="known-confirm" role="group" aria-label={`Oublier ${device.name} ?`}>
-          <span>Oublier ?</span>
+        <div className="known-confirm" role="group" aria-label={t.known.forgetGroup(device.name)}>
+          <span>{t.known.forgetQuestion}</span>
           <button type="button" className="button" onClick={() => setConfirming(false)} autoFocus>
-            Annuler
+            {t.known.cancel}
           </button>
           <button
             type="button"
@@ -75,7 +77,7 @@ export function KnownDeviceRow(props: {
               props.onForget?.();
             }}
           >
-            Oublier
+            {t.known.forget}
           </button>
         </div>
       ) : (
@@ -83,9 +85,7 @@ export function KnownDeviceRow(props: {
           <div
             className="known-level"
             aria-label={
-              away
-                ? `Dernière batterie connue : ${device.percent} pour cent`
-                : `${device.percent} pour cent`
+              away ? t.known.lastKnown(device.percent) : t.device.percentLabel(device.percent)
             }
           >
             <span className="known-percent">
@@ -98,8 +98,8 @@ export function KnownDeviceRow(props: {
             <button
               type="button"
               className="icon-button"
-              title="Oublier cet appareil"
-              aria-label={`Oublier ${device.name}`}
+              title={t.known.forgetTitle}
+              aria-label={t.known.forgetLabel(device.name)}
               onClick={() => setConfirming(true)}
             >
               <ForgetIcon />

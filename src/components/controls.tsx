@@ -90,6 +90,43 @@ export function Select<T extends string | number>(props: {
   );
 }
 
+/**
+ * Choix exclusif en ligne (SegmentedControl de WinUI) : une pastille glisse
+ * sous l'option choisie. Ce sont de vrais boutons radio, donc les flèches du
+ * clavier et les lecteurs d'écran fonctionnent sans rien réinventer.
+ */
+export function Segmented<T extends string>(props: {
+  value: T;
+  options: { value: T; label: string; icon?: ReactNode; hint?: string }[];
+  label: string;
+  onChange: (value: T) => void;
+}) {
+  const index = Math.max(
+    0,
+    props.options.findIndex((o) => o.value === props.value),
+  );
+  const style = { "--index": index, "--count": props.options.length } as CSSProperties;
+  return (
+    <div className="segmented" role="radiogroup" aria-label={props.label} style={style}>
+      <span className="segmented-thumb" aria-hidden="true" />
+      {props.options.map((o) => (
+        <label key={o.value} className="segmented-option">
+          <input
+            type="radio"
+            name={props.label}
+            value={o.value}
+            checked={o.value === props.value}
+            onChange={() => props.onChange(o.value)}
+          />
+          {o.icon}
+          <span className="segmented-label">{o.label}</span>
+          {o.hint && <span className="segmented-hint">{o.hint}</span>}
+        </label>
+      ))}
+    </div>
+  );
+}
+
 /** Groupe de réglages : un titre, puis une carte qui contient des lignes. */
 export function Section(props: { title: string; children: ReactNode }) {
   return (

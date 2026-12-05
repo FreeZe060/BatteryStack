@@ -28,6 +28,8 @@ pub struct Shown {
     pub thresholds: Vec<u8>,
     pub style: Style,
     pub widget: bool,
+    /// Langue des infobulles : une nouvelle langue les fait réécrire.
+    pub lang: crate::i18n::Lang,
 }
 
 #[derive(Default)]

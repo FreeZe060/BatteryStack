@@ -3,6 +3,7 @@
 // et les types aux structs Rust (en camelCase grâce à `#[serde(rename_all = "camelCase")]`).
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type { LanguageChoice } from "./i18n";
 
 export type DeviceKind = "headset" | "mouse" | "keyboard" | "controller" | "other";
 
@@ -44,6 +45,8 @@ export type Settings = {
   /** Raccourci global du résumé, ex. « Ctrl+Alt+B ». Vide : désactivé. */
   summaryShortcut: string;
   taskbarWidget: boolean;
+  /** Langue de l'interface : « auto » suit Windows (voir src/i18n.ts). */
+  language: LanguageChoice;
 };
 
 /** Un point d'historique : `[horodatage Unix en s, pourcentage, 1 si en charge]`. */
