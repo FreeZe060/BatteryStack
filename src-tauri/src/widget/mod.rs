@@ -7,10 +7,14 @@
 //! BatteryStack reste, pour le menu clic droit.
 //!
 //! - `render.rs` : mise en page et dessin, testés sans Windows ;
+//! - `anim.rs`   : les animations (survol, chiffres, charge), testées
+//!   sans Windows elles aussi ;
 //! - `obstacle.rs` : repère la météo de Windows 11 pour ne pas la couvrir ;
 //! - `win32.rs`  : la fenêtre native (pas de WebView : quelques centaines
 //!   de Ko de mémoire, aucun CPU tant que rien ne change).
 
+#[cfg_attr(not(windows), allow(dead_code))]
+pub mod anim;
 #[cfg(windows)]
 mod obstacle;
 pub mod render;
