@@ -18,6 +18,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 ### Corrigé
 
 - Mettre à jour BatteryStack ne demande plus de désinstaller l'ancienne version ni de lancer l'installateur en administrateur : l'installateur ferme l'appli, remplace les fichiers en place (même dossier, sans redemander où installer) puis propose de la relancer.
+- Le widget de la barre des tâches ne clignote plus et ne se replace plus par-dessus la météo quand on ouvre la météo ou un menu de la barre des tâches.
 
 ## [0.2.0] - 2026-12-04
 
