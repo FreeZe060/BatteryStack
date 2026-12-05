@@ -1811,3 +1811,156 @@ html.summary-window:not(.mica) {
   color: var(--text-tertiary);
   font-weight: 400;
 }
+
+/* ------------------------------------------------------------------------ */
+/* Santé de la batterie (components/BatteryHealth.tsx)                      */
+/* ------------------------------------------------------------------------ */
+
+/* Une ligne par appareil : en-tête façon carte d'appareil, puis une barre
+   par mois (autonomie par charge). La meilleure autonomie est la ligne
+   pointillée : une batterie qui s'use se voit à ses barres qui descendent
+   dessous. La couleur du verdict est celle des niveaux de batterie. */
+.health-list {
+  padding: var(--space-4);
+}
+.health-row + .health-row {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--divider);
+}
+.health-row.good {
+  --tone: var(--good);
+  --tone-fill: var(--good-fill);
+}
+.health-row.warning {
+  --tone: var(--warning);
+  --tone-fill: var(--warning-fill);
+}
+.health-row.critical {
+  --tone: var(--critical);
+  --tone-fill: var(--critical-fill);
+}
+.health-row.pending {
+  --tone: var(--text-tertiary);
+  --tone-fill: var(--text-tertiary);
+}
+.health-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.health-head .device-text {
+  flex: 1;
+  min-width: 0;
+}
+.health-score {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: none;
+}
+.health-value {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--tone);
+}
+.health-value .unit {
+  font-size: 14px;
+  margin-left: 1px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+.health-grade {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--tone);
+}
+
+.health-bars {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 64px;
+  margin-top: var(--space-3);
+  /* Place des noms de mois sous les barres. */
+  padding-bottom: 18px;
+}
+.health-best {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(18px + (100% - 18px) * var(--best) / 100%);
+  border-top: 1px dashed var(--text-tertiary);
+  opacity: 0.7;
+  pointer-events: none;
+}
+.health-bar {
+  position: relative;
+  flex: 1;
+  max-width: 40px;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+.health-fill {
+  width: 100%;
+  height: var(--h);
+  min-height: 3px;
+  border-radius: 4px 4px 2px 2px;
+  background: var(--tone-fill);
+  opacity: 0.35;
+  transform-origin: bottom;
+  animation: health-grow 0.5s var(--ease) both;
+  animation-delay: calc(var(--i) * 30ms);
+  transition: opacity 0.15s var(--ease);
+}
+/* Le dernier mois mesuré est plein, les autres en retrait : c'est lui
+   qu'on compare à la ligne pointillée. */
+.health-bar.latest .health-fill,
+.health-bar:hover .health-fill {
+  opacity: 1;
+}
+.health-bar.unmeasured .health-fill {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--layer-stroke) 0 2px,
+    transparent 2px 5px
+  );
+  border: 1px dashed var(--text-tertiary);
+  opacity: 1;
+}
+.health-month {
+  position: absolute;
+  left: 50%;
+  bottom: -18px;
+  transform: translateX(-50%);
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+.health-bar.latest .health-month {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+.health-note {
+  margin: var(--space-4) 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-tertiary);
+}
+@keyframes health-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+@media (forced-colors: active) {
+  .health-fill {
+    background: Highlight;
+  }
+}

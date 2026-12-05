@@ -10,6 +10,7 @@
 
 use crate::alerts::{FullChargeAlerts, LowBatteryAlerts};
 use crate::game_mode::{Pending, PendingQueue};
+use crate::health::{HealthStore, HealthView};
 use crate::history::{HistoryStore, Sample};
 use crate::icon::Style;
 use crate::known::{KnownDeviceView, KnownStore};
@@ -47,6 +48,8 @@ pub struct AppState {
     pending: Mutex<PendingQueue>,
     /// Historique des 7 derniers jours (voir `history.rs`).
     history: Mutex<HistoryStore>,
+    /// Autonomie par charge, mois après mois (voir `health.rs`).
+    health: Mutex<HealthStore>,
     /// Appareils déjà vus, même déconnectés (voir `known.rs`).
     known: Mutex<KnownStore>,
     /// Permet de réveiller le thread de lecture (voir `poller.rs`).
@@ -118,11 +121,48 @@ impl AppState {
     /// du verrou, pour ne bloquer personne pendant l'accès au disque.
     pub fn record_history(&self, devices: &[Device], now: u64) -> Option<String> {
         let mut store = self.history.lock().unwrap();
-        if store.record(devices, now) {
+        // Dernier point de chaque appareil avant la lecture : s'il y en a un
+        // nouveau après, la paire nourrit le registre de santé.
+        let before: Vec<Option<Sample>> = devices
+            .iter()
+            .map(|d| store.history.samples(&d.id).last().copied())
+            .collect();
+        let save = store.record(devices, now);
+        let mut health = self.health.lock().unwrap();
+        for (device, before) in devices.iter().zip(before) {
+            let after = store.history.samples(&device.id).last().copied();
+            if let (Some(a), Some(b)) = (before, after) {
+                if a != b {
+                    health.observe(&device.id, a, b);
+                }
+            }
+        }
+        if save {
             store.take_pending_json()
         } else {
             None
         }
+    }
+
+    /// Remplace le registre de santé (au démarrage).
+    pub fn set_health(&self, store: HealthStore) {
+        *self.health.lock().unwrap() = store;
+    }
+
+    /// Le JSON du registre de santé s'il est temps de l'écrire (`force` :
+    /// à la fermeture).
+    pub fn pending_health_json(&self, force: bool) -> Option<String> {
+        self.health.lock().unwrap().take_pending_json(force)
+    }
+
+    /// Santé de chaque appareil, pour les réglages.
+    pub fn health(&self) -> BTreeMap<String, HealthView> {
+        self.health.lock().unwrap().health.views()
+    }
+
+    /// Oublie la santé d'un appareil.
+    pub fn forget_health(&self, id: &str) {
+        self.health.lock().unwrap().forget(id);
     }
 
     /// Ce qui reste à écrire (à la fermeture de l'appli).
