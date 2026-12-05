@@ -6,6 +6,7 @@
 //! de retour sont convertis en JSON automatiquement grâce à serde.
 
 use crate::autostart;
+use crate::contribute;
 use crate::history::Sample;
 use crate::i18n;
 use crate::known::{self, KnownDeviceView};
@@ -154,4 +155,40 @@ pub fn forget_device(
         state.set_settings(settings);
     }
     Ok(state.known_devices())
+}
+
+/// Appareils branchés que BatteryStack ne sait pas encore lire, avec le
+/// rapport prêt à envoyer (voir `contribute.rs`). `async` : l'énumération
+/// HID prend quelques dizaines de millisecondes, hors du thread principal.
+#[tauri::command]
+pub async fn scan_unknown_devices() -> Vec<contribute::UnknownDevice> {
+    let env = contribute::Env {
+        app_version: env!("CARGO_PKG_VERSION").to_string(),
+        #[cfg(windows)]
+        windows: contribute::hid::windows_version(),
+        #[cfg(not(windows))]
+        windows: String::new(),
+    };
+    if crate::sources::demo::is_enabled() {
+        return contribute::unknown_devices(&contribute::demo_entries(), &env);
+    }
+    #[cfg(windows)]
+    {
+        contribute::unknown_devices(&contribute::hid::entries(), &env)
+    }
+    #[cfg(not(windows))]
+    {
+        Vec::new()
+    }
+}
+
+/// Ouvre l'issue préremplie dans le navigateur. Seule une adresse de
+/// nouvelle issue du dépôt est acceptée : la page ne peut pas s'en servir
+/// pour ouvrir autre chose.
+#[tauri::command]
+pub async fn open_device_report(url: String) -> Result<(), String> {
+    if !contribute::is_issue_url(&url) {
+        return Err("adresse refusée".to_string());
+    }
+    contribute::open_url(&url)
 }
