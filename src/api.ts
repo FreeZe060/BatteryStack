@@ -83,6 +83,16 @@ export type HealthView = {
 };
 
 export const getHealth = () => invoke<Record<string, HealthView>>("get_health");
+/** Temps restant appris sur l'historique (voir src-tauri/src/estimate.rs), en minutes arrondies. */
+export type Estimate = {
+  /** Avant 0 %, à ton rythme ; absent en charge ou sans assez de mesures. */
+  minutesLeft: number | null;
+  /** Avant 100 %, pendant la charge. */
+  minutesToFull: number | null;
+};
+
+/** Temps restant des appareils connectés ; un appareil sans estimation n'y est pas. */
+export const getEstimates = () => invoke<Record<string, Estimate>>("get_estimates");
 
 /** Tous les appareils déjà vus, connectés d'abord. */
 export const getKnownDevices = () => invoke<KnownDevice[]>("get_known_devices");

@@ -101,8 +101,13 @@ pub fn refresh_display(app: &AppHandle) {
 
     // Redessiner les icônes coûte peu, mais rien est encore moins cher :
     // on ne le fait que si ce qui est affiché change vraiment.
+    // Temps restant de chaque appareil, pour les infobulles. Il ne change
+    // qu'avec un nouveau point d'historique : l'arrondi (10 min, 1 h) évite
+    // de redessiner à chaque lecture.
+    let estimates = state.estimates(&visible, history::now());
     let shown = Shown {
         devices: visible.clone(),
+        estimates: estimates.clone(),
         thresholds: visible
             .iter()
             .map(|d| settings.threshold_for(&d.id))
@@ -112,7 +117,7 @@ pub fn refresh_display(app: &AppHandle) {
         lang: crate::i18n::current(),
     };
     if state.set_shown(shown) {
-        tray::update(app, &visible, &settings, style);
+        tray::update(app, &visible, &estimates, &settings, style);
         widget::update(app, &visible, &settings);
     }
 

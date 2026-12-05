@@ -82,6 +82,11 @@ haut de page, `role="alert"`), `.empty` (état vide dans une carte).
 - `batteryLevel(percent, threshold)` : `"good" | "warning" | "critical"`, mêmes
   règles que le tray.
 - `describeDevice(device)` : « Casque, dongle HyperX ».
+- `HourglassIcon` : petit sablier au trait devant un temps restant. La ligne
+  sous le nom d'un appareil montre le temps restant « à ton rythme » dès que
+  l'historique suffit (`.device-estimate` : durée en 600, « à ton rythme » en
+  `--text-tertiary`), sinon le type et la source. Les durées passent par
+  `t.duration(minutes)`, même rendu que les infobulles du tray.
 
 ### `src/components/RollingNumber.tsx`
 
