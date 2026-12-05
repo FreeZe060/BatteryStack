@@ -2000,3 +2000,145 @@ html.summary-window:not(.mica) {
     background: Highlight;
   }
 }
+
+/* ------------------------------------------------------------------------ */
+/* Bilan de la semaine (components/WeekReport.tsx)                          */
+/* ------------------------------------------------------------------------ */
+
+/* En haut, le temps d'utilisation en grand et une barre par jour (le jour
+   en cours en accent) ; puis une ligne par appareil avec combien de jours
+   une charge a tenu ; en bas, l'interrupteur de la notification. */
+.week-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-4) var(--space-3);
+}
+.week-total {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.week-number {
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, var(--text), var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.week-label {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.week-days {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 56px;
+  flex: none;
+}
+.week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  width: 16px;
+  height: 100%;
+}
+.week-day-bar {
+  width: 100%;
+  height: max(3px, calc((100% - 18px) * var(--h) / 100%));
+  border-radius: 3px;
+  background: var(--accent);
+  opacity: 0.35;
+  transform-origin: bottom;
+  animation: week-grow 0.5s var(--ease) both;
+  animation-delay: calc(var(--i) * 30ms);
+}
+@keyframes week-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.week-day.idle .week-day-bar {
+  background: var(--subtle);
+  opacity: 1;
+}
+.week-day.today .week-day-bar,
+.week-day:hover .week-day-bar {
+  opacity: 1;
+}
+.week-day-name {
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--text-tertiary);
+}
+.week-day.today .week-day-name {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.week-devices {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-4);
+}
+.week-device {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--divider);
+}
+.week-device .device-text {
+  flex: 1;
+  min-width: 0;
+}
+.week-lasted {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: none;
+  text-align: right;
+}
+.week-lasted strong {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.week-lasted span {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.week-lasted.pending strong {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text-tertiary);
+}
+.week .setting-row,
+.week-empty + .setting-row {
+  border-top: 1px solid var(--divider);
+}
+.week-empty {
+  margin: 0;
+  padding: var(--space-4);
+}
+@media (forced-colors: active) {
+  .week-number {
+    background: none;
+    color: CanvasText;
+  }
+  .week-day-bar {
+    background: Highlight;
+  }
+}
