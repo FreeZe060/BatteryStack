@@ -15,6 +15,7 @@ use crate::health::{HealthStore, HealthView};
 use crate::history::{HistoryStore, Sample};
 use crate::icon::Style;
 use crate::known::{KnownDeviceView, KnownStore};
+use crate::report::{self, DeviceWeek};
 use crate::settings::Settings;
 use crate::sources::Device;
 use std::collections::BTreeMap;
@@ -55,6 +56,8 @@ pub struct AppState {
     health: Mutex<HealthStore>,
     /// Appareils déjà vus, même déconnectés (voir `known.rs`).
     known: Mutex<KnownStore>,
+    /// Dimanche du dernier rapport de la semaine envoyé (voir `report.rs`).
+    last_report: Mutex<Option<String>>,
     /// Permet de réveiller le thread de lecture (voir `poller.rs`).
     wake: Mutex<Option<Sender<()>>>,
 }
@@ -225,6 +228,28 @@ impl AppState {
     pub fn known_devices(&self) -> Vec<KnownDeviceView> {
         let connected = self.devices();
         self.known.lock().unwrap().known.views(&connected)
+    }
+
+    pub fn last_report(&self) -> Option<String> {
+        self.last_report.lock().unwrap().clone()
+    }
+
+    pub fn set_last_report(&self, key: Option<String>) {
+        *self.last_report.lock().unwrap() = key;
+    }
+
+    /// La semaine de chaque appareil qui a servi, du plus utilisé au moins
+    /// utilisé (voir `report.rs`).
+    pub fn week_report(&self, now: u64) -> Vec<DeviceWeek> {
+        let store = self.history.lock().unwrap();
+        let mut weeks: Vec<DeviceWeek> = store
+            .history
+            .snapshot()
+            .iter()
+            .filter_map(|(id, samples)| report::device_week(id, samples, now))
+            .collect();
+        weeks.sort_by(|a, b| b.used_hours.total_cmp(&a.used_hours));
+        weeks
     }
 
     pub fn set_waker(&self, wake: Sender<()>) {

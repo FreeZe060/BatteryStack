@@ -14,6 +14,7 @@ use crate::health;
 use crate::history;
 use crate::i18n::{is_french, tr};
 use crate::known;
+use crate::report;
 use crate::sources;
 use crate::state::{AppState, Shown};
 use crate::taskbar;
@@ -158,6 +159,10 @@ pub fn refresh_display(app: &AppHandle) {
         }
     }
 
+    if let Some(item) = weekly_report(app, &settings) {
+        notify(item);
+    }
+
     let newly_full = state.check_full_charge(&visible);
     if settings.notify_full_charge {
         for device in newly_full {
@@ -178,6 +183,46 @@ pub fn refresh_display(app: &AppHandle) {
             });
         }
     }
+}
+
+/// Rapport de la semaine (`report.rs`) : le dimanche à partir de 19 h, une
+/// fois par semaine, si le réglage est actif. Les appareils masqués n'y
+/// sont pas.
+fn weekly_report(app: &AppHandle, settings: &crate::settings::Settings) -> Option<Pending> {
+    if !settings.weekly_report || sources::demo::is_enabled() {
+        return None;
+    }
+    let state = app.state::<AppState>();
+    let key = report::due(report::local_now(), state.last_report().as_deref())?;
+    // Noté avant l'envoi : une semaine vide ne doit pas être réévaluée à
+    // chaque lecture de la soirée.
+    state.set_last_report(Some(key.clone()));
+    report::save_last(app, &key);
+
+    let weeks: Vec<_> = state
+        .week_report(history::now())
+        .into_iter()
+        .filter(|w| !settings.is_hidden(&w.id))
+        .collect();
+    let known = state.known_devices();
+    let named: Vec<report::Named> = weeks
+        .iter()
+        .filter_map(|week| {
+            let device = &known.iter().find(|k| k.device.id == week.id)?.device;
+            Some(report::Named {
+                week,
+                name: &device.name,
+                kind: device.kind,
+            })
+        })
+        .collect();
+    let (title, body) = report::notification(&named, is_french())?;
+    Some(Pending {
+        key: format!("week:{key}"),
+        line: body.clone(),
+        title,
+        body,
+    })
 }
 
 /// Affiche une notification Windows. Un échec (notifications coupées par

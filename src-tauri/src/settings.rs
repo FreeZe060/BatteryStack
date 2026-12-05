@@ -49,6 +49,8 @@ pub struct Settings {
     /// Langue de l'interface : celle de Windows (`auto`), ou forcée en
     /// français ou en anglais (voir `i18n.rs`).
     pub language: crate::i18n::LanguageChoice,
+    /// Notification du dimanche soir qui résume la semaine (voir `report.rs`).
+    pub weekly_report: bool,
 }
 
 impl Default for Settings {
@@ -64,6 +66,7 @@ impl Default for Settings {
             hidden_devices: Vec::new(),
             taskbar_widget: false,
             language: crate::i18n::LanguageChoice::Auto,
+            weekly_report: true,
         }
     }
 }
