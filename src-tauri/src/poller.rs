@@ -10,6 +10,7 @@
 //! précédente, et dans ce cas l'appli ne fait rien d'autre que dormir.
 
 use crate::game_mode::{self, Pending};
+use crate::health;
 use crate::history;
 use crate::i18n::{is_french, tr};
 use crate::known;
@@ -43,6 +44,10 @@ pub fn start(app: AppHandle) -> Sender<()> {
             // n'est réécrit qu'au plus toutes les 15 minutes.
             if let Some(json) = state.record_history(&devices, history::now()) {
                 history::save(&app, &json);
+            }
+            // Santé de la batterie : registre mensuel, même rythme d'écriture.
+            if let Some(json) = state.pending_health_json(false) {
+                health::save(&app, &json);
             }
             // Appareils déjà vus : la fiche de chacun suit sa dernière lecture,
             // pour pouvoir l'afficher « Non connecté » quand il disparaît.

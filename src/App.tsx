@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   type Device,
   type DeviceWeek,
+  type HealthView,
   type Estimate,
   type KnownDevice,
   type Sample,
@@ -10,6 +11,7 @@ import {
   forgetDevice,
   getAutostart,
   getDevices,
+  getHealth,
   getEstimates,
   getHistory,
   getKnownDevices,
@@ -27,6 +29,7 @@ import { KnownDeviceRow } from "./components/KnownDeviceRow";
 import { ShortcutField } from "./components/ShortcutField";
 import { HistoryChart } from "./components/HistoryChart";
 import { WeekReport } from "./components/WeekReport";
+import { BatteryHealth } from "./components/BatteryHealth";
 import { Pictogram } from "./components/Pictogram";
 import {
   Section,
@@ -86,6 +89,7 @@ export default function App() {
   const [thresholdDraft, setThresholdDraft] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [history, setHistory] = useState<Record<string, Sample[]>>({});
+  const [health, setHealth] = useState<Record<string, HealthView>>({});
   const [estimates, setEstimates] = useState<Record<string, Estimate>>({});
   const [weeks, setWeeks] = useState<DeviceWeek[]>([]);
   const [known, setKnown] = useState<KnownDevice[]>([]);
@@ -102,6 +106,10 @@ export default function App() {
       // Une nouvelle lecture a peut-être ajouté un point à la courbe.
       getHistory()
         .then(setHistory)
+        .catch(() => {});
+      // Et peut-être complété le mois en cours du registre de santé.
+      getHealth()
+        .then(setHealth)
         .catch(() => {});
       // Et donc changé le temps restant appris sur cette courbe.
       getEstimates()
@@ -336,6 +344,14 @@ export default function App() {
           devices={devices}
           history={history}
           thresholdOf={() => threshold}
+        />
+      </Section>
+
+      <Section title={t.sections.health}>
+        <BatteryHealth
+          // Connectés d'abord, puis ceux qui ne le sont pas, sans doublon.
+          devices={[...devices, ...known.filter((k) => !devices.some((d) => d.id === k.id))]}
+          health={health}
         />
       </Section>
 

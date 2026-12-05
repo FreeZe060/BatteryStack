@@ -144,6 +144,17 @@ se remplissent l'une après l'autre à l'ouverture.
   en bas, l'interrupteur de la notification du dimanche (un `SettingRow`
   passé en `footer`). Mêmes chiffres que la notification (`report.rs`).
 - `dailyHours(samples, today)` : heures d'utilisation par jour local.
+### `src/components/BatteryHealth.tsx`
+
+- `BatteryHealth` : section « Santé de la batterie ». Une ligne par appareil
+  (`.health-row`) : en-tête comme une carte d'appareil, santé en grand à
+  droite avec son verdict, puis une barre par mois (12 au plus) pour
+  l'autonomie par charge. La meilleure autonomie est une ligne pointillée ;
+  le dernier mois mesuré est plein (`.latest`), les autres en retrait ; un
+  mois sans assez d'usage est hachuré. L'échelle va de la moitié du meilleur
+  mois au meilleur, pour que l'usure se voie.
+- `healthGrade(health)` : `"new" | "good" | "tired" | "worn"` (95, 85, 75 %),
+  colorés avec les niveaux de batterie (vert, vert, orange, rouge).
 
 ### `src/components/Pictogram.tsx`
 
