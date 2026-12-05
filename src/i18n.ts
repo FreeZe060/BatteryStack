@@ -61,6 +61,7 @@ const fr = {
     devices: "Appareils",
     week: "Cette semaine",
     history: "Historique sur 7 jours",
+    health: "Santé de la batterie",
     alerts: "Alertes",
     display: "Affichage",
     general: "Général",
@@ -182,6 +183,25 @@ const fr = {
     },
   },
 
+  health: {
+    empty:
+      "La santé se mesure au fil des mois : BatteryStack note combien de temps chaque batterie tient sur une charge et te prévient quand elle commence à s'user.",
+    note: "Autonomie réelle par charge complète, mesurée chaque mois. Ton usage compte aussi (éclairage, fréquence) : c'est une estimation.",
+    measuring: "En cours de mesure, il faut quelques heures d'usage ce mois-ci",
+    firstMonth: (h: string) => `Tient ${h} par charge, la santé s'affiche dès le 2e mois`,
+    versus: (now: string, best: string) => `Tient ${now} par charge, ${best} au mieux`,
+    pending: "À mesurer",
+    grades: { new: "Comme neuve", good: "Bonne", tired: "Fatiguée", worn: "Usée" } as Record<
+      "new" | "good" | "tired" | "worn",
+      string
+    >,
+    scoreLabel: (n: number) => `Santé ${n} pour cent`,
+    chartLabel: (name: string) => `Autonomie par charge de ${name}, mois par mois`,
+    barTitle: (month: string, h: string, used: number) =>
+      `${month} : ${h} par charge (${used} h d'usage mesurées)`,
+    barPending: (month: string) => `${month} : pas encore assez d'usage`,
+  },
+
   week: {
     empty:
       "Ton premier bilan arrive après quelques heures d'utilisation : temps de jeu, autonomie par charge et recharges de la semaine.",
@@ -297,6 +317,7 @@ const en: Messages = {
     devices: "Devices",
     week: "This week",
     history: "Last 7 days",
+    health: "Battery health",
     alerts: "Alerts",
     display: "Display",
     general: "General",
@@ -407,6 +428,21 @@ const en: Messages = {
       const rest = Math.round(hours - days * 24);
       return rest === 0 ? `${days} d` : `${days} d ${rest} h`;
     },
+  },
+
+  health: {
+    empty:
+      "Health is measured over months: BatteryStack tracks how long each battery lasts on a charge and tells you when it starts to wear out.",
+    note: "Real runtime per full charge, measured every month. How you use it matters too (lighting, polling rate): this is an estimate.",
+    measuring: "Measuring, it needs a few hours of use this month",
+    firstMonth: (h) => `Lasts ${h} per charge, health shows from the 2nd month`,
+    versus: (now, best) => `Lasts ${now} per charge, ${best} at best`,
+    pending: "Measuring",
+    grades: { new: "Like new", good: "Good", tired: "Tired", worn: "Worn" },
+    scoreLabel: (n) => `Health ${n} percent`,
+    chartLabel: (name) => `${name} runtime per charge, month by month`,
+    barTitle: (month, h, used) => `${month}: ${h} per charge (${used} h of use measured)`,
+    barPending: (month) => `${month}: not enough use yet`,
   },
 
   week: {
