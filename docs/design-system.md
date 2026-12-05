@@ -21,6 +21,9 @@ l'appli garde une seule apparence.
 4. **Les couleurs de niveau sont celles du tray.** Vert, orange, rouge viennent
    de `src-tauri/src/icon.rs` (palettes `LIGHT` et `DARK`). Les changer des deux
    côtés à la fois.
+   La charge se signale partout par le même éclair vert (`good`) : en haut à
+   droite des icônes du tray, juste après le pourcentage dans le widget de la
+   barre des tâches (`icon::bolt_coverage`).
 5. **Le thème suit Windows.** Clair ou sombre via `prefers-color-scheme` : on
    ne redéfinit que les variables dans le bloc sombre, jamais les composants.
 6. **Une seule animation non demandée** : le remplissage des jauges à
@@ -56,9 +59,12 @@ l'appli garde une seule apparence.
 | `Switch` | Interrupteur on/off | `<input type="checkbox" role="switch">`, donc clavier et lecteur d'écran gratuits. `label` obligatoire |
 | `Slider` | Curseur | `onInput` pendant le glissement, `onCommit` au relâchement (une seule écriture des réglages) |
 | `Select` | Liste déroulante | Chevron dessiné en CSS : la CSP interdit les images `data:` |
+| `Segmented` | Choix exclusif en ligne (2 à 4 options), pastille qui glisse sous l'option cochée | Vrais boutons radio ; `icon` et `hint` (petite étiquette d'accent) optionnels. Utilisé pour la langue |
 
 Classes CSS utiles sans composant : `.card` (couche de réglages), `.button`
-(bouton standard ; ajouter `.spinning` pour faire tourner son icône),
+(bouton standard ; ajouter `.spinning` pour faire tourner son icône, `.danger`
+pour une action destructrice confirmée), `.icon-button` (bouton discret à
+icône seule, `aria-label` obligatoire),
 `.value-badge` (valeur numérique à droite d'une ligne), `.info-bar` (erreur en
 haut de page, `role="alert"`), `.empty` (état vide dans une carte).
 
@@ -71,6 +77,23 @@ haut de page, `role="alert"`), `.empty` (état vide dans une carte).
 - `batteryLevel(percent, threshold)` : `"good" | "warning" | "critical"`, mêmes
   règles que le tray.
 - `describeDevice(device)` : « Casque, dongle HyperX ».
+
+### `src/Devices.tsx` et `src/components/KnownDeviceRow.tsx`
+
+Écran « Tous les appareils » : un écran secondaire de la même fenêtre
+(`#appareils` dans l'adresse), ouvert par une **ligne de navigation**
+(`.nav-row` : texte, compteur `.nav-count`, chevron) en bas de la section
+« Appareils », ou par le menu du tray. En-tête avec `.back-button` ; l'écran
+arrive avec un léger glissement (`.page-enter`), en réponse au clic.
+
+- `KnownDeviceRow` : une ligne compacte par appareil, dans une `.card
+  .known-list`. Pastille de présence sur la tuile (verte = connecté).
+  Non connecté (`.away`) : tuile en pointillés, pastille creuse, pourcentage
+  et mini-jauge en gris (la dernière batterie connue), « vu il y a… ».
+  Oublier demande une confirmation dans la ligne (`.known-confirm`,
+  `.button.danger`), jamais une boîte de dialogue.
+- `src/known.ts` : `seenAgo` (« il y a 3 h », « hier à 18:04 »…) et les
+  regroupements, fonctions pures.
 
 ### `src/Summary.tsx` (fenêtre « summary »)
 
@@ -103,6 +126,12 @@ icônes du tray. Ils prennent la couleur du texte (`currentColor`).
 
 ## Écrire les textes
 
+- Chaque texte existe en français et en anglais : il s'écrit dans `src/i18n.ts`
+  (objet `fr`, puis `en`, que TypeScript exige complet) et se lit avec
+  `const t = useT()`. Côté Rust : `i18n::tr("…", "…")`. Aucun texte en dur
+  dans un composant.
+- En anglais : « 20% » sans espace, pas de tutoiement à traduire, même ton
+  direct et court.
 - Tutoiement, phrases courtes, casse normale (pas de MAJUSCULES pour les titres).
 - Un titre de réglage dit ce qu'on règle ; la description dit l'effet concret
   (« Prévient quand un appareil passe sous le seuil. »).

@@ -7,13 +7,16 @@
 
 use crate::autostart;
 use crate::history::Sample;
+use crate::i18n;
+use crate::known::{self, KnownDeviceView};
 use crate::poller;
 use crate::settings::{self, Settings};
 use crate::sources::Device;
 use crate::state::AppState;
 use crate::summary;
+use crate::tray;
 use std::collections::BTreeMap;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 #[tauri::command]
 pub fn get_settings(state: State<AppState>) -> Settings {
@@ -39,6 +42,16 @@ pub fn save_settings(
     }
     settings::save(&app, &settings)?;
     state.set_settings(settings.clone());
+    // Nouvelle langue : menu du tray, titre de la fenêtre, et les fenêtres
+    // ouvertes (réglages, résumé) qui écoutent l'événement. Les infobulles
+    // suivent avec `refresh_display` juste en dessous.
+    if settings.language != previous.language && i18n::apply(settings.language) {
+        tray::relabel(&app);
+        if let Some(window) = app.get_webview_window(crate::window::SETTINGS_WINDOW) {
+            let _ = window.set_title(&crate::window::title());
+        }
+        let _ = app.emit(i18n::LANGUAGE_EVENT, i18n::current().code());
+    }
     // Seuil ou appareils masqués : on réaffiche la dernière lecture,
     // inutile d'interroger le matériel.
     poller::refresh_display(&app);
@@ -98,4 +111,47 @@ pub fn set_autostart(enabled: bool) -> Result<bool, String> {
 #[tauri::command]
 pub fn get_history(state: State<AppState>) -> BTreeMap<String, Vec<Sample>> {
     state.history()
+}
+
+/// Langue de l'interface, une fois « Auto » résolu : `"fr"` ou `"en"`.
+#[tauri::command]
+pub fn get_language() -> &'static str {
+    i18n::current().code()
+}
+
+/// Tous les appareils déjà vus, connectés ou non (écran « Tous les appareils »).
+#[tauri::command]
+pub fn get_known_devices(state: State<AppState>) -> Vec<KnownDeviceView> {
+    state.known_devices()
+}
+
+/// Oublie un appareil déconnecté : il disparaît de la liste jusqu'à ce qu'il
+/// soit de nouveau détecté. Ses réglages (seuil, masqué) sont retirés aussi,
+/// pour ne rien laisser traîner dans `settings.json`.
+#[tauri::command]
+pub fn forget_device(
+    app: AppHandle,
+    state: State<AppState>,
+    id: String,
+) -> Result<Vec<KnownDeviceView>, String> {
+    if state.devices().iter().any(|d| d.id == id) {
+        // Il reviendrait à la lecture suivante : on préfère le dire.
+        return Err(i18n::tr(
+            "cet appareil est connecté, éteins-le d'abord",
+            "this device is connected, turn it off first",
+        )
+        .into());
+    }
+    if let Some(json) = state.forget_known(&id) {
+        known::save(&app, &json);
+    }
+    let mut settings = state.settings();
+    let before = settings.clone();
+    settings.hidden_devices.retain(|h| h != &id);
+    settings.device_thresholds.remove(&id);
+    if settings != before {
+        settings::save(&app, &settings)?;
+        state.set_settings(settings);
+    }
+    Ok(state.known_devices())
 }

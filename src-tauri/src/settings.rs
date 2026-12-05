@@ -46,6 +46,9 @@ pub struct Settings {
     /// Afficher les batteries dans un widget sur la barre des tâches
     /// au lieu d'une icône par appareil dans la zone de notification.
     pub taskbar_widget: bool,
+    /// Langue de l'interface : celle de Windows (`auto`), ou forcée en
+    /// français ou en anglais (voir `i18n.rs`).
+    pub language: crate::i18n::LanguageChoice,
 }
 
 impl Default for Settings {
@@ -60,6 +63,7 @@ impl Default for Settings {
             quiet_in_fullscreen: true,
             hidden_devices: Vec::new(),
             taskbar_widget: false,
+            language: crate::i18n::LanguageChoice::Auto,
         }
     }
 }
@@ -108,7 +112,10 @@ pub fn load(app: &AppHandle) -> Settings {
 /// Enregistre les réglages. L'erreur est renvoyée en texte pour être
 /// affichée telle quelle dans la fenêtre de réglages.
 pub fn save(app: &AppHandle, settings: &Settings) -> Result<(), String> {
-    let path = settings_path(app).ok_or("dossier de configuration introuvable")?;
+    let path = settings_path(app).ok_or(crate::i18n::tr(
+        "dossier de configuration introuvable",
+        "configuration folder not found",
+    ))?;
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }

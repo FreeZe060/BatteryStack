@@ -5,11 +5,11 @@ import {
   chargeCount,
   chargingRanges,
   drainPerHour,
-  formatHours,
   toPoints,
   wearTrend,
 } from "../history";
 import { Pictogram } from "./Pictogram";
+import { type Messages, useT } from "../i18n";
 
 const DAY = 24 * 3600;
 /** Au-delà de cet écart entre deux points, l'appareil était éteint : on coupe la courbe. */
@@ -21,12 +21,6 @@ const GAP = 2 * 3600;
 const W = 1000;
 const H = 100;
 
-const dayFormat = new Intl.DateTimeFormat("fr-FR", { weekday: "short" });
-const pointFormat = new Intl.DateTimeFormat("fr-FR", {
-  weekday: "long",
-  hour: "2-digit",
-  minute: "2-digit",
-});
 
 /** Découpe la courbe là où l'appareil n'a rien remonté pendant longtemps. */
 function runs(points: Point[]): Point[][] {
@@ -47,14 +41,14 @@ export function HistoryChart(props: {
   // Appareils qui ont un historique (même déconnectés en ce moment).
   const withHistory = props.devices.filter((d) => (props.history[d.id]?.length ?? 0) > 1);
   const [selected, setSelected] = useState<string | null>(null);
+  const t = useT();
   const device = withHistory.find((d) => d.id === selected) ?? withHistory[0];
 
   if (!device) {
     return (
       <div className="card history-empty">
         <p className="setting-description">
-          La courbe apparaît après quelques lectures. BatteryStack garde les 7 derniers jours de
-          chaque appareil, sans rien envoyer nulle part.
+          {t.history.empty}
         </p>
       </div>
     );
@@ -63,7 +57,7 @@ export function HistoryChart(props: {
   return (
     <div className="card history">
       {withHistory.length > 1 && (
-        <div className="history-tabs" role="tablist" aria-label="Appareil">
+        <div className="history-tabs" role="tablist" aria-label={t.history.tabs}>
           {withHistory.map((d) => (
             <button
               key={d.id}
@@ -90,6 +84,13 @@ export function HistoryChart(props: {
 }
 
 function DeviceHistory(props: { samples: Sample[]; threshold: number }) {
+  const t = useT();
+  const dayFormat = new Intl.DateTimeFormat(t.locale, { weekday: "short" });
+  const pointFormat = new Intl.DateTimeFormat(t.locale, {
+    weekday: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
   const points = useMemo(() => toPoints(props.samples), [props.samples]);
   const end = points[points.length - 1].t;
   const start = end - 7 * DAY;
@@ -192,8 +193,8 @@ function DeviceHistory(props: { samples: Sample[]; threshold: number }) {
               role="status"
             >
               <div>
-                <strong>{hover.percent} %</strong>
-                {hover.charging ? ", en charge" : ""}
+                <strong>{t.percent(hover.percent)}</strong>
+                {hover.charging ? t.history.charging : ""}
               </div>
               <span>{pointFormat.format(new Date(hover.t * 1000))}</span>
             </div>
@@ -210,31 +211,31 @@ function DeviceHistory(props: { samples: Sample[]; threshold: number }) {
 
       <dl className="history-facts">
         <div>
-          <dt>Autonomie en usage</dt>
-          <dd>{drain ? `≈ ${formatHours(100 / drain)}` : "À mesurer"}</dd>
+          <dt>{t.history.runtime}</dt>
+          <dd>{drain ? `≈ ${t.history.hours(100 / drain)}` : t.history.toMeasure}</dd>
         </div>
         <div>
-          <dt>Recharges</dt>
-          <dd>{charges === 0 ? "Aucune" : charges}</dd>
+          <dt>{t.history.charges}</dt>
+          <dd>{charges === 0 ? t.history.none : charges}</dd>
         </div>
         <div>
-          <dt>Usure</dt>
-          <dd className={`wear-${wear.trend}`}>{wearLabel(wear.trend, wear.ratio)}</dd>
+          <dt>{t.history.wear}</dt>
+          <dd className={`wear-${wear.trend}`}>{wearLabel(t, wear.trend, wear.ratio)}</dd>
         </div>
       </dl>
     </>
   );
 }
 
-function wearLabel(trend: string, ratio: number) {
+function wearLabel(t: Messages, trend: string, ratio: number) {
   switch (trend) {
     case "faster":
-      return `Se vide ${Math.round((ratio - 1) * 100)} % plus vite`;
+      return t.history.faster(Math.round((ratio - 1) * 100));
     case "slower":
-      return "Tient plus longtemps";
+      return t.history.slower;
     case "stable":
-      return "Stable";
+      return t.history.stable;
     default:
-      return "Encore trop tôt";
+      return t.history.tooEarly;
   }
 }

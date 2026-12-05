@@ -18,6 +18,7 @@
 //! - les emplacements sont créés dans l'ordre, jamais détruits : quand un
 //!   appareil disparaît, son icône est seulement masquée.
 
+use crate::i18n::{is_french, tr};
 use crate::icon::{self, Style};
 use crate::settings::Settings;
 use crate::sources::Device;
@@ -70,7 +71,8 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     // identifiants) : un seul gestionnaire, au niveau de l'appli, suffit.
     app.on_menu_event(|app, event| match event.id.as_ref() {
         "refresh" => crate::poller::refresh_now(app),
-        "settings" => crate::window::open_settings(app),
+        "settings" => crate::window::open_settings_at(app, Some(crate::window::SETTINGS_VIEW)),
+        "devices" => crate::window::open_settings_at(app, Some(crate::window::DEVICES_VIEW)),
         "quit" => app.exit(0),
         _ => {}
     });
@@ -78,23 +80,18 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     base_builder(app, MAIN_ID)?
         // Une batterie sans pourcentage le temps de la première lecture.
         .icon(placeholder_image(crate::taskbar::current_style()))
-        .tooltip("BatteryStack\nRecherche des appareils…")
+        .tooltip(tr(
+            "BatteryStack\nRecherche des appareils…",
+            "BatteryStack\nLooking for devices…",
+        ))
         .build(app)?;
     Ok(())
 }
 
 /// Réglages communs à toutes nos icônes : menu clic droit, clic gauche.
 fn base_builder(app: &AppHandle, id: &str) -> tauri::Result<TrayIconBuilder<tauri::Wry>> {
-    // Chaque icône a son propre menu (Windows l'attache à la fenêtre cachée
-    // de l'icône), mais les identifiants sont les mêmes partout.
-    let refresh = MenuItem::with_id(app, "refresh", "Actualiser", true, None::<&str>)?;
-    let settings = MenuItem::with_id(app, "settings", "Réglages…", true, None::<&str>)?;
-    let separator = PredefinedMenuItem::separator(app)?;
-    let quit = MenuItem::with_id(app, "quit", "Quitter", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&refresh, &settings, &separator, &quit])?;
-
     Ok(TrayIconBuilder::with_id(id)
-        .menu(&menu)
+        .menu(&build_menu(app)?)
         // Le clic gauche ouvre les réglages, seul le clic droit ouvre le menu.
         .show_menu_on_left_click(false)
         .on_tray_icon_event(|tray, event| {
@@ -107,6 +104,51 @@ fn base_builder(app: &AppHandle, id: &str) -> tauri::Result<TrayIconBuilder<taur
                 crate::window::open_settings(tray.app_handle());
             }
         }))
+}
+
+/// Menu clic droit, dans la langue active. Chaque icône a son propre menu
+/// (Windows l'attache à la fenêtre cachée de l'icône), mais les identifiants
+/// sont les mêmes partout.
+fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let refresh = MenuItem::with_id(
+        app,
+        "refresh",
+        tr("Actualiser", "Refresh"),
+        true,
+        None::<&str>,
+    )?;
+    let devices = MenuItem::with_id(
+        app,
+        "devices",
+        tr("Tous les appareils…", "All devices…"),
+        true,
+        None::<&str>,
+    )?;
+    let settings = MenuItem::with_id(
+        app,
+        "settings",
+        tr("Réglages…", "Settings…"),
+        true,
+        None::<&str>,
+    )?;
+    let separator = PredefinedMenuItem::separator(app)?;
+    let quit = MenuItem::with_id(app, "quit", tr("Quitter", "Quit"), true, None::<&str>)?;
+    Menu::with_items(app, &[&refresh, &devices, &settings, &separator, &quit])
+}
+
+/// La langue a changé : chaque icône reçoit un menu traduit. Les infobulles,
+/// elles, sont réécrites au prochain affichage (voir `poller::refresh_display`).
+pub fn relabel(app: &AppHandle) {
+    let Some(state) = app.try_state::<TraySlots>() else {
+        return;
+    };
+    let slots = state.inner.lock().unwrap();
+    let main = app.tray_by_id(MAIN_ID);
+    for icon in slots.icons.iter().chain(main.as_ref()) {
+        if let Ok(menu) = build_menu(app) {
+            let _ = icon.set_menu(Some(menu));
+        }
+    }
 }
 
 /// Met à jour les icônes avec la dernière lecture.
@@ -188,20 +230,29 @@ pub fn update(app: &AppHandle, all_devices: &[Device], settings: &Settings, styl
 /// le widget est actif), ou un message s'il n'y en a aucun.
 fn main_tooltip(devices: &[Device]) -> String {
     if devices.is_empty() {
-        return "BatteryStack\nAucun appareil avec batterie détecté".to_string();
+        return tr(
+            "BatteryStack\nAucun appareil avec batterie détecté",
+            "BatteryStack\nNo device with a battery found",
+        )
+        .to_string();
     }
     let lines: Vec<String> = devices.iter().map(tooltip).collect();
     truncate(&lines.join("\n"), TOOLTIP_MAX_CHARS)
 }
 
-/// Texte de l'infobulle d'un appareil, ex. « Souris : 82 % · en charge ».
+/// Texte de l'infobulle d'un appareil, ex. « Souris : 82 % · en charge »
+/// (en anglais « Mouse: 82% · charging », sans espaces typographiques).
 fn tooltip(device: &Device) -> String {
-    let mut text = format!("{} : {} %", device.name, device.percent);
+    let mut text = if is_french() {
+        format!("{} : {} %", device.name, device.percent)
+    } else {
+        format!("{}: {}%", device.name, device.percent)
+    };
     if device.is_charging() {
         text.push_str(if device.percent >= 100 {
-            " · chargé"
+            tr(" · chargé", " · charged")
         } else {
-            " · en charge"
+            tr(" · en charge", " · charging")
         });
     }
     text

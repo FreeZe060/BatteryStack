@@ -9,6 +9,7 @@
 
 use super::{BatterySource, Device, DeviceKind};
 use crate::history::Sample;
+use crate::known::KnownDevice;
 use std::time::Duration;
 
 /// Intervalle entre deux lectures en mode démo, pour voir les changements vite.
@@ -38,7 +39,7 @@ impl DemoSource {
             // l'icône passe par le vert, l'orange et le rouge (avec notification).
             demo_device(
                 "casque",
-                "Casque démo",
+                crate::i18n::tr("Casque démo", "Demo headset"),
                 DeviceKind::Headset,
                 100u32.saturating_sub((tick % 14) * 8) as u8,
                 Some(false),
@@ -50,7 +51,7 @@ impl DemoSource {
         if tick % 6 < 4 {
             devices.push(demo_device(
                 "manette",
-                "Manette démo",
+                crate::i18n::tr("Manette démo", "Demo controller"),
                 DeviceKind::Controller,
                 35,
                 // Comme une manette Bluetooth : l'état de charge est inconnu.
@@ -68,7 +69,7 @@ impl DemoSource {
         let percent = (64 + phase * 6).min(100) as u8;
         demo_device(
             "souris",
-            "Souris démo",
+            crate::i18n::tr("Souris démo", "Demo mouse"),
             DeviceKind::Mouse,
             percent,
             Some(phase < 9),
@@ -91,6 +92,33 @@ fn demo_device(
         kind,
         charging,
     }
+}
+
+/// Des appareils « déjà vus » mais jamais connectés pendant la démo, pour
+/// voir l'état « Non connecté » sans rien débrancher.
+pub fn known_seed(now: u64) -> Vec<KnownDevice> {
+    vec![
+        KnownDevice {
+            id: "demo:clavier".into(),
+            name: crate::i18n::tr("Clavier démo", "Demo keyboard").into(),
+            source: "demo".into(),
+            kind: DeviceKind::Keyboard,
+            percent: 58,
+            charging: Some(false),
+            first_seen: now - 20 * 24 * 3600,
+            last_seen: now - 26 * 3600,
+        },
+        KnownDevice {
+            id: "demo:ecouteurs".into(),
+            name: crate::i18n::tr("Écouteurs démo", "Demo earbuds").into(),
+            source: "demo".into(),
+            kind: DeviceKind::Headset,
+            percent: 12,
+            charging: None,
+            first_seen: now - 9 * 24 * 3600,
+            last_seen: now - 3 * 3600,
+        },
+    ]
 }
 
 /// Une semaine d'historique inventée pour les appareils démo, afin de voir
