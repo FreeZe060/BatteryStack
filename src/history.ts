@@ -77,12 +77,3 @@ export function wearTrend(points: Point[], now: number): { trend: Wear; ratio: n
   if (ratio <= 0.8) return { trend: "slower", ratio };
   return { trend: "stable", ratio };
 }
-
-/** « 14 h », « 2 j 5 h » : une durée en heures, arrondie pour être lue d'un coup d'œil. */
-export function formatHours(hours: number): string {
-  if (hours < 1) return "moins d'1 h";
-  if (hours < 24) return `${Math.round(hours)} h`;
-  const days = Math.floor(hours / 24);
-  const rest = Math.round(hours - days * 24);
-  return rest === 0 ? `${days} j` : `${days} j ${rest} h`;
-}

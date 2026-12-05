@@ -55,7 +55,7 @@ impl PendingQueue {
             [] => None,
             [single] => Some((single.title.clone(), single.body.clone())),
             many => Some((
-                "Pendant ta partie".to_string(),
+                crate::i18n::tr("Pendant ta partie", "While you were playing").to_string(),
                 many.iter()
                     .map(|p| p.line.clone())
                     .collect::<Vec<_>>()
