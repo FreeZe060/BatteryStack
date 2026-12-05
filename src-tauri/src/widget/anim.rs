@@ -15,8 +15,9 @@
 //! - **apparition** : le widget entier arrive en fondu (démarrage, sortie
 //!   du plein écran).
 //!
-//! Si Windows demande moins d'animations (Paramètres > Accessibilité >
-//! Effets visuels), tout est instantané et le reflet de charge est coupé.
+//! Les animations jouent toujours, même si Windows demande moins
+//! d'animations. `Motion::new(false, …)` reste possible pour tout figer
+//! (tests, futur réglage).
 //!
 //! Le temps est passé en paramètre (`now`) : les tests choisissent l'instant.
 
@@ -157,20 +158,6 @@ impl Motion {
             chips: Vec::new(),
             hovered: None,
             appear: Tween::still(1.0, now),
-        }
-    }
-
-    /// Windows autorise-t-il les animations ? Si non, tout se fige à sa
-    /// valeur finale.
-    pub fn set_enabled(&mut self, enabled: bool, now: Instant) {
-        self.enabled = enabled;
-        if !enabled {
-            for chip in &mut self.chips {
-                chip.hover = Tween::still(chip.hover.to, now);
-                chip.gauge = Tween::still(chip.gauge.to, now);
-                chip.roll = None;
-            }
-            self.appear = Tween::still(1.0, now);
         }
     }
 

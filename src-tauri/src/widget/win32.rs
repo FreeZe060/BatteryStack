@@ -36,8 +36,10 @@
 //! `anim.rs` dit à quel moment redessiner (`next_frame`). Pendant un
 //! mouvement, un troisième minuteur redessine environ 60 fois par seconde,
 //! sans refaire les vérifications de plein écran ni le placement
-//! (`animate`) ; dès que tout est immobile, il s'arrête. Le widget suit le
-//! réglage « Effets d'animation » de Windows.
+//! (`animate`) ; dès que tout est immobile, il s'arrête. Les animations
+//! restent actives même si Windows demande moins d'animations (choix du
+//! projet : le réglage est souvent coupé pour les fenêtres du système, pas
+//! pour les petites animations d'une appli).
 
 use super::anim::Motion;
 use super::obstacle::{self, WM_OBSTACLE_CHANGED};
@@ -46,7 +48,7 @@ use std::cell::RefCell;
 use std::sync::OnceLock;
 use std::time::Instant;
 use tauri::AppHandle;
-use windows::core::{w, BOOL, PCWSTR};
+use windows::core::{w, PCWSTR};
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WPARAM};
 use windows::Win32::Graphics::Gdi::{
     CreateCompatibleDC, CreateDIBSection, CreateFontW, DeleteDC, DeleteObject, GetDC,
@@ -71,12 +73,11 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GetDesktopWindow, GetForegroundWindow, GetShellWindow, GetWindow, GetWindowLongW,
     GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible, KillTimer, LoadCursorW,
     RegisterClassExW, RegisterWindowMessageW, SetTimer, SetWindowPos, ShowWindow,
-    SystemParametersInfoW, EVENT_SYSTEM_FOREGROUND, GWL_EXSTYLE, GW_OWNER, HWND_TOPMOST, IDC_HAND,
-    MA_NOACTIVATE, SPI_GETCLIENTAREAANIMATION, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-    SWP_SHOWWINDOW, SW_HIDE, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, ULW_ALPHA, WINEVENT_OUTOFCONTEXT,
-    WM_DISPLAYCHANGE, WM_DPICHANGED, WM_LBUTTONUP, WM_MOUSEACTIVATE, WM_MOUSEMOVE,
-    WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-    WS_EX_TOPMOST, WS_POPUP,
+    EVENT_SYSTEM_FOREGROUND, GWL_EXSTYLE, GW_OWNER, HWND_TOPMOST, IDC_HAND, MA_NOACTIVATE,
+    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_HIDE, ULW_ALPHA,
+    WINEVENT_OUTOFCONTEXT, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_LBUTTONUP, WM_MOUSEACTIVATE,
+    WM_MOUSEMOVE, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
 };
 
 const CLASS_NAME: PCWSTR = w!("BatteryStackTaskbarWidget");
@@ -238,7 +239,7 @@ fn create() -> Option<Widget> {
             low_threshold: 20,
             tracking_mouse: false,
             frame: None,
-            motion: Motion::new(animations_enabled(), Instant::now()),
+            motion: Motion::new(true, Instant::now()),
             placed: None,
             text: None,
             hidden_by_system: false,
@@ -349,22 +350,6 @@ fn stop_animation(widget: &Widget) {
     unsafe {
         let _ = KillTimer(Some(widget.hwnd), ANIM_TIMER_ID);
     }
-}
-
-/// Le réglage « Effets d'animation » de Windows (Accessibilité > Effets
-/// visuels) est-il activé ?
-fn animations_enabled() -> bool {
-    let mut enabled = BOOL(1);
-    // SAFETY : Windows écrit un BOOL à l'adresse donnée.
-    let ok = unsafe {
-        SystemParametersInfoW(
-            SPI_GETCLIENTAREAANIMATION,
-            0,
-            Some(&mut enabled as *mut BOOL as *mut _),
-            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
-        )
-    };
-    ok.is_err() || enabled.as_bool()
 }
 
 fn hide(widget: &mut Widget) {
@@ -827,13 +812,7 @@ unsafe extern "system" fn window_proc(
         }
         // Thème, échelle, résolution ou barre des tâches qui change : on
         // recalcule tout.
-        WM_SETTINGCHANGE | WM_DISPLAYCHANGE | WM_DPICHANGED => with_widget(|widget| {
-            // Le réglage « Effets d'animation » a peut-être changé.
-            widget
-                .motion
-                .set_enabled(animations_enabled(), Instant::now());
-            redraw(widget);
-        }),
+        WM_SETTINGCHANGE | WM_DISPLAYCHANGE | WM_DPICHANGED => with_widget(redraw),
         // La météo est apparue, a bougé ou changé de largeur.
         WM_OBSTACLE_CHANGED => {
             with_widget(redraw);
