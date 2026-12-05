@@ -46,10 +46,11 @@ Pour publier une version (exemple avec 0.2.0) :
 1. Créer la branche `chore/release-v0.2.0`.
 2. Mettre la version dans `package.json` et `src-tauri/Cargo.toml` (Tauri reprend celle de `Cargo.toml`), puis lancer `cargo check` pour mettre à jour `Cargo.lock`.
 3. Dans `CHANGELOG.md`, renommer « Non publié » en `[0.2.0] - AAAA-MM-JJ` et rouvrir une section « Non publié » vide.
-4. Commit `chore(release): v0.2.0`, pull request, merge.
-5. Sur `main` : `git tag -a v0.2.0 -m "v0.2.0"` puis `git push origin v0.2.0`.
+4. Écrire les notes de la release, en anglais, dans `.github/release-notes/v0.2.0.md` (« What's new », « Download », appareils non testés, lien vers le CHANGELOG).
+5. Commit `chore(release): v0.2.0`, pull request, merge.
+6. Sur `main` : `git tag -a v0.2.0 -m "v0.2.0"` puis `git push origin v0.2.0`.
 
-Le tag déclenche la CI de release : elle compile l'installateur Windows et crée une Release GitHub en brouillon, à relire puis publier.
+Le tag déclenche la CI de release : elle compile l'installateur Windows et crée une Release GitHub en brouillon avec ces notes, à relire puis publier.
 
 ## Avant d'ouvrir une pull request
 
