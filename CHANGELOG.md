@@ -9,9 +9,11 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Interface en anglais : réglages, résumé, menu et infobulles du tray, notifications. La langue suit celle de Windows (français si Windows est en français, anglais sinon) et peut être forcée dans Réglages > Général > Langue.
 - BatteryStack se souvient des appareils déjà détectés : quand l'un d'eux est éteint ou débranché, il reste dans les réglages, marqué « Non connecté », avec sa dernière batterie connue et l'heure à laquelle il a été vu.
 - Écran « Tous les appareils » (depuis les réglages ou le menu du tray) : appareils connectés et non connectés, et un bouton pour oublier un appareil qui ne sert plus.
 - Le widget de la barre des tâches montre quand un appareil charge : un petit éclair vert apparaît juste après son pourcentage, le même que sur les icônes du tray, et la jauge s'allonge dessous.
+- Widget animé : au survol, le fond et le contour de la pastille apparaissent en fondu ; quand le pourcentage change, les chiffres qui changent roulent comme un compteur et la jauge glisse jusqu'à sa nouvelle longueur ; pendant la charge, un reflet parcourt la jauge ; le widget apparaît en fondu. Tout est instantané si les effets d'animation de Windows sont désactivés, et rien ne tourne quand rien ne bouge.
 - Réglages et résumé animés : les pourcentages roulent comme un compteur quand ils changent, la page et les cartes apparaissent en glissant l'une après l'autre, le liseré des cartes s'éclaire au survol et un halo respire autour de la pastille « en charge ». Tout est coupé si Windows demande moins d'animations.
 
 ### Corrigé

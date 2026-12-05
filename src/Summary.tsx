@@ -13,21 +13,23 @@ import {
 } from "./api";
 import { BoltIcon, batteryLevel, describeDevice } from "./components/DeviceCard";
 import { Pictogram } from "./components/Pictogram";
-
-const timeFormat = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
+import { type Messages, useT } from "./i18n";
 
 /** Ligne sous le nom : ce qui compte le plus en ce moment. */
-function status(device: Device, threshold: number) {
-  if (device.charging) return device.percent >= 100 ? "Chargé, à débrancher" : "En charge";
-  if (device.percent <= threshold) return "À recharger";
-  return describeDevice(device);
+function status(t: Messages, device: Device, threshold: number) {
+  if (device.charging) {
+    return device.percent >= 100 ? t.summary.statusCharged : t.summary.statusCharging;
+  }
+  if (device.percent <= threshold) return t.summary.statusLow;
+  return describeDevice(t, device);
 }
 
 /** « Ctrl+Alt+B » → touches dessinées une par une. */
 export function Keycaps(props: { shortcut: string }) {
+  const t = useT();
   if (!props.shortcut) return null;
   return (
-    <span className="keycaps" aria-label={`Raccourci ${props.shortcut}`}>
+    <span className="keycaps" aria-label={t.shortcut.keycapsLabel(props.shortcut)}>
       {props.shortcut.split("+").map((key) => (
         <kbd key={key}>{key}</kbd>
       ))}
@@ -36,6 +38,8 @@ export function Keycaps(props: { shortcut: string }) {
 }
 
 export default function Summary() {
+  const t = useT();
+  const timeFormat = new Intl.DateTimeFormat(t.locale, { hour: "2-digit", minute: "2-digit" });
   const [devices, setDevices] = useState<Device[]>([]);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [readAt, setReadAt] = useState(new Date());
@@ -71,11 +75,11 @@ export default function Summary() {
     <main className="summary">
       <header className="summary-head">
         <div>
-          <h1>Batteries</h1>
+          <h1>{t.summary.title}</h1>
           <p className="subtitle">
             {lowest && lowest.percent <= thresholdOf(lowest.id) && !lowest.charging
-              ? `${lowest.name} à recharger`
-              : `Lues à ${timeFormat.format(readAt)}`}
+              ? t.summary.toCharge(lowest.name)
+              : t.summary.readAt(timeFormat.format(readAt))}
           </p>
         </div>
         <Keycaps shortcut={settings?.summaryShortcut ?? ""} />
@@ -87,8 +91,8 @@ export default function Summary() {
             <Pictogram kind="other" />
           </div>
           <div className="cell-text">
-            <div className="cell-name">Aucun appareil détecté</div>
-            <div className="cell-status">Allume-le ou branche son dongle.</div>
+            <div className="cell-name">{t.empty.title}</div>
+            <div className="cell-status">{t.empty.short}</div>
           </div>
         </div>
       ) : (
@@ -115,7 +119,7 @@ export default function Summary() {
                   <div className="cell-name" title={d.name}>
                     {d.name}
                   </div>
-                  <div className="cell-status">{status(d, thresholdOf(d.id))}</div>
+                  <div className="cell-status">{status(t, d, thresholdOf(d.id))}</div>
                 </div>
                 <div className="cell-percent">
                   <RollingNumber value={d.percent} />
@@ -129,9 +133,9 @@ export default function Summary() {
 
       <footer className="summary-foot">
         <button type="button" className="text-button" onClick={() => invoke("open_settings")}>
-          Ouvrir les réglages
+          {t.summary.openSettings}
         </button>
-        <span>Échap pour fermer</span>
+        <span>{t.summary.escToClose}</span>
       </footer>
     </main>
   );

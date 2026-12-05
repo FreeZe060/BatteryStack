@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useState } from "react";
 import { Keycaps } from "../Summary";
+import { useT } from "../i18n";
 
 /** Nom d'une touche au format attendu par Rust (« B », « 1 », « F9 »…). */
 function keyName(e: KeyboardEvent): string | null {
@@ -24,6 +25,7 @@ function keyName(e: KeyboardEvent): string | null {
  */
 export function ShortcutField(props: { value: string; onChange: (value: string) => void }) {
   const [recording, setRecording] = useState(false);
+  const t = useT();
 
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (!recording) return;
@@ -55,17 +57,15 @@ export function ShortcutField(props: { value: string; onChange: (value: string) 
       onKeyDown={onKeyDown}
       onBlur={() => setRecording(false)}
       aria-label={
-        recording
-          ? "Appuie sur la combinaison voulue, Échap pour annuler"
-          : `Raccourci actuel : ${props.value || "aucun"}. Activer pour le changer`
+        recording ? t.shortcut.recordingLabel : t.shortcut.currentLabel(props.value)
       }
     >
       {recording ? (
-        <span>Appuie sur les touches…</span>
+        <span>{t.shortcut.recording}</span>
       ) : props.value ? (
         <Keycaps shortcut={props.value} />
       ) : (
-        <span>Aucun</span>
+        <span>{t.shortcut.none}</span>
       )}
     </button>
   );

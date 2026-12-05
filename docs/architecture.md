@@ -32,6 +32,7 @@ Si tu viens de Node : `src-tauri/` joue le rôle d'un back qui tourne en continu
 | `taskbar.rs` | thème clair/sombre (registre) et taille des icônes du tray selon le DPI | oui |
 | `summary.rs` | raccourci clavier global (`RegisterHotKey` via le plugin `global-shortcut`) et panneau du résumé, créé à la demande en acrylique et détruit dès qu'il perd le focus | non |
 | `settings.rs` | réglages lus et écrits en JSON (testé) | non |
+| `i18n.rs` | langue de l'interface : celle de Windows (`GetUserDefaultUILanguage`) ou celle forcée dans les réglages ; `tr("…", "…")` choisit le texte (choix testé) | non |
 | `commands.rs` | fonctions appelées par React avec `invoke()` | non |
 | `widget/render.rs` | dessin du widget : pastilles en verre, pictogramme, pourcentage, jauge (testé sans Windows) | non |
 | `widget/win32.rs` | fenêtre native du widget : position, premier plan, plein écran, souris | oui |

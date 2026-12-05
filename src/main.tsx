@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import App from "./App";
 import Summary from "./Summary";
+import { LanguageProvider } from "./i18n";
 import "./styles.css";
 
 // Sous Windows 11, Rust active le matériau Mica derrière la fenêtre et nous
@@ -23,5 +24,7 @@ const isSummary = getCurrentWindow().label === "summary";
 document.documentElement.classList.toggle("summary-window", isSummary);
 
 createRoot(document.getElementById("root")!).render(
-  <StrictMode>{isSummary ? <Summary /> : <App />}</StrictMode>,
+  <StrictMode>
+    <LanguageProvider>{isSummary ? <Summary /> : <App />}</LanguageProvider>
+  </StrictMode>,
 );
