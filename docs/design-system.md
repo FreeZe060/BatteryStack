@@ -106,6 +106,24 @@ arrive avec un léger glissement (`.page-enter`), en réponse au clic.
 - `src/known.ts` : `seenAgo` (« il y a 3 h », « hier à 18:04 »…) et les
   regroupements, fonctions pures.
 
+### `src/components/ReportDevices.tsx` (section « Contribuer »)
+
+En bas de « Tous les appareils » : signaler un appareil que BatteryStack ne
+sait pas encore lire. L'en-tête porte une **balise** (tuile en pointillés
+d'accent dont les ondes s'allument pendant la recherche) et le seul bouton
+d'accent de l'écran (`.button.accent`, « Chercher »). Les résultats sont des
+lignes de `.known-list`, tuile en pointillés (appareil inconnu).
+
+- **Consentement dans la ligne**, jamais dans une boîte de dialogue :
+  « Signaler » ouvre sous la ligne l'aperçu de l'issue (`.report-ticket`,
+  texte exact en police à chasse fixe), trois engagements cochés en vert,
+  puis « Annuler » et « Ouvrir sur GitHub » (accent, flèche sortante).
+- Signalé : la tuile devient une coche verte pleine et la ligne dit merci.
+- Les appareils « probables » (marques de jeu ou audio, nom qui évoque le
+  sans-fil) sont montrés d'office ; un interrupteur montre les autres.
+- `.link-button` : lien discret sous un état vide (« Ton appareil n'est pas
+  reconnu ? Signale-le »), qui ouvre l'écran sur cette section.
+
 ### `src/Summary.tsx` (fenêtre « summary »)
 
 Le résumé ouvert par le raccourci clavier. Même page que les réglages,

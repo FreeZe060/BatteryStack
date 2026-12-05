@@ -34,6 +34,7 @@ BatteryStack lit la batterie directement sur le dongle USB ou auprès de Windows
 - **Mode jeu** : aucune notification pendant un jeu, une vidéo ou une présentation en plein écran. Elles arrivent regroupées à la sortie.
 - **Ctrl+Alt+B** (modifiable) ouvre un panneau en verre avec toutes les batteries d'un coup.
 - **Historique sur 7 jours** : courbe de batterie par appareil, autonomie réelle, nombre de recharges et tendance d'usure.
+- **Signaler un appareil manquant en un clic** : « Tous les appareils » > Contribuer liste les appareils branchés que BatteryStack ne sait pas encore lire et ouvre une issue GitHub préremplie avec leurs identifiants USB. Tu la relis et l'envoies toi-même ; ni numéro de série, ni nom d'utilisateur.
 - **Fenêtre de réglages** au style de Windows 11 : fond Mica natif, thèmes clair et sombre, utilisable au clavier, contraste élevé pris en charge.
 
 <table>
@@ -99,7 +100,7 @@ Désinstallation : **Paramètres Windows > Applications > Applications installé
 
 \* En Bluetooth, les manettes PlayStation ne donnent leur batterie qu'une fois qu'un autre logiciel (Steam, par exemple) a activé leurs rapports complets.
 
-Ton appareil manque ? [Ouvre une issue « Appareil non détecté »](https://github.com/FreeZe060/BatteryStack/issues/new?template=device-not-detected.yml) : avec ses identifiants USB, il peut souvent être ajouté vite.
+Ton appareil manque ? Dans l'appli, ouvre **Tous les appareils**, puis **Contribuer > Chercher** et appuie sur **Signaler** : une issue GitHub s'ouvre, préremplie avec ses identifiants USB, prête à envoyer. Sans l'appli, [ouvre une issue « Appareil non détecté »](https://github.com/FreeZe060/BatteryStack/issues/new?template=device-not-detected.yml). Avec ses identifiants USB, un appareil peut souvent être ajouté vite.
 
 ## FAQ
 
@@ -121,7 +122,7 @@ Normalement non : BatteryStack envoie seulement la demande de batterie que le lo
 
 ### Est-ce que des données sont envoyées ?
 
-Non. Pas d'accès réseau, pas de télémétrie, pas de compte. Les réglages et l'historique restent dans `%APPDATA%\fr.freeze060.batterystack`.
+Non. Pas d'accès réseau, pas de télémétrie, pas de compte. Seule exception, et c'est toi qui décides : **Signaler** sur un appareil non reconnu ouvre une page GitHub dans ton navigateur, et rien ne part tant que tu n'appuies pas sur Create. Les réglages et l'historique restent dans `%APPDATA%\fr.freeze060.batterystack`.
 
 ## Compiler depuis les sources
 
