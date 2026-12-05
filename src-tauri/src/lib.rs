@@ -6,6 +6,7 @@
 //! - `sources/`    : lecture des batteries (Bluetooth aujourd'hui, marques plus tard) ;
 //! - `estimate.rs` : temps restant « à ton rythme », appris sur l'historique ;
 //! - `game_mode.rs` : retenir les notifications pendant le plein écran ;
+//! - `health.rs`  : santé de la batterie, autonomie par charge mois après mois ;
 //! - `history.rs` : historique de 7 jours pour les courbes des réglages ;
 //! - `i18n.rs`    : langue de l'interface (français ou anglais) ;
 //! - `known.rs`   : appareils déjà vus, affichés « Non connecté » quand ils disparaissent ;
@@ -30,6 +31,7 @@ mod commands;
 mod contribute;
 mod estimate;
 mod game_mode;
+mod health;
 mod history;
 mod i18n;
 mod icon;
@@ -82,6 +84,7 @@ pub fn run() {
             commands::open_settings,
             commands::close_summary,
             commands::get_history,
+            commands::get_health,
             commands::get_estimates,
             commands::get_language,
             commands::get_known_devices,
@@ -130,7 +133,9 @@ pub fn run() {
                     .show();
             }
             state.set_settings(settings);
-            state.set_history(load_history(&handle));
+            let history = load_history(&handle);
+            state.set_health(load_health(&handle, &history.history));
+            state.set_history(history);
             state.set_known(load_known(&handle));
             tray::create(&handle)?;
             widget::init(&handle);
@@ -149,6 +154,9 @@ pub fn run() {
             }
             if let Some(json) = app.state::<AppState>().pending_known_json() {
                 known::save(app, &json);
+            }
+            if let Some(json) = app.state::<AppState>().pending_health_json(true) {
+                health::save(app, &json);
             }
         }
         // Par défaut, Tauri quitte quand la dernière fenêtre est fermée.
@@ -175,6 +183,21 @@ fn load_history(app: &tauri::AppHandle) -> history::HistoryStore {
         return history::HistoryStore::new(demo, true);
     }
     history::HistoryStore::new(history::load(app), false)
+}
+
+/// Registre de santé au démarrage : le fichier sur le disque ; au premier
+/// lancement de cette version, rempli avec l'historique de 7 jours ; en mode
+/// démo, un an inventé (jamais écrit sur le disque).
+fn load_health(app: &tauri::AppHandle, history: &history::History) -> health::HealthStore {
+    if sources::demo::is_enabled() {
+        let mut demo = health::Health::default();
+        for (id, months) in sources::demo::health_seed(history::now()) {
+            demo.insert(&id, months);
+        }
+        return health::HealthStore::new(demo, true);
+    }
+    let health = health::load(app).unwrap_or_else(|| health::Health::from_history(history));
+    health::HealthStore::new(health, false)
 }
 
 /// Appareils déjà vus au démarrage : le fichier sur le disque, ou en mode

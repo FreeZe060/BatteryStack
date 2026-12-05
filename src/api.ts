@@ -63,6 +63,26 @@ export const setAutostart = (enabled: boolean) => invoke<boolean>("set_autostart
 /** Historique des 7 derniers jours, par identifiant d'appareil. */
 export const getHistory = () => invoke<Record<string, Sample[]>>("get_history");
 
+/** Un mois du registre de santé (voir src-tauri/src/health.rs). */
+export type HealthMonth = {
+  /** « 2026-12 ». */
+  month: string;
+  /** Autonomie par charge complète, en heures ; null si peu d'usage ce mois-là. */
+  hoursPerCharge: number | null;
+  usedHours: number;
+};
+
+/** Santé de la batterie d'un appareil, mois après mois. */
+export type HealthView = {
+  /** Du plus ancien au plus récent. */
+  months: HealthMonth[];
+  /** Santé en % (dernier mois mesuré ÷ meilleur) ; null avant deux mois mesurés. */
+  health: number | null;
+  bestHours: number | null;
+  latestHours: number | null;
+};
+
+export const getHealth = () => invoke<Record<string, HealthView>>("get_health");
 /** Temps restant appris sur l'historique (voir src-tauri/src/estimate.rs), en minutes arrondies. */
 export type Estimate = {
   /** Avant 0 %, à ton rythme ; absent en charge ou sans assez de mesures. */
