@@ -33,8 +33,10 @@ l'appli garde une seule apparence.
    de la barre des tâches), liseré qui s'éclaire au survol d'une carte, halo
    qui respire autour de la pastille « en charge », reflet sur la jauge
    pendant la charge. Toujours la courbe `--ease`, jamais plus de 0,5 s
-   (sauf les boucles de charge), jamais de saut ni de rebond. Tout est coupé
-   si Windows demande moins d'animations.
+   (sauf les boucles de charge), jamais de saut ni de rebond. Elles restent
+   actives même si Windows demande moins d'animations (choix assumé : aucune
+   règle `prefers-reduced-motion`) ; d'où l'exigence de mouvements courts,
+   sans clignotement ni grand déplacement.
 
 ## Jetons (`src/styles.css`, en tête de fichier)
 

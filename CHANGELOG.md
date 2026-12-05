@@ -7,6 +7,10 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Modifié
+
+- Les animations (widget, réglages, résumé) jouent maintenant même quand les effets d'animation de Windows sont désactivés : avant, elles étaient toutes coupées.
+
 ## [0.3.0] - 2026-12-05
 
 ### Ajouté

@@ -1333,14 +1333,10 @@ html.mica .presence {
 /* Accessibilité                                                            */
 /* ------------------------------------------------------------------------ */
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
-  }
-}
+/* Pas de règle `prefers-reduced-motion` : les animations restent actives
+   même si Windows demande moins d'animations (choix du projet : beaucoup
+   coupent ce réglage pour Windows, pas pour BatteryStack). Elles sont
+   courtes, sans clignotement ni grand déplacement. */
 
 /* Contraste élevé de Windows : on laisse le système choisir les couleurs. */
 @media (forced-colors: active) {
