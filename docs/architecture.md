@@ -27,6 +27,7 @@ Si tu viens de Node : `src-tauri/` joue le rôle d'un back qui tourne en continu
 | `game_mode.rs` | mode jeu : demande à Windows si une appli est en plein écran (`SHQueryUserNotificationState`) et met les notifications en file d'attente, regroupées à la sortie (file testée) | oui |
 | `history.rs` | historique 7 jours : un point par changement (ou toutes les 30 min), purge, écriture de `history.json` au plus toutes les 15 min et à la fermeture (logique testée) | non |
 | `health.rs` | santé de la batterie : registre mensuel (pourcentages perdus, temps d'usage) par appareil, 24 mois dans `health.json`, autonomie par charge et santé = dernier mois ÷ meilleur mois (logique testée) | non |
+| `estimate.rs` | temps restant « à ton rythme » et temps avant la fin de la charge, appris sur l'historique (décharge pondérée, les dernières 24 h comptent double), arrondis et textes de l'infobulle (logique testée) | non |
 | `known.rs` | appareils déjà vus (`known-devices.json`) : dernière batterie et dernière fois vu, pour les afficher « Non connecté » ; écriture immédiate pour un nouvel appareil, sinon au plus toutes les 15 min et à la fermeture (logique testée) | non |
 | `tray.rs` | une icône par appareil (emplacements stables), infobulle, menu clic droit | non |
 | `icon.rs` | dessin des icônes : pictogramme au trait du type d'appareil et pourcentage en 7 segments, anticrénelés, à n'importe quelle taille (logique pure, testée) | non |

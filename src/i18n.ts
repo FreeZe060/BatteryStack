@@ -22,6 +22,30 @@ const fr = {
   /** « 20 % » en français (espace avant %), « 20% » en anglais. */
   percent: (n: number) => `${n} %`,
 
+  /**
+   * Durée lisible, déjà arrondie côté Rust : « 40 min », « 6 h 20 »,
+   * « 14 h », « 2 j 5 h ». Même rendu que `format_minutes` dans
+   * src-tauri/src/estimate.rs (infobulles).
+   */
+  duration: (minutes: number) => {
+    const d = Math.floor(minutes / 1440);
+    const h = Math.floor((minutes % 1440) / 60);
+    const m = minutes % 60;
+    if (d > 0) return h > 0 ? `${d} j ${h} h` : `${d} j`;
+    if (h === 0) return `${m} min`;
+    return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, "0")}`;
+  },
+
+  /** Temps restant « à ton rythme » (voir src-tauri/src/estimate.rs). */
+  estimate: {
+    left: (d: string) => `≈ ${d} restantes`,
+    pace: "à ton rythme",
+    lowLeft: (d: string) => `Plus que ≈ ${d}, à recharger`,
+    full: (d: string) => `Plein dans ≈ ${d}`,
+    chargingFull: (d: string) => `En charge, plein dans ≈ ${d}`,
+    hint: "Calculé sur ta consommation des derniers jours, les plus récents comptant le plus.",
+  },
+
   loading: "Chargement…",
   refresh: "Actualiser",
   saveFailed: "Le réglage n'a pas été enregistré.",
@@ -239,6 +263,24 @@ export type Messages = typeof fr;
 const en: Messages = {
   locale: "en-US",
   percent: (n) => `${n}%`,
+
+  duration: (minutes) => {
+    const d = Math.floor(minutes / 1440);
+    const h = Math.floor((minutes % 1440) / 60);
+    const m = minutes % 60;
+    if (d > 0) return h > 0 ? `${d}d ${h}h` : `${d}d`;
+    if (h === 0) return `${m} min`;
+    return m === 0 ? `${h}h` : `${h}h ${String(m).padStart(2, "0")}m`;
+  },
+
+  estimate: {
+    left: (d) => `≈ ${d} left`,
+    pace: "at your pace",
+    lowLeft: (d) => `Only ≈ ${d} left, charge it`,
+    full: (d) => `Full in ≈ ${d}`,
+    chargingFull: (d) => `Charging, full in ≈ ${d}`,
+    hint: "Based on how you used it over the last few days, recent days counting most.",
+  },
 
   loading: "Loading…",
   refresh: "Refresh",

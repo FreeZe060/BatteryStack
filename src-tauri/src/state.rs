@@ -9,6 +9,7 @@
 //! valeurs à la lecture pour relâcher le verrou tout de suite.
 
 use crate::alerts::{FullChargeAlerts, LowBatteryAlerts};
+use crate::estimate::{self, Estimate};
 use crate::game_mode::{Pending, PendingQueue};
 use crate::health::{HealthStore, HealthView};
 use crate::history::{HistoryStore, Sample};
@@ -27,6 +28,8 @@ pub struct Shown {
     pub devices: Vec<Device>,
     /// Seuil d'alerte de chaque appareil visible, dans le même ordre.
     pub thresholds: Vec<u8>,
+    /// Temps restant de chaque appareil visible (infobulles), même ordre.
+    pub estimates: Vec<Estimate>,
     pub style: Style,
     pub widget: bool,
     /// Langue des infobulles : une nouvelle langue les fait réécrire.
@@ -168,6 +171,19 @@ impl AppState {
     /// Ce qui reste à écrire (à la fermeture de l'appli).
     pub fn pending_history_json(&self) -> Option<String> {
         self.history.lock().unwrap().take_pending_json()
+    }
+
+    /// Temps restant de chaque appareil, appris sur son historique
+    /// (voir `estimate.rs`). Même ordre que `devices`.
+    pub fn estimates(&self, devices: &[Device], now: u64) -> Vec<Estimate> {
+        let store = self.history.lock().unwrap();
+        devices
+            .iter()
+            .map(|d| {
+                let samples = store.history.samples(&d.id);
+                estimate::estimate(d.percent, d.is_charging(), samples, now)
+            })
+            .collect()
     }
 
     pub fn history(&self) -> BTreeMap<String, Vec<Sample>> {

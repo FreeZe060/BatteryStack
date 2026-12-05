@@ -4,6 +4,7 @@
 //! - `alerts.rs`   : quand notifier une batterie faible ;
 //! - `autostart.rs` : lancement au démarrage de Windows (registre) ;
 //! - `sources/`    : lecture des batteries (Bluetooth aujourd'hui, marques plus tard) ;
+//! - `estimate.rs` : temps restant « à ton rythme », appris sur l'historique ;
 //! - `game_mode.rs` : retenir les notifications pendant le plein écran ;
 //! - `health.rs`  : santé de la batterie, autonomie par charge mois après mois ;
 //! - `history.rs` : historique de 7 jours pour les courbes des réglages ;
@@ -26,6 +27,7 @@
 mod alerts;
 mod autostart;
 mod commands;
+mod estimate;
 mod game_mode;
 mod health;
 mod history;
@@ -81,6 +83,7 @@ pub fn run() {
             commands::close_summary,
             commands::get_history,
             commands::get_health,
+            commands::get_estimates,
             commands::get_language,
             commands::get_known_devices,
             commands::forget_device,

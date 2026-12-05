@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   type Device,
   type HealthView,
+  type Estimate,
   type KnownDevice,
   type Sample,
   type Settings,
@@ -10,6 +11,7 @@ import {
   getAutostart,
   getDevices,
   getHealth,
+  getEstimates,
   getHistory,
   getKnownDevices,
   getSettings,
@@ -85,6 +87,7 @@ export default function App() {
   const [refreshing, setRefreshing] = useState(false);
   const [history, setHistory] = useState<Record<string, Sample[]>>({});
   const [health, setHealth] = useState<Record<string, HealthView>>({});
+  const [estimates, setEstimates] = useState<Record<string, Estimate>>({});
   const [known, setKnown] = useState<KnownDevice[]>([]);
   const [view, setView] = useState<View>(viewFromHash);
   // Heure de référence des « vu il y a… », avancée chaque minute.
@@ -103,6 +106,10 @@ export default function App() {
       // Et peut-être complété le mois en cours du registre de santé.
       getHealth()
         .then(setHealth)
+        .catch(() => {});
+      // Et donc changé le temps restant appris sur cette courbe.
+      getEstimates()
+        .then(setEstimates)
         .catch(() => {});
       // Un appareil vient peut-être d'apparaître ou de disparaître.
       getKnownDevices()
@@ -261,6 +268,7 @@ export default function App() {
               <DeviceCard
                 key={d.id}
                 device={d}
+                estimate={estimates[d.id]}
                 defaultThreshold={threshold}
                 ownThreshold={settings.deviceThresholds[d.id]}
                 onThresholdChange={(value) => setDeviceThreshold(d.id, value)}

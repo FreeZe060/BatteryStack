@@ -10,6 +10,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 ### Ajouté
 
 - Santé de la batterie, mois après mois : BatteryStack mesure combien de temps chaque batterie tient sur une charge complète et le note chaque mois (24 mois gardés dans `health.json`). Les réglages montrent une barre par mois, la meilleure autonomie en pointillés et un verdict (« Comme neuve », « Bonne », « Fatiguée », « Usée ») dès le deuxième mois mesuré. Au premier lancement, le registre démarre avec l'historique des 7 derniers jours.
+- Temps restant « à ton rythme » : BatteryStack apprend la consommation de chaque appareil sur son historique (les jours récents comptent le plus) et affiche combien de temps il va encore tenir, ex. « Souris : 64 % · ≈ 6 h 20 restantes ». Pendant la charge : « plein dans ≈ 40 min ». Visible dans l'infobulle du tray, sur les cartes des réglages et dans le résumé. Rien ne s'affiche tant qu'il n'y a pas assez de mesures (2 h d'usage).
 
 ## [0.3.0] - 2026-12-05
 

@@ -1,5 +1,5 @@
 import { type CSSProperties, useState } from "react";
-import type { Device } from "../api";
+import type { Device, Estimate } from "../api";
 import { type Messages, useT } from "../i18n";
 import { Pictogram } from "./Pictogram";
 import { Switch } from "./controls";
@@ -106,19 +106,52 @@ export function BoltIcon() {
   );
 }
 
-/** Ligne sous le nom : l'état le plus utile du moment. */
-function DeviceMeta(props: { device: Device; level: Level }) {
-  const { device, level } = props;
+/** Petit sablier au trait, pour le temps restant. Suit la couleur du texte. */
+export function HourglassIcon() {
+  return (
+    <svg className="hourglass" viewBox="0 0 12 16" aria-hidden="true" focusable="false">
+      <path d="M2 1.5h8M2 14.5h8M3 1.5c0 3.5 3 4.5 3 6.5s-3 3-3 6.5M9 1.5c0 3.5-3 4.5-3 6.5s3 3 3 6.5" />
+      <path className="hourglass-sand" d="M4.2 13.6c.4-1.6 1.8-2.2 1.8-3 0 .8 1.4 1.4 1.8 3z" />
+    </svg>
+  );
+}
+
+/**
+ * Ligne sous le nom : l'état le plus utile du moment. Quand l'historique
+ * suffit, c'est le temps restant « à ton rythme » (ou avant la fin de la
+ * charge) ; sinon, le type d'appareil et sa source.
+ */
+function DeviceMeta(props: { device: Device; level: Level; estimate?: Estimate }) {
+  const { device, level, estimate } = props;
   const t = useT();
+  const toFull = estimate?.minutesToFull ?? null;
+  const left = estimate?.minutesLeft ?? null;
   if (device.charging) {
     return (
-      <span className="device-charge">
-        {device.percent >= 100 ? t.device.charged : t.device.charging}
+      <span className="device-charge" title={toFull !== null ? t.estimate.hint : undefined}>
+        {device.percent >= 100
+          ? t.device.charged
+          : toFull !== null
+            ? t.estimate.chargingFull(t.duration(toFull))
+            : t.device.charging}
       </span>
     );
   }
   if (level === "critical") {
-    return <span className="device-status">{t.device.low}</span>;
+    return (
+      <span className="device-status">
+        {left !== null ? t.estimate.lowLeft(t.duration(left)) : t.device.low}
+      </span>
+    );
+  }
+  if (left !== null) {
+    return (
+      <span className="device-estimate" title={t.estimate.hint}>
+        <HourglassIcon />
+        <span>{t.estimate.left(t.duration(left))}</span>
+        <span className="device-pace">{t.estimate.pace}</span>
+      </span>
+    );
   }
   return <>{describeDevice(t, device)}</>;
 }
@@ -129,6 +162,8 @@ function DeviceMeta(props: { device: Device; level: Level }) {
  */
 export function DeviceCard(props: {
   device: Device;
+  /** Temps restant appris sur l'historique, s'il y en a un. */
+  estimate?: Estimate;
   /** Seuil par défaut (curseur « Seuil de batterie faible »). */
   defaultThreshold: number;
   /** Seuil propre à cet appareil, s'il en a un. */
@@ -171,7 +206,7 @@ export function DeviceCard(props: {
             {device.name}
           </div>
           <div className="device-meta">
-            <DeviceMeta device={device} level={level} />
+            <DeviceMeta device={device} level={level} estimate={props.estimate} />
           </div>
         </div>
         <div className="device-percent" aria-label={t.device.percentLabel(device.percent)}>
