@@ -6,21 +6,41 @@ import { invoke } from "@tauri-apps/api/core";
 import { RollingNumber } from "./components/RollingNumber";
 import {
   type Device,
+  type Estimate,
   type Settings,
   getDevices,
+  getEstimates,
   getSettings,
   onDevicesUpdated,
 } from "./api";
-import { BoltIcon, batteryLevel, describeDevice } from "./components/DeviceCard";
+import {
+  BoltIcon,
+  HourglassIcon,
+  batteryLevel,
+  describeDevice,
+} from "./components/DeviceCard";
 import { Pictogram } from "./components/Pictogram";
 import { type Messages, useT } from "./i18n";
 
 /** Ligne sous le nom : ce qui compte le plus en ce moment. */
-function status(t: Messages, device: Device, threshold: number) {
+function status(t: Messages, device: Device, threshold: number, estimate?: Estimate) {
+  const toFull = estimate?.minutesToFull ?? null;
+  const left = estimate?.minutesLeft ?? null;
   if (device.charging) {
-    return device.percent >= 100 ? t.summary.statusCharged : t.summary.statusCharging;
+    if (device.percent >= 100) return t.summary.statusCharged;
+    return toFull !== null ? t.estimate.full(t.duration(toFull)) : t.summary.statusCharging;
   }
-  if (device.percent <= threshold) return t.summary.statusLow;
+  if (device.percent <= threshold) {
+    return left !== null ? t.estimate.lowLeft(t.duration(left)) : t.summary.statusLow;
+  }
+  if (left !== null) {
+    return (
+      <span className="cell-estimate">
+        <HourglassIcon />
+        {t.estimate.left(t.duration(left))}
+      </span>
+    );
+  }
   return describeDevice(t, device);
 }
 
@@ -41,6 +61,7 @@ export default function Summary() {
   const t = useT();
   const timeFormat = new Intl.DateTimeFormat(t.locale, { hour: "2-digit", minute: "2-digit" });
   const [devices, setDevices] = useState<Device[]>([]);
+  const [estimates, setEstimates] = useState<Record<string, Estimate>>({});
   const [settings, setSettings] = useState<Settings | null>(null);
   const [readAt, setReadAt] = useState(new Date());
 
@@ -48,6 +69,9 @@ export default function Summary() {
     const receive = (list: Device[]) => {
       setDevices(list);
       setReadAt(new Date());
+      getEstimates()
+        .then(setEstimates)
+        .catch(() => {});
     };
     getDevices().then(receive);
     getSettings().then(setSettings);
@@ -119,7 +143,7 @@ export default function Summary() {
                   <div className="cell-name" title={d.name}>
                     {d.name}
                   </div>
-                  <div className="cell-status">{status(t, d, thresholdOf(d.id))}</div>
+                  <div className="cell-status">{status(t, d, thresholdOf(d.id), estimates[d.id])}</div>
                 </div>
                 <div className="cell-percent">
                   <RollingNumber value={d.percent} />

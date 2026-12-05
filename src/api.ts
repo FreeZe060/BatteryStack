@@ -63,6 +63,17 @@ export const setAutostart = (enabled: boolean) => invoke<boolean>("set_autostart
 /** Historique des 7 derniers jours, par identifiant d'appareil. */
 export const getHistory = () => invoke<Record<string, Sample[]>>("get_history");
 
+/** Temps restant appris sur l'historique (voir src-tauri/src/estimate.rs), en minutes arrondies. */
+export type Estimate = {
+  /** Avant 0 %, à ton rythme ; absent en charge ou sans assez de mesures. */
+  minutesLeft: number | null;
+  /** Avant 100 %, pendant la charge. */
+  minutesToFull: number | null;
+};
+
+/** Temps restant des appareils connectés ; un appareil sans estimation n'y est pas. */
+export const getEstimates = () => invoke<Record<string, Estimate>>("get_estimates");
+
 /** Tous les appareils déjà vus, connectés d'abord. */
 export const getKnownDevices = () => invoke<KnownDevice[]>("get_known_devices");
 /** Oublie un appareil déconnecté ; renvoie la liste à jour. */

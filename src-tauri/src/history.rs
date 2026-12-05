@@ -104,6 +104,11 @@ impl History {
         after != before
     }
 
+    /// Les points d'un appareil (vide s'il n'en a pas), sans copie.
+    pub fn samples(&self, id: &str) -> &[Sample] {
+        self.devices.get(id).map(Vec::as_slice).unwrap_or(&[])
+    }
+
     /// Copie de tout l'historique, pour l'envoyer au front.
     pub fn snapshot(&self) -> BTreeMap<String, Vec<Sample>> {
         self.devices.clone()
