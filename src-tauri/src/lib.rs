@@ -6,6 +6,8 @@
 //! - `sources/`    : lecture des batteries (Bluetooth aujourd'hui, marques plus tard) ;
 //! - `game_mode.rs` : retenir les notifications pendant le plein écran ;
 //! - `history.rs` : historique de 7 jours pour les courbes des réglages ;
+//! - `i18n.rs`    : langue de l'interface (français ou anglais) ;
+//! - `known.rs`   : appareils déjà vus, affichés « Non connecté » quand ils disparaissent ;
 //! - `poller.rs`   : boucle qui lit les batteries toutes les N secondes ;
 //! - `tray.rs`     : icône de la zone de notification, infobulle, menu ;
 //! - `icon.rs`     : dessin des icônes (pictogramme + pourcentage) ;
@@ -25,7 +27,9 @@ mod autostart;
 mod commands;
 mod game_mode;
 mod history;
+mod i18n;
 mod icon;
+mod known;
 mod poller;
 pub mod settings;
 pub mod sources;
@@ -39,14 +43,27 @@ mod window;
 use state::AppState;
 use tauri::{Manager, RunEvent};
 
+/// Argument passé par l'installateur (voir `src-tauri/nsis/hooks.nsh`) pour
+/// fermer proprement l'appli avant une mise à jour ou une désinstallation :
+/// l'historique est enregistré et les icônes quittent la zone de notification.
+const QUIT_ARG: &str = "--quit";
+
+fn asks_to_quit<S: AsRef<str>>(args: &[S]) -> bool {
+    args.iter().any(|arg| arg.as_ref() == QUIT_ARG)
+}
+
 pub fn run() {
+    let quit_requested = asks_to_quit(&std::env::args().collect::<Vec<_>>());
     let app = tauri::Builder::default()
         // Doit être le premier plugin : si l'appli tourne déjà, la 2e instance
         // se ferme et demande à la 1re d'ouvrir ses réglages.
         // Sauf si c'est Windows qui la relance au démarrage : on ne veut pas
         // de fenêtre qui s'ouvre toute seule à l'ouverture de session.
+        // Avec `--quit`, c'est l'installateur qui demande à la 1re de se fermer.
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-            if !autostart::launched_at_startup(&args) {
+            if asks_to_quit(&args) {
+                app.exit(0);
+            } else if !autostart::launched_at_startup(&args) {
                 window::open_settings(app);
             }
         }))
@@ -61,13 +78,24 @@ pub fn run() {
             commands::open_settings,
             commands::close_summary,
             commands::get_history,
+            commands::get_language,
+            commands::get_known_devices,
+            commands::forget_device,
             commands::get_autostart,
             commands::set_autostart
         ])
-        .setup(|app| {
+        .setup(move |app| {
+            // `--quit` alors qu'aucune instance ne tournait : rien à fermer,
+            // on s'arrête avant de créer la moindre icône.
+            if quit_requested {
+                std::process::exit(0);
+            }
             let handle = app.handle().clone();
             let state = app.state::<AppState>();
             let settings = settings::load(&handle);
+            // Langue de Windows, ou celle choisie dans les réglages : avant
+            // tout texte affiché (notification, menu du tray…).
+            i18n::apply(settings.language);
             // Entrée de démarrage écrite par une ancienne version (sans
             // guillemets) ou pour un autre emplacement de l'exe : on la remet
             // d'aplomb pour que le prochain démarrage de Windows fonctionne.
@@ -81,12 +109,22 @@ pub fn run() {
                 let _ = handle
                     .notification()
                     .builder()
-                    .title("Raccourci du résumé indisponible")
-                    .body(format!("{error}. Choisis-en un autre dans les réglages."))
+                    .title(i18n::tr(
+                        "Raccourci du résumé indisponible",
+                        "Summary shortcut unavailable",
+                    ))
+                    .body(format!(
+                        "{error}. {}",
+                        i18n::tr(
+                            "Choisis-en un autre dans les réglages.",
+                            "Pick another one in the settings.",
+                        )
+                    ))
                     .show();
             }
             state.set_settings(settings);
             state.set_history(load_history(&handle));
+            state.set_known(load_known(&handle));
             tray::create(&handle)?;
             widget::init(&handle);
             state.set_waker(poller::start(handle));
@@ -96,10 +134,14 @@ pub fn run() {
         .expect("impossible de démarrer BatteryStack");
 
     app.run(|app, event| {
-        // Juste avant de quitter : on écrit les derniers points de l'historique.
+        // Juste avant de quitter : on écrit les derniers points de l'historique
+        // et les fiches des appareils connus.
         if let RunEvent::Exit = event {
             if let Some(json) = app.state::<AppState>().pending_history_json() {
                 history::save(app, &json);
+            }
+            if let Some(json) = app.state::<AppState>().pending_known_json() {
+                known::save(app, &json);
             }
         }
         // Par défaut, Tauri quitte quand la dernière fenêtre est fermée.
@@ -126,4 +168,29 @@ fn load_history(app: &tauri::AppHandle) -> history::HistoryStore {
         return history::HistoryStore::new(demo, true);
     }
     history::HistoryStore::new(history::load(app), false)
+}
+
+/// Appareils déjà vus au démarrage : le fichier sur le disque, ou en mode
+/// démo un clavier « vu hier » (jamais écrit sur le disque).
+fn load_known(app: &tauri::AppHandle) -> known::KnownStore {
+    if sources::demo::is_enabled() {
+        let mut demo = known::KnownDevices::default();
+        for device in sources::demo::known_seed(history::now()) {
+            demo.insert(device);
+        }
+        return known::KnownStore::new(demo, true);
+    }
+    known::KnownStore::new(known::load(app), false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn quit_seulement_avec_l_argument_exact() {
+        assert!(asks_to_quit(&["battery-stack.exe", "--quit"]));
+        assert!(!asks_to_quit(&["battery-stack.exe", "--autostart"]));
+        assert!(!asks_to_quit(&["battery-stack.exe", "--quitter"]));
+    }
 }
