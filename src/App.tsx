@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   type Device,
+  type DeviceWeek,
   type HealthView,
   type Estimate,
   type KnownDevice,
@@ -15,6 +16,7 @@ import {
   getHistory,
   getKnownDevices,
   getSettings,
+  getWeekReport,
   onDevicesUpdated,
   onShowView,
   refresh,
@@ -26,6 +28,7 @@ import { DeviceCard } from "./components/DeviceCard";
 import { KnownDeviceRow } from "./components/KnownDeviceRow";
 import { ShortcutField } from "./components/ShortcutField";
 import { HistoryChart } from "./components/HistoryChart";
+import { WeekReport } from "./components/WeekReport";
 import { BatteryHealth } from "./components/BatteryHealth";
 import { Pictogram } from "./components/Pictogram";
 import {
@@ -88,6 +91,7 @@ export default function App() {
   const [history, setHistory] = useState<Record<string, Sample[]>>({});
   const [health, setHealth] = useState<Record<string, HealthView>>({});
   const [estimates, setEstimates] = useState<Record<string, Estimate>>({});
+  const [weeks, setWeeks] = useState<DeviceWeek[]>([]);
   const [known, setKnown] = useState<KnownDevice[]>([]);
   const [view, setView] = useState<View>(viewFromHash);
   // « Signaler un appareil » depuis l'état vide : l'écran des appareils
@@ -113,6 +117,10 @@ export default function App() {
       // Et donc changé le temps restant appris sur cette courbe.
       getEstimates()
         .then(setEstimates)
+        .catch(() => {});
+      // Et le bilan de la semaine, calculé sur la même courbe.
+      getWeekReport()
+        .then(setWeeks)
         .catch(() => {});
       // Un appareil vient peut-être d'apparaître ou de disparaître.
       getKnownDevices()
@@ -324,6 +332,29 @@ export default function App() {
             <ChevronIcon />
           </button>
         )}
+      </Section>
+
+      <Section title={t.sections.week}>
+        <WeekReport
+          weeks={weeks.filter((w) => !settings.hiddenDevices.includes(w.id))}
+          // Connectés d'abord, puis ceux qui ne le sont pas, sans doublon.
+          devices={[...devices, ...known.filter((k) => !devices.some((d) => d.id === k.id))]}
+          history={history}
+          now={now}
+          footer={
+            <SettingRow
+              title={t.week.toggle}
+              description={t.week.toggleDescription}
+              control={
+                <Switch
+                  label={t.week.toggle}
+                  checked={settings.weeklyReport}
+                  onChange={(on) => update({ weeklyReport: on })}
+                />
+              }
+            />
+          }
+        />
       </Section>
 
       <Section title={t.sections.history}>
