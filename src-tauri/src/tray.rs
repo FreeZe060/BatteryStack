@@ -18,6 +18,7 @@
 //! - les emplacements sont créés dans l'ordre, jamais détruits : quand un
 //!   appareil disparaît, son icône est seulement masquée.
 
+use crate::estimate::{self, Estimate};
 use crate::i18n::{is_french, tr};
 use crate::icon::{self, Style};
 use crate::settings::Settings;
@@ -155,7 +156,13 @@ pub fn relabel(app: &AppHandle) {
 /// `devices` ne contient que les appareils visibles (non masqués).
 /// Si le widget de la barre des tâches est actif, c'est lui qui montre les
 /// appareils : on ne garde que l'icône principale, pour le menu.
-pub fn update(app: &AppHandle, all_devices: &[Device], settings: &Settings, style: Style) {
+pub fn update(
+    app: &AppHandle,
+    all_devices: &[Device],
+    estimates: &[Estimate],
+    settings: &Settings,
+    style: Style,
+) {
     let Some(state) = app.try_state::<TraySlots>() else {
         return;
     };
@@ -189,7 +196,7 @@ pub fn update(app: &AppHandle, all_devices: &[Device], settings: &Settings, styl
 
     // 3. Dessiner chaque appareil dans son emplacement.
     let mut used = vec![false; slots.icons.len()];
-    for (device, slot) in devices.iter().zip(&wanted) {
+    for ((device, slot), estimate) in devices.iter().zip(&wanted).zip(estimates) {
         let Some(index) = *slot else {
             continue;
         };
@@ -205,7 +212,10 @@ pub fn update(app: &AppHandle, all_devices: &[Device], settings: &Settings, styl
             style,
         );
         let _ = icon.set_icon(Some(Image::new_owned(pixels, style.size, style.size)));
-        let _ = icon.set_tooltip(Some(truncate(&tooltip(device), TOOLTIP_MAX_CHARS)));
+        let _ = icon.set_tooltip(Some(truncate(
+            &tooltip(device, estimate),
+            TOOLTIP_MAX_CHARS,
+        )));
         let _ = icon.set_visible(true);
     }
 
@@ -220,7 +230,7 @@ pub fn update(app: &AppHandle, all_devices: &[Device], settings: &Settings, styl
         let shows_devices = wanted.iter().any(Option::is_some);
         if !shows_devices {
             let _ = main.set_icon(Some(placeholder_image(style)));
-            let _ = main.set_tooltip(Some(main_tooltip(all_devices)));
+            let _ = main.set_tooltip(Some(main_tooltip(all_devices, estimates)));
         }
         let _ = main.set_visible(!shows_devices);
     }
@@ -228,7 +238,7 @@ pub fn update(app: &AppHandle, all_devices: &[Device], settings: &Settings, styl
 
 /// Infobulle de l'icône principale : la liste des appareils (utile quand
 /// le widget est actif), ou un message s'il n'y en a aucun.
-fn main_tooltip(devices: &[Device]) -> String {
+fn main_tooltip(devices: &[Device], estimates: &[Estimate]) -> String {
     if devices.is_empty() {
         return tr(
             "BatteryStack\nAucun appareil avec batterie détecté",
@@ -236,13 +246,18 @@ fn main_tooltip(devices: &[Device]) -> String {
         )
         .to_string();
     }
-    let lines: Vec<String> = devices.iter().map(tooltip).collect();
+    let lines: Vec<String> = devices
+        .iter()
+        .zip(estimates)
+        .map(|(device, estimate)| tooltip(device, estimate))
+        .collect();
     truncate(&lines.join("\n"), TOOLTIP_MAX_CHARS)
 }
 
-/// Texte de l'infobulle d'un appareil, ex. « Souris : 82 % · en charge »
-/// (en anglais « Mouse: 82% · charging », sans espaces typographiques).
-fn tooltip(device: &Device) -> String {
+/// Texte de l'infobulle d'un appareil, ex. « Souris : 82 % · ≈ 6 h 20
+/// restantes » ou « Souris : 64 % · en charge, plein dans ≈ 40 min »
+/// (en anglais « Mouse: 82% · ≈ 6h 20m left », sans espaces typographiques).
+fn tooltip(device: &Device, estimate: &Estimate) -> String {
     let mut text = if is_french() {
         format!("{} : {} %", device.name, device.percent)
     } else {
@@ -255,6 +270,7 @@ fn tooltip(device: &Device) -> String {
             tr(" · en charge", " · charging")
         });
     }
+    text.push_str(&estimate::tooltip_suffix(estimate, is_french()));
     text
 }
 

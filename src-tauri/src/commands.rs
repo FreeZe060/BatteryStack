@@ -6,6 +6,7 @@
 //! de retour sont convertis en JSON automatiquement grâce à serde.
 
 use crate::autostart;
+use crate::estimate::Estimate;
 use crate::history::Sample;
 use crate::i18n;
 use crate::known::{self, KnownDeviceView};
@@ -111,6 +112,20 @@ pub fn set_autostart(enabled: bool) -> Result<bool, String> {
 #[tauri::command]
 pub fn get_history(state: State<AppState>) -> BTreeMap<String, Vec<Sample>> {
     state.history()
+}
+
+/// Temps restant de chaque appareil connecté, appris sur son historique
+/// (voir `estimate.rs`). Un appareil sans assez de mesures n'y est pas.
+#[tauri::command]
+pub fn get_estimates(state: State<AppState>) -> BTreeMap<String, Estimate> {
+    let devices = state.devices();
+    let estimates = state.estimates(&devices, crate::history::now());
+    devices
+        .into_iter()
+        .zip(estimates)
+        .filter(|(_, e)| !e.is_empty())
+        .map(|(d, e)| (d.id, e))
+        .collect()
 }
 
 /// Langue de l'interface, une fois « Auto » résolu : `"fr"` ou `"en"`.
