@@ -7,6 +7,8 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.3.0] - 2026-12-05
+
 ### Ajouté
 
 - Interface en anglais : réglages, résumé, menu et infobulles du tray, notifications. La langue suit celle de Windows (français si Windows est en français, anglais sinon) et peut être forcée dans Réglages > Général > Langue.
@@ -76,6 +78,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 - Carte par appareil avec pictogramme, grand pourcentage et jauge en forme de pile ; un repère sur chaque jauge suit le seuil d'alerte en direct.
 - Interrupteurs, curseur et liste déroulante dessinés comme ceux de Windows 11, avec focus clavier visible et prise en charge du contraste élevé.
 
-[Non publié]: https://github.com/FreeZe060/BatteryStack/compare/v0.2.0...HEAD
+[Non publié]: https://github.com/FreeZe060/BatteryStack/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/FreeZe060/BatteryStack/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/FreeZe060/BatteryStack/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/FreeZe060/BatteryStack/releases/tag/v0.1.0

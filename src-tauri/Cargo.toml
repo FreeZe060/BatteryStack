@@ -1,6 +1,6 @@
 [package]
 name = "battery-stack"
-version = "0.2.0"
+version = "0.3.0"
 description = "Batterie des périphériques sans fil dans la zone de notification Windows"
 authors = ["Tim Vannson"]
 license = "MIT"
