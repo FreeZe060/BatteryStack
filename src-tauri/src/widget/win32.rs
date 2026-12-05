@@ -64,14 +64,15 @@ use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::Input::KeyboardAndMouse::{TrackMouseEvent, TME_LEAVE, TRACKMOUSEEVENT};
 use windows::Win32::UI::Shell::{
     SHAppBarMessage, SHQueryUserNotificationState, ABM_GETSTATE, ABS_AUTOHIDE, APPBARDATA,
-    QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
+    QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, FindWindowExW, FindWindowW, GetClassNameW,
-    GetDesktopWindow, GetForegroundWindow, GetShellWindow, GetWindowRect, IsIconic,
-    IsWindowVisible, KillTimer, LoadCursorW, RegisterClassExW, RegisterWindowMessageW, SetTimer,
-    SetWindowPos, ShowWindow, SystemParametersInfoW, EVENT_SYSTEM_FOREGROUND, HWND_TOPMOST,
-    IDC_HAND, MA_NOACTIVATE, SPI_GETCLIENTAREAANIMATION, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+    GetDesktopWindow, GetForegroundWindow, GetShellWindow, GetWindow, GetWindowLongW,
+    GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible, KillTimer, LoadCursorW,
+    RegisterClassExW, RegisterWindowMessageW, SetTimer, SetWindowPos, ShowWindow,
+    SystemParametersInfoW, EVENT_SYSTEM_FOREGROUND, GWL_EXSTYLE, GW_OWNER, HWND_TOPMOST, IDC_HAND,
+    MA_NOACTIVATE, SPI_GETCLIENTAREAANIMATION, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
     SWP_SHOWWINDOW, SW_HIDE, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, ULW_ALPHA, WINEVENT_OUTOFCONTEXT,
     WM_DISPLAYCHANGE, WM_DPICHANGED, WM_LBUTTONUP, WM_MOUSEACTIVATE, WM_MOUSEMOVE,
     WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
@@ -94,6 +95,8 @@ const KEEP_ON_TOP_EVERY: u32 = 5;
 const FAST_TIMER_MS: u32 = 100;
 /// 30 × 100 ms : le temps qu'un jeu bascule en plein écran.
 const FAST_TICKS: u32 = 30;
+/// Vérifications positives d'affilée avant de se cacher (≈ 100 ms).
+const HIDE_AFTER: u32 = 2;
 /// Espace entre le widget et la zone de notification, à 100 %.
 const MARGIN: f32 = 8.0;
 
@@ -124,6 +127,10 @@ struct Widget {
     /// Caché à cause du plein écran ou du masquage automatique : le
     /// minuteur le réaffichera quand ça cessera.
     hidden_by_system: bool,
+    /// Vérifications « plein écran » positives d'affilée. On ne se cache
+    /// qu'à partir de `HIDE_AFTER` : un menu ou un panneau de Windows qui
+    /// passe un instant au premier plan ne fait plus clignoter le widget.
+    hide_votes: u32,
     /// Tics du minuteur de routine, pour `KEEP_ON_TOP_EVERY`.
     ticks: u32,
     /// Tics restants du minuteur rapide (0 : arrêté).
@@ -235,6 +242,7 @@ fn create() -> Option<Widget> {
             placed: None,
             text: None,
             hidden_by_system: false,
+            hide_votes: 0,
             ticks: 0,
             fast_ticks_left: 0,
         })
@@ -249,7 +257,6 @@ fn redraw(widget: &mut Widget) {
         hide(widget);
         return;
     };
-    widget.hidden_by_system = should_hide(taskbar);
     if widget.items.is_empty() || widget.hidden_by_system {
         hide(widget);
         return;
@@ -397,6 +404,21 @@ fn position(taskbar: HWND, frame: &Frame, scale: f32) -> Option<(i32, i32)> {
     (x > bar.left).then_some((x, y))
 }
 
+/// Met à jour `hidden_by_system`. Se cacher demande `HIDE_AFTER`
+/// vérifications positives d'affilée ; réapparaître est immédiat.
+/// Renvoie `true` si l'état a changé.
+fn update_hidden(widget: &mut Widget, taskbar: HWND) -> bool {
+    widget.hide_votes = if should_hide(taskbar) {
+        widget.hide_votes.saturating_add(1)
+    } else {
+        0
+    };
+    let hidden = widget.hide_votes >= HIDE_AFTER;
+    let changed = hidden != widget.hidden_by_system;
+    widget.hidden_by_system = hidden;
+    changed
+}
+
 /// Plein écran (jeu, vidéo, présentation) ou barre en masquage automatique.
 fn should_hide(taskbar: HWND) -> bool {
     if foreground_is_fullscreen(taskbar) {
@@ -406,7 +428,11 @@ fn should_hide(taskbar: HWND) -> bool {
     unsafe {
         let fullscreen = matches!(
             SHQueryUserNotificationState(),
-            Ok(QUNS_BUSY | QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE)
+            // Pas `QUNS_BUSY` : Windows le renvoie aussi quand un de ses
+            // panneaux est ouvert (météo, menu de la barre…). Les fenêtres
+            // plein écran qu'il signale sont détectées par
+            // `foreground_is_fullscreen`.
+            Ok(QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE)
         );
         let mut data = APPBARDATA {
             cbSize: std::mem::size_of::<APPBARDATA>() as u32,
@@ -433,6 +459,23 @@ fn foreground_is_fullscreen(taskbar: HWND) -> bool {
         {
             return false;
         }
+        // Les panneaux et menus de Windows (météo, clic droit sur la barre,
+        // zone de notification…) sont souvent des fenêtres transparentes
+        // grandes comme l'écran. Ils appartiennent à l'explorateur, n'ont
+        // pas de bouton dans la barre des tâches (fenêtre outil, « sans
+        // activation » ou possédée par une autre) : un jeu, jamais.
+        let mut shell_pid = 0;
+        let mut window_pid = 0;
+        GetWindowThreadProcessId(taskbar, Some(&mut shell_pid));
+        GetWindowThreadProcessId(window, Some(&mut window_pid));
+        let ex_style = GetWindowLongW(window, GWL_EXSTYLE) as u32;
+        let flyout_style = WS_EX_TOOLWINDOW.0 | WS_EX_NOACTIVATE.0;
+        if window_pid == shell_pid
+            || ex_style & flyout_style != 0
+            || GetWindow(window, GW_OWNER).is_ok_and(|owner| !owner.is_invalid())
+        {
+            return false;
+        }
         // Le bureau (fond d'écran) et la barre des tâches couvrent eux
         // aussi l'écran ou y touchent : ce ne sont pas des jeux.
         let mut class = [0u16; 32];
@@ -440,7 +483,13 @@ fn foreground_is_fullscreen(taskbar: HWND) -> bool {
         let class = String::from_utf16_lossy(&class[..len.min(class.len())]);
         if matches!(
             class.as_str(),
-            "Progman" | "WorkerW" | "Shell_TrayWnd" | "Shell_SecondaryTrayWnd"
+            "Progman"
+                | "WorkerW"
+                | "Shell_TrayWnd"
+                | "Shell_SecondaryTrayWnd"
+                | "Windows.UI.Core.CoreWindow"
+                | "XamlExplorerHostIslandWindow"
+                | "Xaml_WindowedPopupClass"
         ) {
             return false;
         }
@@ -659,6 +708,9 @@ unsafe extern "system" fn on_foreground_change(
     _time: u32,
 ) {
     with_widget(|widget| {
+        if let Ok(taskbar) = FindWindowW(w!("Shell_TrayWnd"), None) {
+            update_hidden(widget, taskbar);
+        }
         redraw(widget);
         // Le jeu peut prendre tout l'écran un peu après avoir pris la main :
         // on surveille de près pendant quelques secondes.
@@ -674,11 +726,10 @@ fn recheck_hidden(widget: &mut Widget) -> bool {
     let Ok(taskbar) = (unsafe { FindWindowW(w!("Shell_TrayWnd"), None) }) else {
         return false;
     };
-    let hide_now = should_hide(taskbar);
-    if hide_now != widget.hidden_by_system {
+    if update_hidden(widget, taskbar) {
         redraw(widget);
     }
-    hide_now
+    widget.hidden_by_system
 }
 
 /// Exécute `f` sur le widget s'il existe et n'est pas déjà en cours d'usage
