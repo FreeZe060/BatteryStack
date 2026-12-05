@@ -11,6 +11,7 @@ use crate::history::Sample;
 use crate::i18n;
 use crate::known::{self, KnownDeviceView};
 use crate::poller;
+use crate::report::DeviceWeek;
 use crate::settings::{self, Settings};
 use crate::sources::Device;
 use crate::state::AppState;
@@ -126,6 +127,13 @@ pub fn get_estimates(state: State<AppState>) -> BTreeMap<String, Estimate> {
         .filter(|(_, e)| !e.is_empty())
         .map(|(d, e)| (d.id, e))
         .collect()
+}
+
+/// La semaine de chaque appareil qui a servi, du plus utilisé au moins
+/// utilisé (voir `report.rs`).
+#[tauri::command]
+pub fn get_week_report(state: State<AppState>) -> Vec<DeviceWeek> {
+    state.week_report(crate::history::now())
 }
 
 /// Langue de l'interface, une fois « Auto » résolu : `"fr"` ou `"en"`.

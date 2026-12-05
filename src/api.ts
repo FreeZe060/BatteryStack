@@ -47,6 +47,8 @@ export type Settings = {
   taskbarWidget: boolean;
   /** Langue de l'interface : « auto » suit Windows (voir src/i18n.ts). */
   language: LanguageChoice;
+  /** Notification du dimanche soir qui résume la semaine. */
+  weeklyReport: boolean;
 };
 
 /** Un point d'historique : `[horodatage Unix en s, pourcentage, 1 si en charge]`. */
@@ -73,6 +75,19 @@ export type Estimate = {
 
 /** Temps restant des appareils connectés ; un appareil sans estimation n'y est pas. */
 export const getEstimates = () => invoke<Record<string, Estimate>>("get_estimates");
+
+/** La semaine d'un appareil (voir src-tauri/src/report.rs). */
+export type DeviceWeek = {
+  id: string;
+  /** Heures où l'appareil était allumé. */
+  usedHours: number;
+  /** Jours (du calendrier) qu'une charge complète a tenu ; null sans assez de mesures. */
+  daysPerCharge: number | null;
+  charges: number;
+};
+
+/** Les appareils qui ont servi cette semaine, du plus utilisé au moins utilisé. */
+export const getWeekReport = () => invoke<DeviceWeek[]>("get_week_report");
 
 /** Tous les appareils déjà vus, connectés d'abord. */
 export const getKnownDevices = () => invoke<KnownDevice[]>("get_known_devices");
