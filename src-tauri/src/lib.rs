@@ -9,6 +9,7 @@
 //! - `history.rs` : historique de 7 jours pour les courbes des réglages ;
 //! - `i18n.rs`    : langue de l'interface (français ou anglais) ;
 //! - `known.rs`   : appareils déjà vus, affichés « Non connecté » quand ils disparaissent ;
+//! - `report.rs`   : rapport de fin de semaine (réglages et notification du dimanche soir) ;
 //! - `poller.rs`   : boucle qui lit les batteries toutes les N secondes ;
 //! - `tray.rs`     : icône de la zone de notification, infobulle, menu ;
 //! - `icon.rs`     : dessin des icônes (pictogramme + pourcentage) ;
@@ -33,6 +34,7 @@ mod i18n;
 mod icon;
 mod known;
 mod poller;
+mod report;
 pub mod settings;
 pub mod sources;
 mod state;
@@ -80,6 +82,7 @@ pub fn run() {
             commands::open_settings,
             commands::close_summary,
             commands::get_history,
+            commands::get_week_report,
             commands::get_estimates,
             commands::get_language,
             commands::get_known_devices,
@@ -128,6 +131,7 @@ pub fn run() {
             state.set_settings(settings);
             state.set_history(load_history(&handle));
             state.set_known(load_known(&handle));
+            state.set_last_report(report::load_last(&handle));
             tray::create(&handle)?;
             widget::init(&handle);
             state.set_waker(poller::start(handle));

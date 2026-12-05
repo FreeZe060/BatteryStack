@@ -135,6 +135,16 @@ se remplissent l'une après l'autre à l'ouverture.
 - Les calculs (autonomie, recharges, usure) sont dans `src/history.ts`,
   fonctions pures.
 
+### `src/components/WeekReport.tsx`
+
+- `WeekReport` : section « Cette semaine ». En haut, le temps d'utilisation
+  en grand (`.week-number`, dégradé du texte vers `--accent`) et une barre
+  par jour pour l'appareil le plus utilisé, aujourd'hui en plein ; puis une
+  ligne par appareil (`.week-device`) avec « jours par charge » à droite ;
+  en bas, l'interrupteur de la notification du dimanche (un `SettingRow`
+  passé en `footer`). Mêmes chiffres que la notification (`report.rs`).
+- `dailyHours(samples, today)` : heures d'utilisation par jour local.
+
 ### `src/components/Pictogram.tsx`
 
 Pictogrammes au trait des types d'appareil, sur la même grille 24 × 24 que les

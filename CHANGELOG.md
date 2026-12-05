@@ -9,6 +9,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Bilan de la semaine : nouvelle section « Cette semaine » dans les réglages, avec le temps d'utilisation sur 7 jours, une barre par jour, et pour chaque appareil combien de jours une charge a tenu et le nombre de recharges. Le dimanche à partir de 19 h, une notification résume la semaine (« 18 h d'utilisation. Ta souris a tenu 3,2 jours par charge, ton casque 1,1 jour. »), une seule fois par semaine ; réglage « Rapport du dimanche soir » pour la couper.
 - Temps restant « à ton rythme » : BatteryStack apprend la consommation de chaque appareil sur son historique (les jours récents comptent le plus) et affiche combien de temps il va encore tenir, ex. « Souris : 64 % · ≈ 6 h 20 restantes ». Pendant la charge : « plein dans ≈ 40 min ». Visible dans l'infobulle du tray, sur les cartes des réglages et dans le résumé. Rien ne s'affiche tant qu'il n'y a pas assez de mesures (2 h d'usage).
 
 ## [0.3.0] - 2026-12-05
