@@ -59,6 +59,7 @@ const fr = {
 
   sections: {
     devices: "Appareils",
+    week: "Cette semaine",
     history: "Historique sur 7 jours",
     health: "Santé de la batterie",
     alerts: "Alertes",
@@ -201,6 +202,28 @@ const fr = {
     barPending: (month: string) => `${month} : pas encore assez d'usage`,
   },
 
+  week: {
+    empty:
+      "Ton premier bilan arrive après quelques heures d'utilisation : temps de jeu, autonomie par charge et recharges de la semaine.",
+    usedLabel: "d'utilisation sur 7 jours",
+    /** « 18 h », arrondi à l'heure (« moins d'1 h » en dessous). */
+    hours: (h: number) => (h < 1 ? "< 1 h" : `${Math.round(h)} h`),
+    dailyLabel: (name: string) => `Heures d'utilisation de ${name}, jour par jour`,
+    dayTitle: (day: string, h: string) => `${day} : ${h}`,
+    on: (h: string) => `${h} d'usage`,
+    /** « 3,2 jours », « 1 jour » : même rendu que la notification. */
+    days: (d: number) => {
+      const r = Math.round(d * 10) / 10;
+      const n = Number.isInteger(r) ? String(r) : r.toFixed(1).replace(".", ",");
+      return `${n} jour${r >= 2 ? "s" : ""}`;
+    },
+    perCharge: "par charge",
+    toMeasure: "à mesurer",
+    charges: (n: number) => (n === 0 ? "aucune recharge" : n === 1 ? "1 recharge" : `${n} recharges`),
+    toggle: "Rapport du dimanche soir",
+    toggleDescription: "Une notification résume ta semaine le dimanche à partir de 19 h.",
+  },
+
   known: {
     title: "Tous les appareils",
     back: "Retour aux réglages",
@@ -331,6 +354,7 @@ const en: Messages = {
 
   sections: {
     devices: "Devices",
+    week: "This week",
     history: "Last 7 days",
     health: "Battery health",
     alerts: "Alerts",
@@ -458,6 +482,26 @@ const en: Messages = {
     chartLabel: (name) => `${name} runtime per charge, month by month`,
     barTitle: (month, h, used) => `${month}: ${h} per charge (${used} h of use measured)`,
     barPending: (month) => `${month}: not enough use yet`,
+  },
+
+  week: {
+    empty:
+      "Your first recap shows up after a few hours of use: play time, runtime per charge and charges over the week.",
+    usedLabel: "of use over 7 days",
+    hours: (h) => (h < 1 ? "< 1 h" : `${Math.round(h)} h`),
+    dailyLabel: (name) => `${name} hours of use, day by day`,
+    dayTitle: (day, h) => `${day}: ${h}`,
+    on: (h) => `${h} of use`,
+    days: (d) => {
+      const r = Math.round(d * 10) / 10;
+      const n = Number.isInteger(r) ? String(r) : r.toFixed(1);
+      return `${n} day${r === 1 ? "" : "s"}`;
+    },
+    perCharge: "per charge",
+    toMeasure: "measuring",
+    charges: (n) => (n === 0 ? "no charge" : n === 1 ? "1 charge" : `${n} charges`),
+    toggle: "Sunday evening recap",
+    toggleDescription: "A notification sums up your week on Sunday from 7 pm.",
   },
 
   known: {
