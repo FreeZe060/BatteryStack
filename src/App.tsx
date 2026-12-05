@@ -83,6 +83,9 @@ export default function App() {
   const [history, setHistory] = useState<Record<string, Sample[]>>({});
   const [known, setKnown] = useState<KnownDevice[]>([]);
   const [view, setView] = useState<View>(viewFromHash);
+  // « Signaler un appareil » depuis l'état vide : l'écran des appareils
+  // s'ouvre directement sur la section « Contribuer ».
+  const [focusReport, setFocusReport] = useState(false);
   // Heure de référence des « vu il y a… », avancée chaque minute.
   const [now, setNow] = useState(() => new Date());
 
@@ -122,7 +125,8 @@ export default function App() {
   // rechargement de la page (F5) garde le même écran.
   useEffect(() => {
     window.history.replaceState(null, "", view === "appareils" ? "#appareils" : "#");
-    window.scrollTo(0, 0);
+    // Sauf si l'écran doit s'ouvrir sur « Contribuer » (Devices s'en charge).
+    if (!(view === "appareils" && focusReport)) window.scrollTo(0, 0);
   }, [view]);
 
   // Chaque modification est enregistrée tout de suite : pas de bouton « Valider ».
@@ -200,8 +204,12 @@ export default function App() {
         known={known}
         settings={settings}
         now={now}
-        onBack={() => setView("reglages")}
+        onBack={() => {
+          setFocusReport(false);
+          setView("reglages");
+        }}
         onForget={forget}
+        focusReport={focusReport}
       />
     );
   }
@@ -245,6 +253,16 @@ export default function App() {
                 {away.length > 0 ? t.empty.noneConnected : t.empty.title}
               </div>
               <p className="setting-description">{t.empty.body}</p>
+              <button
+                type="button"
+                className="link-button"
+                onClick={() => {
+                  setFocusReport(true);
+                  setView("appareils");
+                }}
+              >
+                {t.report.emptyLink}
+              </button>
             </div>
           </div>
         ) : (
