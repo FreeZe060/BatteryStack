@@ -3,6 +3,7 @@ import type { Device } from "../api";
 import { type Messages, useT } from "../i18n";
 import { Pictogram } from "./Pictogram";
 import { Switch } from "./controls";
+import { RollingNumber } from "./RollingNumber";
 
 /** Niveau d'une batterie, avec les mêmes règles que la couleur du tray. */
 export type Level = "critical" | "warning" | "good";
@@ -174,7 +175,7 @@ export function DeviceCard(props: {
           </div>
         </div>
         <div className="device-percent" aria-label={t.device.percentLabel(device.percent)}>
-          {device.percent}
+          <RollingNumber value={device.percent} />
           <span className="unit">%</span>
         </div>
       </div>
