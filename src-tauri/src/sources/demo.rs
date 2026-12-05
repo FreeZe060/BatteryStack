@@ -8,6 +8,7 @@
 //! toutes les quelques secondes au lieu d'une minute.
 
 use super::{BatterySource, Device, DeviceKind};
+use crate::health::{month_key, Month};
 use crate::history::Sample;
 use crate::known::KnownDevice;
 use std::time::Duration;
@@ -162,6 +163,34 @@ pub fn history_seed(now: u64) -> Vec<(String, Vec<Sample>)> {
                 t += STEP;
             }
             (format!("demo:{key}"), samples)
+        })
+        .collect()
+}
+
+/// Un an de santé inventé pour les appareils démo : la souris s'use
+/// doucement (46 h par charge au début, 41 h aujourd'hui), le casque
+/// davantage, et le mois en cours n'a pas encore assez de mesures.
+pub fn health_seed(now: u64) -> Vec<(String, std::collections::BTreeMap<String, Month>)> {
+    const H: u64 = 3600;
+    const MONTH: u64 = 30 * 24 * H;
+    // (clé, autonomie du 1er mois en h, perte par mois en h, usage par mois en h)
+    let profiles: [(&str, f64, f64, u64); 2] =
+        [("souris", 46.0, 0.45, 120), ("casque", 15.0, 0.3, 90)];
+    profiles
+        .into_iter()
+        .map(|(key, first, loss, used)| {
+            let months = (0..12u64)
+                .map(|i| {
+                    let t = now - (11 - i) * MONTH;
+                    // Petite variation d'un mois à l'autre, sans hasard.
+                    let wobble = [0.0, 0.6, -0.4, 0.3, -0.2][(i % 5) as usize];
+                    let hours = first - loss * i as f64 + wobble;
+                    let used = if i == 11 { 3 } else { used };
+                    let dropped = (used as f64 / hours * 100.0).round() as u32;
+                    (month_key(t), Month(dropped, used * H))
+                })
+                .collect();
+            (format!("demo:{key}"), months)
         })
         .collect()
 }

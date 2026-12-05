@@ -7,6 +7,10 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- Santé de la batterie, mois après mois : BatteryStack mesure combien de temps chaque batterie tient sur une charge complète et le note chaque mois (24 mois gardés dans `health.json`). Les réglages montrent une barre par mois, la meilleure autonomie en pointillés et un verdict (« Comme neuve », « Bonne », « Fatiguée », « Usée ») dès le deuxième mois mesuré. Au premier lancement, le registre démarre avec l'historique des 7 derniers jours.
+
 ## [0.3.0] - 2026-12-05
 
 ### Ajouté
