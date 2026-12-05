@@ -10,6 +10,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 ### Ajouté
 
 - Base d'appareils participative : dans « Tous les appareils », la section « Contribuer » cherche les appareils branchés que BatteryStack ne sait pas encore lire et permet d'en signaler un en un clic. Le texte exact du rapport (identifiants USB, marque, modèle, collections HID) s'affiche avant l'envoi ; le bouton ouvre une issue GitHub préremplie que l'utilisateur relit et envoie lui-même. Ni numéro de série, ni nom d'utilisateur, ni appareil Bluetooth. Accessible aussi depuis l'état « Aucun appareil détecté ».
+- Temps restant « à ton rythme » : BatteryStack apprend la consommation de chaque appareil sur son historique (les jours récents comptent le plus) et affiche combien de temps il va encore tenir, ex. « Souris : 64 % · ≈ 6 h 20 restantes ». Pendant la charge : « plein dans ≈ 40 min ». Visible dans l'infobulle du tray, sur les cartes des réglages et dans le résumé. Rien ne s'affiche tant qu'il n'y a pas assez de mesures (2 h d'usage).
 
 ## [0.3.0] - 2026-12-05
 
