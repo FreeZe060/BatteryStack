@@ -62,3 +62,13 @@ cargo test
 cd ..
 npm run build
 ```
+
+## Ajouter un appareil signalé depuis l'appli
+
+Les utilisateurs signalent leurs appareils non reconnus avec le bouton « Signaler » (écran « Tous les appareils » > Contribuer). Chaque signalement arrive en issue avec les étiquettes `device support` et `from app`, et contient déjà l'identifiant USB (`VID:PID`), la marque, le modèle et les collections HID de l'appareil. C'est un bon point de départ pour une première contribution :
+
+1. **Marque déjà prise en charge** (Razer, SteelSeries, Corsair…) : il manque souvent juste le modèle. Ajoute son `pid` dans la liste `MODELS` de `src-tauri/src/sources/<marque>/mod.rs`, avec une source publique pour le protocole (projet open source compatible MIT, documentation du fabricant).
+2. **Nouvelle marque** : suis « Ajouter une source » dans [`docs/architecture.md`](docs/architecture.md), puis branche la marque dans `contribute::is_supported` pour qu'elle disparaisse de la liste « à signaler ».
+3. Dans la pull request, cite l'issue (`Closes #N`) et précise si l'appareil a été testé sur du vrai matériel ; sinon, marque-le « Not tested » dans le tableau des appareils du README.
+
+Ne copie pas de code sous licence GPL : réécris d'après la description du protocole.

@@ -37,6 +37,7 @@ Si tu viens de Node : `src-tauri/` joue le rôle d'un back qui tourne en continu
 | `settings.rs` | réglages lus et écrits en JSON (testé) | non |
 | `i18n.rs` | langue de l'interface : celle de Windows (`GetUserDefaultUILanguage`) ou celle forcée dans les réglages ; `tr("…", "…")` choisit le texte (choix testé) | non |
 | `commands.rs` | fonctions appelées par React avec `invoke()` | non |
+| `contribute.rs` | base participative : liste les appareils HID branchés qu'aucune source ne lit (hors Bluetooth), prépare le rapport et l'adresse d'issue GitHub préremplie, et n'ouvre que cette adresse (`ShellExecuteW`) ; tout est testé sauf l'énumération HID | en partie |
 | `widget/render.rs` | dessin du widget : pastilles en verre, pictogramme, pourcentage, jauge (testé sans Windows) | non |
 | `widget/win32.rs` | fenêtre native du widget : position, premier plan, plein écran, souris | oui |
 | `window.rs` | ouverture de la fenêtre de réglages, sur l'écran demandé (réglages ou « Tous les appareils ») | non |
@@ -137,6 +138,8 @@ Optionnel (`taskbarWidget` dans les réglages). C'est une fenêtre Win32 sans We
 Pour une marque à dongle, `sources/razer/` sert de modèle : le protocole (fabriquer et lire des octets) va dans un fichier sans dépendance au matériel, testé unitairement ; l'accès HID reste dans un petit module à part. Pour trouver les identifiants USB d'un appareil : `cargo run --example hid_scan`.
 
 Tray, infobulle, notifications et réglages fonctionnent sans autre changement.
+
+Pense aussi à `contribute::is_supported` : c'est elle qui retire un appareil de la liste « à signaler » une fois qu'une source sait le lire. Si la nouvelle source a une fonction `model_for`, ajoute-la dans son `match`.
 
 ## Limites connues
 

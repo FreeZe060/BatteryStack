@@ -34,6 +34,7 @@ BatteryStack reads the battery straight from the USB dongle or from Windows, and
 - **Game mode**: no notification while a game, a video or a presentation is fullscreen. They arrive grouped when you exit.
 - **Ctrl+Alt+B** (configurable) opens a glass panel with every battery at once.
 - **7-day history**: battery curve per device, real-world battery life, number of charges and a wear trend.
+- **Report a missing device in one click**: "All devices" > Contribute lists the plugged-in devices BatteryStack can't read yet and opens a prefilled GitHub issue with their USB IDs. You review it and send it yourself; no serial number, no user name.
 - **Settings window** in the Windows 11 style: native Mica background, light and dark themes, keyboard accessible, high contrast supported.
 
 <table>
@@ -101,7 +102,7 @@ Uninstall from **Windows Settings > Apps > Installed apps > BatteryStack**.
 
 \* In Bluetooth, PlayStation controllers only report their battery once another program (Steam, for example) has enabled their full reports.
 
-Your device is missing? [Open a "Device not detected" issue](https://github.com/FreeZe060/BatteryStack/issues/new?template=device-not-detected.yml): with its USB identifiers, it can often be added quickly.
+Your device is missing? In the app, open **All devices**, then **Contribute > Look for devices** and press **Report**: it opens a GitHub issue prefilled with the device's USB identifiers, ready to send. Without the app, [open a "Device not detected" issue](https://github.com/FreeZe060/BatteryStack/issues/new?template=device-not-detected.yml). With its USB identifiers, a device can often be added quickly.
 
 ## FAQ
 
@@ -135,7 +136,7 @@ It should not: BatteryStack only sends the battery request that the vendor app a
 
 ### Does it send data anywhere?
 
-No. BatteryStack has no network access, no telemetry and no account. Settings and history stay in `%APPDATA%\fr.freeze060.batterystack`.
+No. BatteryStack has no network access, no telemetry and no account. The only exception is up to you: **Report** on an unrecognized device opens a GitHub page in your browser, and nothing is sent until you press Create there. Settings and history stay in `%APPDATA%\fr.freeze060.batterystack`.
 
 ## Build from source
 

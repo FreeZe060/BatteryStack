@@ -19,6 +19,7 @@
 //! - `settings.rs` : réglages enregistrés en JSON ;
 //! - `state.rs`    : état partagé entre threads ;
 //! - `commands.rs` : fonctions appelées par React ;
+//! - `contribute.rs` : signaler un appareil non reconnu (issue GitHub préremplie) ;
 //! - `widget/`     : widget optionnel posé sur la barre des tâches ;
 //! - `window.rs`   : fenêtre de réglages, créée à la demande.
 //!
@@ -28,6 +29,7 @@
 mod alerts;
 mod autostart;
 mod commands;
+mod contribute;
 mod estimate;
 mod game_mode;
 mod health;
@@ -91,7 +93,9 @@ pub fn run() {
             commands::get_known_devices,
             commands::forget_device,
             commands::get_autostart,
-            commands::set_autostart
+            commands::set_autostart,
+            commands::scan_unknown_devices,
+            commands::open_device_report
         ])
         .setup(move |app| {
             // `--quit` alors qu'aucune instance ne tournait : rien à fermer,
