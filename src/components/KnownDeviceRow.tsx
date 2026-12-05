@@ -3,6 +3,7 @@ import type { KnownDevice } from "../api";
 import { seenAgo } from "../known";
 import { type Messages, useT } from "../i18n";
 import { BatteryGauge, BoltIcon, batteryLevel, describeDevice } from "./DeviceCard";
+import { RollingNumber } from "./RollingNumber";
 import { Pictogram } from "./Pictogram";
 
 /** Petite corbeille au trait, même grille que l'icône « Actualiser ». */
@@ -89,7 +90,7 @@ export function KnownDeviceRow(props: {
             }
           >
             <span className="known-percent">
-              {device.percent}
+              <RollingNumber value={device.percent} />
               <span className="unit">%</span>
             </span>
             <BatteryGauge percent={device.percent} threshold={threshold} level={level} />
