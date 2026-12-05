@@ -39,7 +39,7 @@ impl DemoSource {
             // l'icône passe par le vert, l'orange et le rouge (avec notification).
             demo_device(
                 "casque",
-                "Casque démo",
+                crate::i18n::tr("Casque démo", "Demo headset"),
                 DeviceKind::Headset,
                 100u32.saturating_sub((tick % 14) * 8) as u8,
                 Some(false),
@@ -51,7 +51,7 @@ impl DemoSource {
         if tick % 6 < 4 {
             devices.push(demo_device(
                 "manette",
-                "Manette démo",
+                crate::i18n::tr("Manette démo", "Demo controller"),
                 DeviceKind::Controller,
                 35,
                 // Comme une manette Bluetooth : l'état de charge est inconnu.
@@ -69,7 +69,7 @@ impl DemoSource {
         let percent = (64 + phase * 6).min(100) as u8;
         demo_device(
             "souris",
-            "Souris démo",
+            crate::i18n::tr("Souris démo", "Demo mouse"),
             DeviceKind::Mouse,
             percent,
             Some(phase < 9),
@@ -100,7 +100,7 @@ pub fn known_seed(now: u64) -> Vec<KnownDevice> {
     vec![
         KnownDevice {
             id: "demo:clavier".into(),
-            name: "Clavier démo".into(),
+            name: crate::i18n::tr("Clavier démo", "Demo keyboard").into(),
             source: "demo".into(),
             kind: DeviceKind::Keyboard,
             percent: 58,
@@ -110,7 +110,7 @@ pub fn known_seed(now: u64) -> Vec<KnownDevice> {
         },
         KnownDevice {
             id: "demo:ecouteurs".into(),
-            name: "Écouteurs démo".into(),
+            name: crate::i18n::tr("Écouteurs démo", "Demo earbuds").into(),
             source: "demo".into(),
             kind: DeviceKind::Headset,
             percent: 12,

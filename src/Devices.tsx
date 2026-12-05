@@ -6,7 +6,8 @@ import type { KnownDevice, Settings } from "./api";
 import { KnownDeviceRow } from "./components/KnownDeviceRow";
 import { Pictogram } from "./components/Pictogram";
 import { Section } from "./components/controls";
-import { presenceSummary, splitByPresence } from "./known";
+import { splitByPresence } from "./known";
+import { useT } from "./i18n";
 
 export function BackIcon() {
   return (
@@ -24,6 +25,7 @@ export default function Devices(props: {
   onForget: (id: string) => void;
 }) {
   const { known, settings, now } = props;
+  const t = useT();
   const { connected, away } = splitByPresence(known);
   const thresholdOf = (id: string) =>
     settings.deviceThresholds[id] ?? settings.lowBatteryThreshold;
@@ -35,15 +37,15 @@ export default function Devices(props: {
           type="button"
           className="back-button"
           onClick={props.onBack}
-          aria-label="Retour aux réglages"
-          title="Retour aux réglages"
+          aria-label={t.known.back}
+          title={t.known.back}
         >
           <BackIcon />
         </button>
         <div className="page-title">
-          <h1>Tous les appareils</h1>
+          <h1>{t.known.title}</h1>
           <p className="subtitle" aria-live="polite">
-            {presenceSummary(connected.length, away.length)}
+            {t.known.presence(connected.length, away.length)}
           </p>
         </div>
       </header>
@@ -54,21 +56,15 @@ export default function Devices(props: {
             <Pictogram kind="other" />
           </div>
           <div>
-            <div className="setting-title">Aucun appareil pour l'instant</div>
-            <p className="setting-description">
-              Dès qu'un casque, une souris ou une manette est détecté, BatteryStack s'en souvient
-              et l'affiche ici, même quand il est éteint.
-            </p>
+            <div className="setting-title">{t.known.emptyTitle}</div>
+            <p className="setting-description">{t.known.emptyBody}</p>
           </div>
         </div>
       ) : (
         <>
-          <Section title="Connectés">
+          <Section title={t.known.connectedTitle}>
             {connected.length === 0 ? (
-              <p className="known-empty">
-                Aucun appareil connecté. Allume-le ou branche son dongle, il passe ici à la
-                prochaine lecture.
-              </p>
+              <p className="known-empty">{t.known.noneConnected}</p>
             ) : (
               <ul className="card known-list">
                 {connected.map((d) => (
@@ -79,7 +75,7 @@ export default function Devices(props: {
           </Section>
 
           {away.length > 0 && (
-            <Section title="Non connectés">
+            <Section title={t.known.awaySection}>
               <ul className="card known-list">
                 {away.map((d) => (
                   <KnownDeviceRow
@@ -91,10 +87,7 @@ export default function Devices(props: {
                   />
                 ))}
               </ul>
-              <p className="known-note">
-                La batterie affichée est la dernière lue. Un appareil oublié revient tout seul
-                s'il est de nouveau détecté.
-              </p>
+              <p className="known-note">{t.known.note}</p>
             </Section>
           )}
         </>

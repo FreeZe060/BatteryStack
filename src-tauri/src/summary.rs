@@ -67,9 +67,13 @@ pub fn parse(text: &str) -> Result<Option<Shortcut>, String> {
     }
     // `parse` sait lire « Ctrl+Alt+B », « Shift+F9 »… `map_err` convertit
     // l'erreur du plugin en texte pour l'afficher dans les réglages.
-    text.parse::<Shortcut>()
-        .map(Some)
-        .map_err(|_| format!("« {text} » n'est pas un raccourci valide"))
+    text.parse::<Shortcut>().map(Some).map_err(|_| {
+        if crate::i18n::is_french() {
+            format!("« {text} » n'est pas un raccourci valide")
+        } else {
+            format!("\"{text}\" is not a valid shortcut")
+        }
+    })
 }
 
 /// Remplace le raccourci enregistré auprès de Windows. Renvoie une erreur
@@ -78,9 +82,13 @@ pub fn apply(app: &AppHandle, text: &str) -> Result<(), String> {
     let shortcuts = app.global_shortcut();
     let _ = shortcuts.unregister_all();
     if let Some(shortcut) = parse(text)? {
-        shortcuts
-            .register(shortcut)
-            .map_err(|_| format!("{text} est déjà utilisé par une autre appli"))?;
+        shortcuts.register(shortcut).map_err(|_| {
+            if crate::i18n::is_french() {
+                format!("{text} est déjà utilisé par une autre appli")
+            } else {
+                format!("{text} is already used by another app")
+            }
+        })?;
     }
     Ok(())
 }

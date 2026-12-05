@@ -1,5 +1,6 @@
 import { type CSSProperties, useState } from "react";
-import type { Device, DeviceKind } from "../api";
+import type { Device } from "../api";
+import { type Messages, useT } from "../i18n";
 import { Pictogram } from "./Pictogram";
 import { Switch } from "./controls";
 import { RollingNumber } from "./RollingNumber";
@@ -13,25 +14,10 @@ export function batteryLevel(percent: number, threshold: number): Level {
   return "good";
 }
 
-const KIND_LABELS: Record<DeviceKind, string> = {
-  headset: "Casque",
-  mouse: "Souris",
-  keyboard: "Clavier",
-  controller: "Manette",
-  other: "Appareil",
-};
-
-const SOURCE_LABELS: Record<string, string> = {
-  bluetooth: "Bluetooth",
-  razer: "dongle Razer",
-  hyperx: "dongle HyperX",
-  demo: "démo",
-};
-
 /** « Casque, dongle HyperX » : le type et la façon dont on le lit. */
-export function describeDevice(device: Device) {
-  const kind = KIND_LABELS[device.kind] ?? KIND_LABELS.other;
-  const source = SOURCE_LABELS[device.source] ?? device.source;
+export function describeDevice(t: Messages, device: Device) {
+  const kind = t.kinds[device.kind] ?? t.kinds.other;
+  const source = t.sources[device.source] ?? device.source;
   return `${kind}, ${source}`;
 }
 
@@ -73,6 +59,7 @@ function ThresholdGauge(props: {
   onInput: (value: number) => void;
   onCommit: () => void;
 }) {
+  const t = useT();
   const style = {
     "--percent": `${props.percent}%`,
     "--threshold": `${props.value}%`,
@@ -83,7 +70,7 @@ function ThresholdGauge(props: {
         <div className="gauge-fill" />
         <div className="gauge-danger" />
         <div className="gauge-threshold">
-          <span className="gauge-label">{props.value} %</span>
+          <span className="gauge-label">{t.percent(props.value)}</span>
         </div>
         <input
           type="range"
@@ -93,8 +80,8 @@ function ThresholdGauge(props: {
           max={100}
           step={5}
           value={props.value}
-          aria-label={`Seuil d'alerte de ${props.name}`}
-          aria-valuetext={`${props.value} %`}
+          aria-label={t.device.thresholdLabel(props.name)}
+          aria-valuetext={t.percent(props.value)}
           onChange={(e) =>
             props.onInput(
               Math.min(THRESHOLD_MAX, Math.max(THRESHOLD_MIN, Number(e.target.value))),
@@ -122,17 +109,18 @@ export function BoltIcon() {
 /** Ligne sous le nom : l'état le plus utile du moment. */
 function DeviceMeta(props: { device: Device; level: Level }) {
   const { device, level } = props;
+  const t = useT();
   if (device.charging) {
     return (
       <span className="device-charge">
-        {device.percent >= 100 ? "Chargé, tu peux le débrancher" : "En charge"}
+        {device.percent >= 100 ? t.device.charged : t.device.charging}
       </span>
     );
   }
   if (level === "critical") {
-    return <span className="device-status">Batterie faible, à recharger</span>;
+    return <span className="device-status">{t.device.low}</span>;
   }
-  return <>{describeDevice(device)}</>;
+  return <>{describeDevice(t, device)}</>;
 }
 
 /**
@@ -151,6 +139,7 @@ export function DeviceCard(props: {
   onToggleTray: (shown: boolean) => void;
 }) {
   const { device, defaultThreshold, ownThreshold, shownInTray } = props;
+  const t = useT();
   const [editing, setEditing] = useState(false);
   // Valeur pendant le glissement : on n'enregistre qu'au relâchement.
   const [draft, setDraft] = useState<number | null>(null);
@@ -172,7 +161,7 @@ export function DeviceCard(props: {
         <div className="device-tile">
           <Pictogram kind={device.kind} />
           {device.charging && (
-            <span className="charge-badge" title="En charge">
+            <span className="charge-badge" title={t.device.charging}>
               <BoltIcon />
             </span>
           )}
@@ -185,7 +174,7 @@ export function DeviceCard(props: {
             <DeviceMeta device={device} level={level} />
           </div>
         </div>
-        <div className="device-percent" aria-label={`${device.percent} pour cent`}>
+        <div className="device-percent" aria-label={t.device.percentLabel(device.percent)}>
           <RollingNumber value={device.percent} />
           <span className="unit">%</span>
         </div>
@@ -206,8 +195,8 @@ export function DeviceCard(props: {
         <div className="threshold-hint">
           <span>
             {device.percent <= threshold
-              ? "Déjà sous ce seuil : l'alerte part à la prochaine lecture."
-              : `Encore ${device.percent - threshold} points avant l'alerte.`}
+              ? t.device.alreadyBelow
+              : t.device.pointsLeft(device.percent - threshold)}
           </span>
           {custom && (
             <button
@@ -215,28 +204,28 @@ export function DeviceCard(props: {
               className="text-button"
               onClick={() => props.onThresholdChange(undefined)}
             >
-              Remettre {defaultThreshold} %
+              {t.device.reset(defaultThreshold)}
             </button>
           )}
         </div>
       )}
       <div className="device-foot">
-        <span>Alerte batterie faible</span>
+        <span>{t.device.alertRow}</span>
         <button
           type="button"
           className={`threshold-chip${custom ? " custom" : ""}`}
           aria-expanded={editing}
           onClick={() => setEditing(!editing)}
         >
-          {editing ? "Terminé" : `Sous ${threshold} %${custom ? "" : " (par défaut)"}`}
+          {editing ? t.device.done : t.device.below(threshold, !custom)}
         </button>
       </div>
       <div className="device-foot">
-        <span>Icône dans la zone de notification</span>
+        <span>{t.device.trayRow}</span>
         <Switch
           checked={shownInTray}
           onChange={props.onToggleTray}
-          label={`Afficher ${device.name} dans la zone de notification`}
+          label={t.device.trayLabel(device.name)}
         />
       </div>
     </li>

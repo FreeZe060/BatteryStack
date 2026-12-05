@@ -730,6 +730,85 @@ h1 {
   color: var(--text);
 }
 
+/* Choix en ligne (langue) : une piste, et une pastille qui glisse sous
+   l'option cochée. La pastille est positionnée par --index / --count, posés
+   par le composant `Segmented`. */
+.segmented {
+  position: relative;
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  padding: 3px;
+  border-radius: calc(var(--radius-control) + 3px);
+  background: var(--subtle);
+  border: 1px solid var(--control-stroke);
+}
+.segmented-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / var(--count));
+  transform: translateX(calc(100% * var(--index)));
+  border-radius: var(--radius-control);
+  background: var(--layer-raised);
+  border: 1px solid var(--control-stroke);
+  border-bottom-color: var(--control-stroke-bottom);
+  box-shadow: var(--shadow-layer), inset 0 1px 0 var(--layer-highlight);
+  transition: transform 0.35s var(--ease);
+}
+.segmented-option {
+  position: relative; /* au-dessus de la pastille */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  transition: color 0.15s;
+}
+.segmented-option:hover {
+  color: var(--text);
+}
+.segmented-option:has(input:checked) {
+  color: var(--text);
+  font-weight: 600;
+}
+.segmented-option:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+/* Le bouton radio reste dans la page (clavier, lecteur d'écran) mais invisible. */
+.segmented-option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+}
+.segmented-option svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+/* Petite étiquette « FR »/« EN » : la langue que Windows utilise. */
+.segmented-hint {
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 0 4px;
+  border-radius: 3px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
 /* Interrupteur WinUI : piste 40 × 20, pastille qui glisse et grossit au survol.
    La pastille est un dégradé radial positionné, pour ne pas dépendre de
    pseudo-éléments sur un <input>. */
@@ -1274,6 +1353,12 @@ html.mica .presence {
   }
   .gauge-fill {
     background: Highlight;
+  }
+  .segmented-thumb {
+    background: Highlight;
+  }
+  .segmented-option:has(input:checked) {
+    color: HighlightText;
   }
 }
 
