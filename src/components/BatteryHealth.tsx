@@ -7,11 +7,12 @@
 //
 // Dessous, la prévision de fin de vie : la tendance des barres prolongée
 // jusqu'à 70 % de la meilleure autonomie (« Sous 70 % vers mars 2028 »),
-// avec une petite frise qui va d'aujourd'hui à cette date.
-import type { CSSProperties } from "react";
-import type { DeviceKind, HealthForecast, HealthView } from "../api";
+// avec une petite frise qui va d'aujourd'hui à cette date, puis la garantie.
+import type { CSSProperties, ReactNode } from "react";
+import type { DeviceKind, HealthForecast, HealthView, Purchase, WarrantyView } from "../api";
 import { type Messages, useT } from "../i18n";
 import { Pictogram } from "./Pictogram";
+import { Warranty } from "./Warranty";
 
 /** Mois affichés au plus (les plus récents). */
 const MONTHS_SHOWN = 12;
@@ -39,6 +40,10 @@ export function BatteryHealth(props: {
   /** Appareils connus (connectés ou non), pour les noms et pictogrammes. */
   devices: Named[];
   health: Record<string, HealthView>;
+  /** Dates d'achat enregistrées, et l'état de garantie calculé par Rust. */
+  purchases: Record<string, Purchase>;
+  warranties: Record<string, WarrantyView>;
+  onPurchaseChange: (id: string, purchase: Purchase | undefined) => void;
 }) {
   const t = useT();
   const rows = props.devices.filter((d) => props.health[d.id]?.months.length);
@@ -54,7 +59,14 @@ export function BatteryHealth(props: {
   return (
     <div className="card health-list">
       {rows.map((d) => (
-        <HealthRow key={d.id} device={d} view={props.health[d.id]} />
+        <HealthRow key={d.id} device={d} view={props.health[d.id]}>
+          <Warranty
+            name={d.name}
+            purchase={props.purchases[d.id]}
+            view={props.warranties[d.id]}
+            onChange={(p) => props.onPurchaseChange(d.id, p)}
+          />
+        </HealthRow>
       ))}
       <p className="health-note">{t.health.note}</p>
     </div>
@@ -72,7 +84,7 @@ function verdict(t: Messages, view: HealthView) {
   return t.health.measuring;
 }
 
-function HealthRow(props: { device: Named; view: HealthView }) {
+function HealthRow(props: { device: Named; view: HealthView; children?: ReactNode }) {
   const { device, view } = props;
   const t = useT();
   const monthFormat = new Intl.DateTimeFormat(t.locale, { month: "short", timeZone: "UTC" });
@@ -156,6 +168,7 @@ function HealthRow(props: { device: Named; view: HealthView }) {
       {view.health !== null && (
         <ForecastLine forecast={view.forecast} health={view.health} name={device.name} />
       )}
+      {props.children}
     </section>
   );
 }

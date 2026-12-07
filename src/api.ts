@@ -51,6 +51,17 @@ export type Settings = {
   weeklyReport: boolean;
   /** Derniers réglages envoyés au casque (voir src-tauri/src/headset.rs). */
   headset: HeadsetPrefs;
+  /** Prévenir quand un appareil se vide bien plus vite que d'habitude. */
+  notifyAnomaly: boolean;
+  /** Date d'achat et garantie de certains appareils : identifiant → achat. */
+  purchases: Record<string, Purchase>;
+};
+
+/** Achat d'un appareil (voir src-tauri/src/warranty.rs). */
+export type Purchase = {
+  /** « 2025-11-28 ». */
+  date: string;
+  warrantyMonths: number;
 };
 
 export type HeadsetPrefs = {
@@ -110,6 +121,22 @@ export type HealthForecast = {
 };
 
 export const getHealth = () => invoke<Record<string, HealthView>>("get_health");
+
+/** État de la garantie d'un appareil dont on connaît la date d'achat. */
+export type WarrantyView = {
+  /** Dernier jour de garantie, « 2027-11-28 ». */
+  endDate: string;
+  /** Jours restants ; négatif quand elle est terminée. */
+  daysLeft: number;
+  expectedHealth: number;
+  health: number | null;
+  /** Usure anormale pour l'âge ; null tant que la santé est inconnue. */
+  abnormal: boolean | null;
+  /** Dans les 60 derniers jours avec une usure anormale. */
+  actNow: boolean;
+};
+
+export const getWarranties = () => invoke<Record<string, WarrantyView>>("get_warranties");
 /** Un mois du bilan énergie (voir src-tauri/src/energy.rs). */
 export type EnergyMonth = {
   /** « 2026-12 ». */
@@ -149,6 +176,22 @@ export type Estimate = {
 
 /** Temps restant des appareils connectés ; un appareil sans estimation n'y est pas. */
 export const getEstimates = () => invoke<Record<string, Estimate>>("get_estimates");
+
+/** Cause probable d'une décharge inhabituelle (voir src-tauri/src/anomaly.rs). */
+export type AnomalyCause = "usage" | "software" | "battery";
+
+/** Un appareil qui se vide bien plus vite que d'habitude. */
+export type Anomaly = {
+  /** Combien de fois plus vite que d'habitude (« 2,5 »). */
+  ratio: number;
+  /** Vitesses en % par heure. */
+  recentRate: number;
+  usualRate: number;
+  cause: AnomalyCause;
+};
+
+/** Décharges inhabituelles des appareils connectés, par identifiant. */
+export const getAnomalies = () => invoke<Record<string, Anomaly>>("get_anomalies");
 
 /** La semaine d'un appareil (voir src-tauri/src/report.rs). */
 export type DeviceWeek = {

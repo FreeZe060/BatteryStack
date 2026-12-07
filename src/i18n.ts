@@ -89,6 +89,32 @@ const fr = {
     label: "Notification de charge terminée",
     description: "Prévient quand un appareil en charge atteint 100 %, pour le débrancher.",
   },
+  anomaly: {
+    title: "Décharge inhabituelle",
+    label: "Notification de décharge inhabituelle",
+    description:
+      "Prévient quand un appareil se vide bien plus vite que d'habitude, avec la cause probable. Une fois par jour au plus.",
+    /** Titre de l'encart sur la carte de l'appareil. */
+    headline: (ratio: string) => `Se vide ${ratio}× plus vite que d'habitude`,
+    rates: (now: string, usual: string) => `${now} %/h depuis 3 h, ${usual} %/h d'habitude`,
+    likely: "Cause probable",
+    causes: {
+      battery: {
+        title: "La batterie fatigue",
+        body: "La jauge chute par à-coups ou l'autonomie a nettement baissé ces derniers mois.",
+      },
+      software: {
+        title: "Firmware ou logiciel",
+        body: "La hausse dure depuis plus d'un jour : une mise à jour (Synapse, NGENUITY…) a peut-être réactivé l'éclairage ou coupé la mise en veille.",
+      },
+      usage: {
+        mouse: "Éclairage RGB à fond ou fréquence d'interrogation élevée (4000 Hz et plus).",
+        headset: "Éclairage RGB, volume très fort ou réduction de bruit active.",
+        other: "Éclairage RGB à fond ou usage plus intense que d'habitude.",
+        title: "Usage plus intense",
+      },
+    },
+  },
   gameMode: {
     title: "Mode jeu",
     description:
@@ -218,6 +244,35 @@ const fr = {
       waiting: "Prévision de fin de vie dès 3 mois mesurés",
       label: (name: string, text: string) => `Prévision pour ${name} : ${text}`,
     },
+  },
+
+  /** Garantie (voir src-tauri/src/warranty.rs et components/Warranty.tsx). */
+  warranty: {
+    title: "Garantie",
+    add: "Ajouter la date d'achat",
+    addHint: "pour être prévenu avant la fin si la batterie s'use trop vite",
+    bought: "Date d'achat",
+    duration: "Durée",
+    months: (n: number) => (n % 12 === 0 ? (n === 12 ? "1 an" : `${n / 12} ans`) : `${n} mois`),
+    legal: "2 ans, la garantie légale en Europe",
+    save: "Enregistrer",
+    cancel: "Annuler",
+    remove: "Retirer",
+    edit: "Modifier",
+    until: (date: string) => `Garantie jusqu'au ${date}`,
+    ended: (date: string) => `Garantie terminée le ${date}`,
+    daysLeft: (days: number) => (days <= 1 ? "dernier jour" : `${days} j restants`),
+    monthsLeft: (months: number) => `${months} mois restants`,
+    unknown: "Usure évaluée dès que la santé est mesurée",
+    normal: (health: number, expected: number) =>
+      `Usure normale pour son âge : ${health} % de santé, ${expected} % attendus`,
+    abnormal: (health: number, expected: number) =>
+      `Usure anormale : ${health} % de santé, ${expected} % attendus à cet âge`,
+    actNow: (date: string) => `Contacte le fabricant avant le ${date}, la batterie est couverte.`,
+    willWarn: "Tu seras prévenu 60 jours avant la fin de la garantie.",
+    invalid: "Date invalide",
+    future: "La date d'achat est dans le futur",
+    progressLabel: (percent: number) => `${percent} % de la garantie écoulés`,
   },
 
   energy: {
@@ -484,6 +539,31 @@ const en: Messages = {
     label: "Fully charged notification",
     description: "Lets you know when a charging device reaches 100%, so you can unplug it.",
   },
+  anomaly: {
+    title: "Unusual drain",
+    label: "Unusual drain notification",
+    description:
+      "Lets you know when a device drains much faster than usual, with the likely cause. At most once a day.",
+    headline: (ratio) => `Draining ${ratio}× faster than usual`,
+    rates: (now, usual) => `${now}%/h for the last 3 h, ${usual}%/h usually`,
+    likely: "Likely cause",
+    causes: {
+      battery: {
+        title: "The battery is wearing out",
+        body: "The gauge drops in jumps, or runtime has clearly gone down over the last months.",
+      },
+      software: {
+        title: "Firmware or software",
+        body: "It has lasted more than a day: an update (Synapse, NGENUITY…) may have turned lighting back on or disabled sleep mode.",
+      },
+      usage: {
+        mouse: "RGB lighting at full or a high polling rate (4000 Hz and up).",
+        headset: "RGB lighting, very loud volume or active noise cancelling.",
+        other: "RGB lighting at full or heavier use than usual.",
+        title: "Heavier use",
+      },
+    },
+  },
   gameMode: {
     title: "Game mode",
     description:
@@ -599,6 +679,33 @@ const en: Messages = {
       waiting: "End-of-life forecast after 3 measured months",
       label: (name, text) => `Forecast for ${name}: ${text}`,
     },
+  },
+
+  warranty: {
+    title: "Warranty",
+    add: "Add purchase date",
+    addHint: "to be warned before it ends if the battery wears out too fast",
+    bought: "Purchase date",
+    duration: "Length",
+    months: (n) => (n % 12 === 0 ? (n === 12 ? "1 year" : `${n / 12} years`) : `${n} months`),
+    legal: "2 years, the legal warranty in Europe",
+    save: "Save",
+    cancel: "Cancel",
+    remove: "Remove",
+    edit: "Edit",
+    until: (date) => `Warranty until ${date}`,
+    ended: (date) => `Warranty ended on ${date}`,
+    daysLeft: (days) => (days <= 1 ? "last day" : `${days} days left`),
+    monthsLeft: (months) => `${months} months left`,
+    unknown: "Wear is assessed once health is measured",
+    normal: (health, expected) => `Normal wear for its age: ${health}% health, ${expected}% expected`,
+    abnormal: (health, expected) =>
+      `Abnormal wear: ${health}% health, ${expected}% expected at this age`,
+    actNow: (date) => `Contact the manufacturer before ${date}, the battery is covered.`,
+    willWarn: "You'll be warned 60 days before the warranty ends.",
+    invalid: "Invalid date",
+    future: "The purchase date is in the future",
+    progressLabel: (percent) => `${percent}% of the warranty elapsed`,
   },
 
   energy: {
