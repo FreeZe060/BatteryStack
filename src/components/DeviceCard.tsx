@@ -1,5 +1,5 @@
 import { type CSSProperties, useState } from "react";
-import type { Device, Estimate } from "../api";
+import type { Anomaly, Device, Estimate } from "../api";
 import { type Messages, useT } from "../i18n";
 import { Pictogram } from "./Pictogram";
 import { Switch } from "./controls";
@@ -164,6 +164,8 @@ export function DeviceCard(props: {
   device: Device;
   /** Temps restant appris sur l'historique, s'il y en a un. */
   estimate?: Estimate;
+  /** Décharge inhabituelle en cours, avec sa cause probable. */
+  anomaly?: Anomaly;
   /** Seuil par défaut (curseur « Seuil de batterie faible »). */
   defaultThreshold: number;
   /** Seuil propre à cet appareil, s'il en a un. */
@@ -226,6 +228,7 @@ export function DeviceCard(props: {
       ) : (
         <BatteryGauge percent={device.percent} threshold={threshold} level={level} />
       )}
+      {props.anomaly && !editing && <AnomalyNote device={device} anomaly={props.anomaly} />}
       {editing && (
         <div className="threshold-hint">
           <span>
@@ -264,5 +267,56 @@ export function DeviceCard(props: {
         />
       </div>
     </li>
+  );
+}
+
+/**
+ * Encart « Se vide 2,5× plus vite que d'habitude » sous la jauge : deux
+ * barres comparent la vitesse d'habitude et celle des 3 dernières heures,
+ * puis la cause probable (voir src-tauri/src/anomaly.rs).
+ */
+function AnomalyNote(props: { device: Device; anomaly: Anomaly }) {
+  const { device, anomaly } = props;
+  const t = useT();
+  const a = t.anomaly;
+  const number = (n: number) =>
+    new Intl.NumberFormat(t.locale, { maximumFractionDigits: 1 }).format(n);
+  const cause =
+    anomaly.cause === "usage"
+      ? {
+          title: a.causes.usage.title,
+          body:
+            device.kind === "mouse"
+              ? a.causes.usage.mouse
+              : device.kind === "headset"
+                ? a.causes.usage.headset
+                : a.causes.usage.other,
+        }
+      : a.causes[anomaly.cause];
+  // Barre d'habitude proportionnelle : la plus rapide remplit la piste.
+  const usual = Math.max(6, (anomaly.usualRate / anomaly.recentRate) * 100);
+
+  return (
+    <div className={`anomaly ${anomaly.cause}`} role="status">
+      <div className="anomaly-head">
+        <svg className="anomaly-icon" viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M2 11h3.5l2-5 3 9 2.5-7 1.5 3H18" />
+        </svg>
+        <div className="anomaly-text">
+          <span className="anomaly-title">{a.headline(number(anomaly.ratio))}</span>
+          <span className="anomaly-rates">
+            {a.rates(number(anomaly.recentRate), number(anomaly.usualRate))}
+          </span>
+        </div>
+      </div>
+      <div className="anomaly-compare" aria-hidden="true">
+        <span className="anomaly-bar usual" style={{ "--w": `${usual}%` } as CSSProperties} />
+        <span className="anomaly-bar now" />
+      </div>
+      <p className="anomaly-cause">
+        <span className="anomaly-likely">{a.likely}</span>
+        <strong>{cause.title}</strong> · {cause.body}
+      </p>
+    </div>
   );
 }

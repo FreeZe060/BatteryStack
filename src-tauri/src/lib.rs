@@ -8,6 +8,7 @@
 //! - `firmware.rs` : version du firmware de chaque appareil, notée par les sources ;
 //! - `game_mode.rs` : retenir les notifications pendant le plein écran ;
 //! - `health.rs`  : santé de la batterie, autonomie par charge mois après mois ;
+//! - `anomaly.rs` : décharge inhabituelle et sa cause probable ;
 //! - `energy.rs`  : bilan énergie, recharges, kWh et habitudes de charge ;
 //! - `history.rs` : historique de 7 jours pour les courbes des réglages ;
 //! - `i18n.rs`    : langue de l'interface (français ou anglais) ;
@@ -29,6 +30,7 @@
 //! de lecture.
 
 mod alerts;
+mod anomaly;
 mod autostart;
 mod commands;
 mod compare;
@@ -93,6 +95,7 @@ pub fn run() {
             commands::get_history,
             commands::get_week_report,
             commands::get_health,
+            commands::get_anomalies,
             commands::get_energy,
             commands::get_estimates,
             commands::get_language,
