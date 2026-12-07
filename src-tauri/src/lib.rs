@@ -13,6 +13,7 @@
 //! - `journal.rs` : journal de chaque appareil (nouveau, firmware, batterie remplacée…) ;
 //! - `i18n.rs`    : langue de l'interface (français ou anglais) ;
 //! - `known.rs`   : appareils déjà vus, affichés « Non connecté » quand ils disparaissent ;
+//! - `resale.rs`  : valeur de revente estimée et rapport partageable ;
 //! - `report.rs`   : rapport de fin de semaine (réglages et notification du dimanche soir) ;
 //! - `poller.rs`   : boucle qui lit les batteries toutes les N secondes ;
 //! - `tray.rs`     : icône de la zone de notification, infobulle, menu ;
@@ -45,6 +46,7 @@ mod journal;
 mod known;
 mod poller;
 mod report;
+mod resale;
 pub mod settings;
 pub mod sources;
 mod state;
@@ -85,6 +87,7 @@ pub fn run() {
         .plugin(summary::plugin())
         .manage(AppState::default())
         .manage(journal::JournalState::default())
+        .manage(resale::ResaleState::default())
         .invoke_handler(tauri::generate_handler![
             commands::get_settings,
             commands::save_settings,
@@ -104,7 +107,10 @@ pub fn run() {
             commands::set_autostart,
             commands::scan_unknown_devices,
             commands::open_device_report,
-            journal::get_journal
+            journal::get_journal,
+            resale::get_resale,
+            resale::set_purchase_price,
+            resale::save_resale_report
         ])
         .setup(move |app| {
             // `--quit` alors qu'aucune instance ne tournait : rien à fermer,
@@ -151,6 +157,7 @@ pub fn run() {
             state.set_history(history);
             state.set_known(load_known(&handle));
             journal::init(&handle, &state.known_devices());
+            resale::init(&handle);
             state.set_last_report(report::load_last(&handle));
             tray::create(&handle)?;
             widget::init(&handle);

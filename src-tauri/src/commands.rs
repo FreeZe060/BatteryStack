@@ -187,6 +187,7 @@ pub fn forget_device(
     }
     state.forget_health(&id);
     crate::journal::forget(&app, &id);
+    crate::resale::forget(&app, &id);
     if let Some(json) = state.pending_health_json(false) {
         crate::health::save(&app, &json);
     }
