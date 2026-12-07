@@ -31,6 +31,7 @@ import { HistoryChart } from "./components/HistoryChart";
 import { WeekReport } from "./components/WeekReport";
 import { BatteryHealth } from "./components/BatteryHealth";
 import { Pictogram } from "./components/Pictogram";
+import { Integrations } from "./components/Integrations";
 import {
   Section,
   Segmented,
@@ -508,6 +509,14 @@ export default function App() {
             }
           />
         </div>
+      </Section>
+
+      <Section title={t.sections.integrations}>
+        <Integrations
+          settings={settings}
+          devices={devices.filter((d) => !settings.hiddenDevices.includes(d.id))}
+          update={update}
+        />
       </Section>
     </main>
   );

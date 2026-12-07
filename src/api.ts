@@ -49,6 +49,13 @@ export type Settings = {
   language: LanguageChoice;
   /** Notification du dimanche soir qui résume la semaine. */
   weeklyReport: boolean;
+  /** API locale en lecture seule pour d'autres outils (voir src-tauri/src/local_api/). */
+  localApi: boolean;
+  localApiPort: number;
+  /** Écouter aussi le réseau local : le jeton devient obligatoire. */
+  localApiLan: boolean;
+  /** Vide à l'enregistrement : Rust en tire un nouveau au sort. */
+  localApiToken: string;
 };
 
 /** Un point d'historique : `[horodatage Unix en s, pourcentage, 1 si en charge]`. */
@@ -143,3 +150,16 @@ export type UnknownDevice = {
 export const scanUnknownDevices = () => invoke<UnknownDevice[]>("scan_unknown_devices");
 /** Ouvre l'issue préremplie dans le navigateur (seulement sur le dépôt). */
 export const openDeviceReport = (url: string) => invoke<void>("open_device_report", { url });
+
+/** État de l'API locale (voir src-tauri/src/local_api/mod.rs). */
+export type ApiStatus = {
+  running: boolean;
+  /** « http://127.0.0.1:22880 ». */
+  url: string | null;
+  /** Adresse vue depuis le réseau local, si l'option est active. */
+  lanUrl: string | null;
+  /** Port déjà pris, par exemple. */
+  error: string | null;
+};
+
+export const getApiStatus = () => invoke<ApiStatus>("get_api_status");
