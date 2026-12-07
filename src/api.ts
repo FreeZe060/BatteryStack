@@ -409,11 +409,24 @@ export type Wifi = { channel: number; band: "ghz24" | "ghz5" | "unknown" };
 
 /** Un conseil ; le texte est dans src/i18n.ts (`diagnostic.advice`). */
 export type Advice =
+  | { code: "software"; app: string; name: string; devices: string[] }
   | { code: "wifi24"; channel: number; devices: string[] }
   | { code: "closer"; devices: string[]; slowOnly: boolean }
   | { code: "wifi24Calm"; channel: number }
   | { code: "stable" }
   | { code: "learning" };
+
+/** Effet d'un logiciel de marque qui tourne (voir diagnostic/software.rs). */
+export type SoftwareStatus = "blocking" | "coexisting" | "noDevice";
+
+export type Software = {
+  /** « synapse », « ghub », « icue »… */
+  key: string;
+  name: string;
+  status: SoftwareStatus;
+  /** Appareils de la marque branchés. */
+  devices: string[];
+};
 
 export type Diagnostic = {
   /** Début des mesures (secondes Unix). */
@@ -423,7 +436,11 @@ export type Diagnostic = {
   /** `null` : pas de Wi-Fi connecté (câble Ethernet). */
   wifi: Wifi | null;
   overall: Quality;
+  /** Logiciels des marques en cours d'exécution. */
+  software: Software[];
   advice: Advice[];
 };
 
 export const getDiagnostic = () => invoke<Diagnostic>("get_diagnostic");
+/** Paramètres > Applications > Démarrage. */
+export const openStartupApps = () => invoke<void>("open_startup_apps");
