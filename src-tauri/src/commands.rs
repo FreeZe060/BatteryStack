@@ -83,6 +83,7 @@ pub fn refresh(state: State<AppState>) {
 #[tauri::command]
 pub async fn open_settings(app: AppHandle) {
     summary::close(&app);
+    crate::peek::dismiss(&app);
     crate::window::open_settings(&app);
 }
 
@@ -226,4 +227,38 @@ pub async fn open_device_report(url: String) -> Result<(), String> {
         return Err("adresse refusée".to_string());
     }
     contribute::open_url(&url)
+}
+
+/// Appareil montré par la pop-up de survol du widget (voir `peek.rs`).
+#[tauri::command]
+pub fn peek_device() -> Option<String> {
+    crate::peek::current()
+}
+
+/// La pop-up a mesuré son contenu : hauteur en pixels logiques.
+#[tauri::command]
+pub async fn peek_fit(app: AppHandle, height: f64) {
+    crate::peek::fit(&app, height);
+}
+
+/// État du micro : coupé ou non, applis qui l'utilisent (voir `mic.rs`).
+/// `async` : lu hors du thread principal, sans le ralentir.
+#[tauri::command]
+pub async fn mic_status() -> crate::mic::MicStatus {
+    crate::mic::status()
+}
+
+/// Coupe ou rétablit tous les micros.
+#[tauri::command]
+pub async fn mic_set_all(app: AppHandle, muted: bool) -> Result<crate::mic::MicStatus, String> {
+    let status = crate::mic::set_all_muted(muted)?;
+    // La pastille du casque affiche tout de suite le micro coupé.
+    crate::widget::refresh_mic(&app);
+    Ok(status)
+}
+
+/// Coupe ou rétablit le micro pour une seule appli (« discord », « chrome »…).
+#[tauri::command]
+pub async fn mic_set_app(key: String, muted: bool) -> Result<crate::mic::MicStatus, String> {
+    crate::mic::set_app_muted(&key, muted)
 }
