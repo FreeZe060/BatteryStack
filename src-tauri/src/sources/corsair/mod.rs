@@ -228,6 +228,7 @@ pub mod hid {
                     Family::Bragi => query_bragi(&handle),
                 };
                 if let Status::Battery { percent, charging } = status {
+                    crate::firmware::note_hid(api, &id, &path);
                     self.working_path.insert(model.pid, path);
                     devices.push(Device {
                         id,
