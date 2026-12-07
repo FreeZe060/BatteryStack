@@ -9,6 +9,7 @@
 //! valeurs à la lecture pour relâcher le verrou tout de suite.
 
 use crate::alerts::{FullChargeAlerts, LowBatteryAlerts};
+use crate::diagnostic::link::{LinkTracker, LinkView, SourceRead};
 use crate::estimate::{self, Estimate};
 use crate::game_mode::{Pending, PendingQueue};
 use crate::health::{HealthStore, HealthView};
@@ -60,6 +61,8 @@ pub struct AppState {
     last_report: Mutex<Option<String>>,
     /// Permet de réveiller le thread de lecture (voir `poller.rs`).
     wake: Mutex<Option<Sender<()>>>,
+    /// Qualité de connexion de chaque appareil (voir `diagnostic/link.rs`).
+    links: Mutex<LinkTracker>,
 }
 
 impl AppState {
@@ -225,6 +228,20 @@ impl AppState {
     }
 
     /// Tous les appareils déjà vus, connectés ou non.
+    /// Note les temps de réponse et absences d'une lecture.
+    pub fn record_links(&self, reads: &[SourceRead], now: u64, interval_secs: u64, active: bool) {
+        self.links
+            .lock()
+            .unwrap()
+            .observe(reads, now, interval_secs, active);
+    }
+
+    /// Qualité de connexion de chaque appareil suivi, et début des mesures.
+    pub fn links(&self) -> (Vec<LinkView>, Option<u64>) {
+        let links = self.links.lock().unwrap();
+        (links.views(), links.since())
+    }
+
     pub fn known_devices(&self) -> Vec<KnownDeviceView> {
         let connected = self.devices();
         self.known.lock().unwrap().known.views(&connected)

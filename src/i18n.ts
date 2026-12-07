@@ -308,6 +308,99 @@ const fr = {
     scanFailed: "La recherche n'a pas abouti.",
     emptyLink: "Ton appareil n'est pas reconnu ? Signale-le",
   },
+  diagnostic: {
+    title: "Diagnostic",
+    navDescription: "Décrochages, temps de réponse et conseils pour tes dongles",
+    /** Sous le titre : « Mesuré depuis 14:02 ». */
+    since: (time: string) => `Mesuré depuis ${time}`,
+    rerun: "Analyser",
+    loading: "Analyse…",
+    failed: "Le diagnostic n'a pas pu être lu.",
+    adviceSection: "Conseils",
+    linksSection: "Qualité de connexion",
+    verdict: {
+      learning: "Analyse en cours",
+      good: "Connexion stable",
+      fair: "Connexion instable",
+      poor: "Connexion fragile",
+    },
+    /** Pastille à droite de chaque appareil. */
+    quality: {
+      learning: "Analyse…",
+      good: "Stable",
+      fair: "Instable",
+      poor: "Fragile",
+    },
+    verdictLearning: "Encore quelques lectures et BatteryStack pourra juger tes connexions.",
+    verdictGood: (n: number): string =>
+      n === 1
+        ? "Ton appareil répond vite et sans coupure."
+        : "Tes appareils répondent vite et sans coupure.",
+    /** « HyperX Cloud Alpha : 2 décrochages en 24 h ». */
+    verdictDrops: (name: string, n: number) =>
+      `${name} : ${n} décrochage${n > 1 ? "s" : ""} en 24 h`,
+    verdictSlow: (name: string) => `${name} répond plus lentement que d'habitude`,
+    verdictJitter: (name: string) => `${name} répond de façon irrégulière`,
+    response: (ms: number) => `Réponse ${ms} ms`,
+    usual: (ms: number) => `d'habitude ${ms} ms`,
+    drops: (n: number) =>
+      n === 0 ? "Aucun décrochage en 24 h" : `${n} décrochage${n > 1 ? "s" : ""} en 24 h`,
+    /** Quand a eu lieu le dernier décrochage : « il y a 7 min ». */
+    lastDrop: (ago: string) => ago,
+    jittery: "Réponses irrégulières",
+    untimed: "Lu par Windows, pas de temps de réponse",
+    away: "Non connecté pour l'instant",
+    chartLabel: (name: string, median: number) =>
+      `Temps de réponse de ${name} sur la dernière heure, ${median} ms en moyenne`,
+    wifi: {
+      ghz24: (channel: number) => `Wi-Fi 2,4 GHz · canal ${channel}`,
+      ghz5: (channel: number) => `Wi-Fi 5 GHz · canal ${channel}`,
+      unknown: (channel: number) => `Wi-Fi · canal ${channel}`,
+      none: "Pas de Wi-Fi",
+      hint24: "Même bande que tes dongles",
+    },
+    advice: {
+      wifi24: {
+        title: (many: boolean): string =>
+          many
+            ? "Rapproche tes dongles, ton Wi-Fi 2,4 GHz les brouille"
+            : "Rapproche le dongle, ton Wi-Fi 2,4 GHz le brouille",
+        body: (names: string, channel: number) =>
+          `${names} perd le contact ou répond lentement. Ton PC est connecté en Wi-Fi 2,4 GHz (canal ${channel}) : la même bande que le dongle, juste à côté.`,
+        steps: [
+          "Branche le dongle sur la rallonge fournie et pose-la sur le bureau, à moins de 30 cm de l'appareil.",
+          "Connecte le PC en 5 GHz (souvent un réseau à part dans la liste Wi-Fi) ou en câble Ethernet.",
+          "Éloigne la box et les autres appareils 2,4 GHz du dongle.",
+        ],
+      },
+      closer: {
+        title: (many: boolean): string => (many ? "Rapproche tes dongles" : "Rapproche le dongle"),
+        bodyDrops: (names: string) =>
+          `${names} a perdu le contact alors que tu utilisais le PC. Le plus souvent, le dongle est trop loin ou caché derrière le boîtier.`,
+        bodySlow: (names: string) =>
+          `${names} met plus de temps que d'habitude à répondre : le signal passe mal entre le dongle et l'appareil.`,
+        steps: [
+          "Branche le dongle sur la rallonge fournie et pose-la sur le bureau, à moins de 30 cm, sans obstacle.",
+          "Évite l'arrière de la tour : le boîtier en métal bloque une partie du signal.",
+          "Écarte-le des disques et câbles USB 3, qui émettent du bruit autour de 2,4 GHz.",
+        ],
+      },
+      wifi24Calm: {
+        title: "Ton Wi-Fi partage la bande de tes dongles",
+        body: (channel: number) =>
+          `Le PC utilise le Wi-Fi 2,4 GHz (canal ${channel}). Tout va bien pour l'instant ; si un appareil se met à décrocher, passe le PC en 5 GHz.`,
+      },
+      stable: {
+        title: "Rien à corriger",
+        body: "Aucun décrochage et des temps de réponse réguliers : tes dongles sont bien placés.",
+      },
+      learning: {
+        title: "Laisse tourner un peu",
+        body: "Le diagnostic s'appuie sur les lectures de batterie. Allume tes appareils et utilise-les quelques minutes : chaque lecture ajoute une mesure.",
+      },
+    },
+    note: "Mesuré depuis le lancement de BatteryStack avec les lectures de batterie habituelles : rien de plus n'est envoyé à tes appareils. Un décrochage, c'est un appareil qui ne répond plus pendant que tu utilises le PC, puis revient peu après.",
+  },
   summary: {
     title: "Batteries",
     toCharge: (name: string) => `${name} à recharger`,
@@ -573,6 +666,93 @@ const en: Messages = {
     openFailed: "The browser didn't open.",
     scanFailed: "The search didn't work.",
     emptyLink: "Device not recognized? Report it",
+  },
+  diagnostic: {
+    title: "Diagnostics",
+    navDescription: "Dropouts, response times and tips for your dongles",
+    since: (time) => `Measured since ${time}`,
+    rerun: "Analyze",
+    loading: "Analyzing…",
+    failed: "Diagnostics could not be read.",
+    adviceSection: "Tips",
+    linksSection: "Connection quality",
+    verdict: {
+      learning: "Analyzing",
+      good: "Stable connection",
+      fair: "Unstable connection",
+      poor: "Weak connection",
+    },
+    quality: {
+      learning: "Analyzing…",
+      good: "Stable",
+      fair: "Unstable",
+      poor: "Weak",
+    },
+    verdictLearning: "A few more readings and BatteryStack will be able to judge your connections.",
+    verdictGood: (n) =>
+      n === 1
+        ? "Your device answers quickly, with no dropouts."
+        : "Your devices answer quickly, with no dropouts.",
+    verdictDrops: (name, n) => `${name}: ${n} dropout${n > 1 ? "s" : ""} in 24 h`,
+    verdictSlow: (name) => `${name} answers more slowly than usual`,
+    verdictJitter: (name) => `${name} answers irregularly`,
+    response: (ms) => `${ms} ms response`,
+    usual: (ms) => `usually ${ms} ms`,
+    drops: (n) => (n === 0 ? "No dropouts in 24 h" : `${n} dropout${n > 1 ? "s" : ""} in 24 h`),
+    lastDrop: (ago) => ago,
+    jittery: "Irregular responses",
+    untimed: "Read by Windows, no response time",
+    away: "Not connected right now",
+    chartLabel: (name, median) =>
+      `Response time of ${name} over the last hour, ${median} ms on average`,
+    wifi: {
+      ghz24: (channel) => `2.4 GHz Wi-Fi · channel ${channel}`,
+      ghz5: (channel) => `5 GHz Wi-Fi · channel ${channel}`,
+      unknown: (channel) => `Wi-Fi · channel ${channel}`,
+      none: "No Wi-Fi",
+      hint24: "Same band as your dongles",
+    },
+    advice: {
+      wifi24: {
+        title: (many) =>
+          many
+            ? "Move your dongles closer, your 2.4 GHz Wi-Fi is jamming them"
+            : "Move the dongle closer, your 2.4 GHz Wi-Fi is jamming it",
+        body: (names, channel) =>
+          `${names} loses contact or answers slowly. Your PC is on 2.4 GHz Wi-Fi (channel ${channel}): the same band as the dongle, right next to it.`,
+        steps: [
+          "Plug the dongle into the supplied extension and put it on the desk, within 30 cm (1 ft) of the device.",
+          "Connect the PC over 5 GHz (often a separate network in the Wi-Fi list) or an Ethernet cable.",
+          "Keep the router and other 2.4 GHz devices away from the dongle.",
+        ],
+      },
+      closer: {
+        title: (many) => (many ? "Move your dongles closer" : "Move the dongle closer"),
+        bodyDrops: (names) =>
+          `${names} lost contact while you were using the PC. Most of the time, the dongle is too far away or hidden behind the case.`,
+        bodySlow: (names) =>
+          `${names} takes longer than usual to answer: the signal struggles between the dongle and the device.`,
+        steps: [
+          "Plug the dongle into the supplied extension and put it on the desk, within 30 cm (1 ft), with nothing in between.",
+          "Avoid the back of the tower: the metal case blocks part of the signal.",
+          "Keep it away from USB 3 drives and cables, which emit noise around 2.4 GHz.",
+        ],
+      },
+      wifi24Calm: {
+        title: "Your Wi-Fi shares your dongles' band",
+        body: (channel) =>
+          `The PC is on 2.4 GHz Wi-Fi (channel ${channel}). All good for now; if a device starts dropping out, switch the PC to 5 GHz.`,
+      },
+      stable: {
+        title: "Nothing to fix",
+        body: "No dropouts and steady response times: your dongles are well placed.",
+      },
+      learning: {
+        title: "Give it a few minutes",
+        body: "Diagnostics rely on battery readings. Turn your devices on and use them for a few minutes: each reading adds a measurement.",
+      },
+    },
+    note: "Measured since BatteryStack started, from the usual battery readings: nothing extra is sent to your devices. A dropout is a device that stops answering while you are using the PC, then comes back shortly after.",
   },
   summary: {
     title: "Batteries",
