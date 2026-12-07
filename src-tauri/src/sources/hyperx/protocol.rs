@@ -48,6 +48,41 @@ impl Command {
 /// matériel : `0x02` casque allumé, `0x01` casque éteint.
 pub const NOT_CONNECTED: u8 = 0x01;
 
+/// Réglages du casque qu'on peut écrire. Le casque ne sait pas les
+/// relire : BatteryStack retient la dernière valeur envoyée (voir
+/// `headset.rs`). Codes tirés de la documentation publique du projet
+/// HeadsetControl, code réécrit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Setting {
+    /// Retour de voix (s'entendre dans le casque) : allumé ou éteint.
+    Sidetone(bool),
+    /// Volume du retour de voix, de 0 à [`SIDETONE_MAX`].
+    SidetoneLevel(u8),
+    /// Extinction automatique après N minutes sans son (0 : jamais).
+    AutoOff(u8),
+    /// Annonces vocales du casque (« Power on », « Mic muted »…).
+    VoicePrompts(bool),
+}
+
+/// Volume maximal du retour de voix accepté par le casque.
+pub const SIDETONE_MAX: u8 = 128;
+
+/// Fabrique le rapport qui écrit un réglage.
+pub fn build_setting(setting: Setting) -> [u8; REPORT_LEN] {
+    let (code, value) = match setting {
+        Setting::Sidetone(on) => (0x10, on as u8),
+        Setting::SidetoneLevel(level) => (0x11, level.min(SIDETONE_MAX)),
+        Setting::AutoOff(minutes) => (0x12, minutes),
+        Setting::VoicePrompts(on) => (0x13, on as u8),
+    };
+    let mut report = [0u8; REPORT_LEN];
+    report[0] = REPORT_ID;
+    report[1] = PREFIX;
+    report[2] = code;
+    report[3] = value;
+    report
+}
+
 /// Fabrique le rapport à écrire pour une commande.
 pub fn build_request(command: Command) -> [u8; REPORT_LEN] {
     let mut report = [0u8; REPORT_LEN];
@@ -113,6 +148,35 @@ mod tests {
             parse_reply(&connection, Command::Connection),
             Some(NOT_CONNECTED)
         );
+    }
+
+    #[test]
+    fn les_reglages_ont_le_bon_code() {
+        assert_eq!(
+            &build_setting(Setting::Sidetone(true))[..4],
+            &[0x21, 0xbb, 0x10, 1]
+        );
+        assert_eq!(
+            &build_setting(Setting::Sidetone(false))[..4],
+            &[0x21, 0xbb, 0x10, 0]
+        );
+        assert_eq!(
+            &build_setting(Setting::SidetoneLevel(64))[..4],
+            &[0x21, 0xbb, 0x11, 64]
+        );
+        assert_eq!(
+            &build_setting(Setting::AutoOff(20))[..4],
+            &[0x21, 0xbb, 0x12, 20]
+        );
+        assert_eq!(
+            &build_setting(Setting::VoicePrompts(true))[..4],
+            &[0x21, 0xbb, 0x13, 1]
+        );
+    }
+
+    #[test]
+    fn le_volume_du_retour_est_borne() {
+        assert_eq!(build_setting(Setting::SidetoneLevel(255))[3], SIDETONE_MAX);
     }
 
     #[test]

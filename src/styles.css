@@ -3162,3 +3162,45 @@ html.peek-window:not(.mica) {
   color: var(--critical);
   background: color-mix(in srgb, var(--critical-fill) 14%, transparent);
 }
+
+/* Réglages du casque dans la pop-up : lignes « titre + interrupteur » et
+   choix en pastilles (extinction automatique). */
+.peek-setting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.peek-headset .slider {
+  width: 100%;
+}
+.peek-chips {
+  display: flex;
+  gap: 4px;
+}
+.peek-chips button {
+  flex: 1;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--layer-stroke);
+  border-radius: var(--radius-control);
+  background: var(--layer);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background 0.15s var(--ease),
+    color 0.15s var(--ease);
+}
+.peek-chips button:hover {
+  background: var(--control-hover);
+}
+.peek-chips button.on {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.peek-error {
+  color: var(--critical);
+}

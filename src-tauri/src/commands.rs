@@ -274,3 +274,21 @@ pub async fn mic_set_all(app: AppHandle, muted: bool) -> Result<crate::mic::MicS
 pub async fn mic_set_app(key: String, muted: bool) -> Result<crate::mic::MicStatus, String> {
     crate::mic::set_app_muted(&key, muted)
 }
+
+/// Change les réglages du casque (pop-up de survol). On écrit d'abord au
+/// casque : s'il est éteint, rien n'est enregistré et l'erreur s'affiche.
+/// `async` : l'écriture HID se fait hors du thread principal.
+#[tauri::command]
+pub async fn set_headset(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    prefs: crate::headset::HeadsetPrefs,
+) -> Result<Settings, String> {
+    let mut settings = state.settings();
+    let prefs = prefs.sanitized();
+    crate::headset::write(&crate::headset::changes(&settings.headset, &prefs))?;
+    settings.headset = prefs;
+    settings::save(&app, &settings)?;
+    state.set_settings(settings.clone());
+    Ok(settings)
+}

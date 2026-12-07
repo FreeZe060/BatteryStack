@@ -408,6 +408,16 @@ const fr = {
     muteApp: (name: string) => `Couper le micro pour ${name}`,
     unmuteApp: (name: string) => `Réactiver le micro pour ${name}`,
     mutedHint: "Les applis reçoivent du silence.",
+    headsetTitle: "Casque",
+    sidetone: "Retour de voix",
+    sidetoneHint: "T'entendre quand tu parles",
+    sidetoneLevel: "Volume du retour de voix",
+    autoOff: "Extinction auto",
+    autoOffHint: "Après ce délai sans son",
+    never: "Jamais",
+    minutes: (n: number) => `${n} min`,
+    voicePrompts: "Annonces vocales",
+    voicePromptsHint: "« Micro coupé », « Batterie faible »…",
   },
 };
 
@@ -758,6 +768,16 @@ const en: Messages = {
     muteApp: (name) => `Mute the mic for ${name}`,
     unmuteApp: (name) => `Unmute the mic for ${name}`,
     mutedHint: "Apps receive silence.",
+    headsetTitle: "Headset",
+    sidetone: "Sidetone",
+    sidetoneHint: "Hear yourself when you talk",
+    sidetoneLevel: "Sidetone volume",
+    autoOff: "Auto power off",
+    autoOffHint: "After this long without sound",
+    never: "Never",
+    minutes: (n) => `${n} min`,
+    voicePrompts: "Voice prompts",
+    voicePromptsHint: "\"Mic muted\", \"Battery low\"…",
   },
 };
 
