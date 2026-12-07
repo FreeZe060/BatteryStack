@@ -149,22 +149,24 @@ ${blocks.join("\n")}
 }
 
 /**
- * Stream Deck : pas encore de plugin BatteryStack ; un plugin qui affiche
- * une réponse HTTP (texte ou champ JSON) suffit. On donne les adresses.
+ * Stream Deck : le plugin BatteryStack (integrations/streamdeck) d'abord,
+ * puis les adresses en texte brut pour un autre plugin.
  */
 function streamDeck({ url, token, devices, fr }: SnippetInput): string {
   const query = token ? `?token=${token}` : "";
   const lines = pick(devices).map(
     (d) => `${clean(d.name)}\n  ${url}/api/v1/devices/${deviceKey(d.id)}/percent${query}`,
   );
-  return `${fr ? "# Une touche par appareil : adresse à interroger toutes les 60 s" : "# One key per device: URL to poll every 60 s"}
-${fr ? "# La réponse est le pourcentage seul, en texte brut (ex. 82)." : "# The answer is the bare percentage, as plain text (e.g. 82)."}
+  return `${fr ? "# Plugin BatteryStack pour Stream Deck" : "# BatteryStack plugin for Stream Deck"}
+#   ${fr ? "1. Télécharge fr.freeze060.batterystack.streamDeckPlugin" : "1. Download fr.freeze060.batterystack.streamDeckPlugin"}
+#      https://github.com/FreeZe060/BatteryStack/releases/latest
+#   ${fr ? "2. Double-clique dessus, puis glisse BatteryStack > Batterie sur une touche" : "2. Double-click it, then drag BatteryStack > Battery onto a key"}
+#   ${fr ? "3. Choisis l'appareil dans les réglages de la touche" : "3. Pick the device in the key settings"}
 
+${fr ? "# Autre plugin : adresses en texte brut (le pourcentage seul, ex. 82)" : "# Another plugin: plain text addresses (just the percentage, e.g. 82)"}
 ${fr ? "Le plus bas de tous" : "Lowest of all"}
   ${url}/api/v1/lowest/percent${query}
-${lines.length ? "\n" + lines.join("\n\n") + "\n" : ""}
-${fr ? "# Plugin qui lit du JSON : adresse sans /percent, champs name et percent." : "# Plugin that reads JSON: URL without /percent, fields name and percent."}
-`;
+${lines.length ? "\n" + lines.join("\n\n") + "\n" : ""}`;
 }
 
 /** PowerShell, déjà installé sur Windows : un tableau des batteries. */
