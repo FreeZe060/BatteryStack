@@ -9,6 +9,7 @@
 //! valeurs à la lecture pour relâcher le verrou tout de suite.
 
 use crate::alerts::{FullChargeAlerts, LowBatteryAlerts};
+use crate::anomaly::{self, Anomaly, AnomalyAlerts};
 use crate::energy::{EnergyStore, EnergyView};
 use crate::estimate::{self, Estimate};
 use crate::game_mode::{Pending, PendingQueue};
@@ -19,6 +20,7 @@ use crate::known::{KnownDeviceView, KnownStore, Slot};
 use crate::report::{self, DeviceWeek};
 use crate::settings::Settings;
 use crate::sources::Device;
+use crate::warranty::{self, WarrantyView};
 use std::collections::BTreeMap;
 use std::sync::mpsc::Sender;
 use std::sync::Mutex;
@@ -35,7 +37,7 @@ pub struct Shown {
     pub style: Style,
     pub widget: bool,
     /// Pastilles du widget, appareils déconnectés compris.
-    pub widget_items: Vec<crate::widget::render::Item>,
+    pub widget_items: Vec<(String, crate::widget::render::Item)>,
     /// Langue des infobulles : une nouvelle langue les fait réécrire.
     pub lang: crate::i18n::Lang,
 }
@@ -51,6 +53,8 @@ pub struct AppState {
     shown: Mutex<Option<Shown>>,
     alerts: Mutex<LowBatteryAlerts>,
     full_charge: Mutex<FullChargeAlerts>,
+    /// Dernière notification de décharge inhabituelle de chaque appareil.
+    anomaly_alerts: Mutex<AnomalyAlerts>,
     /// Notifications retenues pendant le plein écran (voir `game_mode.rs`).
     pending: Mutex<PendingQueue>,
     /// Historique des 7 derniers jours (voir `history.rs`).
@@ -61,6 +65,8 @@ pub struct AppState {
     energy: Mutex<EnergyStore>,
     /// Appareils déjà vus, même déconnectés (voir `known.rs`).
     known: Mutex<KnownStore>,
+    /// Alertes de fin de garantie déjà envoyées (voir `warranty.rs`).
+    warranty_sent: Mutex<warranty::Sent>,
     /// Dimanche du dernier rapport de la semaine envoyé (voir `report.rs`).
     last_report: Mutex<Option<String>>,
     /// Permet de réveiller le thread de lecture (voir `poller.rs`).
@@ -111,6 +117,27 @@ impl AppState {
     /// Appareils en charge qui viennent d'atteindre 100 %.
     pub fn check_full_charge<'a>(&self, visible: &'a [Device]) -> Vec<&'a Device> {
         self.full_charge.lock().unwrap().check(visible)
+    }
+
+    /// Décharges inhabituelles des appareils donnés (hors charge), avec leur
+    /// cause probable (voir `anomaly.rs`).
+    pub fn anomalies(&self, devices: &[Device], now: u64) -> Vec<(Device, Anomaly)> {
+        let health = self.health();
+        let store = self.history.lock().unwrap();
+        devices
+            .iter()
+            .filter(|d| !d.is_charging())
+            .filter_map(|d| {
+                let score = health.get(&d.id).and_then(|h| h.health);
+                let found = anomaly::detect(store.history.samples(&d.id), now, score)?;
+                Some((d.clone(), found))
+            })
+            .collect()
+    }
+
+    /// `true` s'il faut notifier cette anomalie maintenant (une par jour).
+    pub fn should_notify_anomaly(&self, id: &str, now: u64) -> bool {
+        self.anomaly_alerts.lock().unwrap().should_notify(id, now)
     }
 
     pub fn hold_notification(&self, item: Pending) {
@@ -273,6 +300,35 @@ impl AppState {
     pub fn known_devices(&self) -> Vec<KnownDeviceView> {
         let connected = self.devices();
         self.known.lock().unwrap().known.views(&connected)
+    }
+
+    /// État de la garantie des appareils dont on connaît la date d'achat.
+    pub fn warranties(&self, now: u64) -> BTreeMap<String, WarrantyView> {
+        let health = self.health();
+        let today = (now / 86_400) as i64;
+        self.settings()
+            .purchases
+            .iter()
+            .filter_map(|(id, purchase)| {
+                let score = health.get(id).and_then(|h| h.health);
+                Some((id.clone(), warranty::status(purchase, score, today)?))
+            })
+            .collect()
+    }
+
+    pub fn set_warranty_sent(&self, sent: warranty::Sent) {
+        *self.warranty_sent.lock().unwrap() = sent;
+    }
+
+    /// Note une alerte de garantie. Renvoie de quoi l'écrire si elle est
+    /// nouvelle, `None` si elle a déjà été envoyée.
+    pub fn mark_warranty_sent(&self, key: String) -> Option<warranty::Sent> {
+        let mut sent = self.warranty_sent.lock().unwrap();
+        if sent.notified.contains(&key) {
+            return None;
+        }
+        sent.notified.push(key);
+        Some(sent.clone())
     }
 
     pub fn last_report(&self) -> Option<String> {

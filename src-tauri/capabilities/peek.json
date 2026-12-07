@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "peek",
+  "description": "Permissions de la pop-up de survol du widget (lecture et micro, aucun plugin)",
+  "windows": ["peek"],
+  "permissions": ["core:default"]
+}
