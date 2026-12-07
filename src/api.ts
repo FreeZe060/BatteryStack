@@ -30,7 +30,7 @@ export type KnownDevice = Device & {
 };
 
 /** Écrans de la fenêtre de réglages. */
-export type View = "reglages" | "appareils";
+export type View = "reglages" | "appareils" | "comparer";
 
 export type Settings = {
   pollIntervalSecs: number;
@@ -277,6 +277,13 @@ export type UnknownDevice = {
 export const scanUnknownDevices = () => invoke<UnknownDevice[]>("scan_unknown_devices");
 /** Ouvre l'issue préremplie dans le navigateur (seulement sur le dépôt). */
 export const openDeviceReport = (url: string) => invoke<void>("open_device_report", { url });
+
+/**
+ * Partage l'autonomie mesurée d'un appareil avec le comparateur : ouvre
+ * l'issue préremplie dans le navigateur (voir src-tauri/src/compare.rs).
+ * Échoue tant qu'aucun mois n'est mesuré.
+ */
+export const shareAutonomy = (id: string) => invoke<void>("share_autonomy", { id });
 
 /** Une appli qui a ouvert le micro (voir src-tauri/src/mic.rs). */
 export type MicApp = {
