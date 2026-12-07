@@ -316,6 +316,7 @@ pub mod hid {
                 };
                 // Casque éteint ou réponse illisible : il n'apparaît pas.
                 if let Status::Battery { percent, charging } = query(&handle, model) {
+                    crate::firmware::note_hid(api, &id, &path);
                     self.working_path.insert(model.key, path);
                     devices.push(Device {
                         id,
