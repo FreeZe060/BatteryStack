@@ -7,6 +7,7 @@
 
 use crate::autostart;
 use crate::contribute;
+use crate::energy::EnergyView;
 use crate::estimate::Estimate;
 use crate::health::HealthView;
 use crate::history::Sample;
@@ -131,6 +132,13 @@ pub fn get_records(state: State<AppState>) -> RecordsReport {
     state.records(crate::history::now())
 }
 
+/// Bilan énergie de chaque appareil : recharges, électricité et durée de
+/// vie selon les habitudes de charge (voir `energy.rs`).
+#[tauri::command]
+pub fn get_energy(state: State<AppState>) -> BTreeMap<String, EnergyView> {
+    state.energy(crate::history::now())
+}
+
 /// Temps restant de chaque appareil connecté, appris sur son historique
 /// (voir `estimate.rs`). Un appareil sans assez de mesures n'y est pas.
 #[tauri::command]
@@ -191,6 +199,10 @@ pub fn forget_device(
     state.forget_records(&id);
     if let Some(json) = state.pending_records_json(false) {
         crate::records::save(&app, &json);
+    }
+    state.forget_energy(&id);
+    if let Some(json) = state.pending_energy_json(false) {
+        crate::energy::save(&app, &json);
     }
     let mut settings = state.settings();
     let before = settings.clone();
