@@ -119,7 +119,7 @@ MaxValue=100
 
 ### Stream Deck
 
-There is no BatteryStack plugin yet. Any plugin that shows the answer of a web address on a key works with the plain text routes, e.g. `http://127.0.0.1:22880/api/v1/lowest/percent`.
+Use the BatteryStack plugin: one key per device, with its pictogram, percentage and gauge. See [integrations/streamdeck](../integrations/streamdeck/README.md). Any plugin that shows the answer of a web address on a key also works with the plain text routes, e.g. `http://127.0.0.1:22880/api/v1/lowest/percent`.
 
 ### PowerShell
 
