@@ -518,6 +518,66 @@ const fr = {
     openSettings: "Ouvrir les réglages",
     escToClose: "Échap pour fermer",
   },
+  /** Écran « Comparer » : autonomie réelle mesurée par les utilisateurs. */
+  compare: {
+    title: "Autonomie réelle",
+    /** Toujours en heures, pour comparer d'un coup d'œil : « 7,5 h », « 72 h ». */
+    hours: (h: number) => (h < 10 ? `${h.toFixed(1).replace(".", ",")} h` : `${Math.round(h)} h`),
+    navTitle: "Comparer avec les autres utilisateurs",
+    navDescription: "L'autonomie mesurée chez eux, modèle par modèle, pour choisir ton prochain appareil",
+    back: "Retour aux réglages",
+    subtitle: (people: number, models: number) =>
+      people === 0
+        ? "Mesurée par les utilisateurs de BatteryStack"
+        : `Mesurée chez ${people} utilisateur${people > 1 ? "s" : ""}, ${models} modèle${models > 1 ? "s" : ""}`,
+    loadingSubtitle: "Chargement de la base…",
+    mineTitle: "Tes appareils",
+    mineEmpty:
+      "Aucune autonomie mesurée pour l'instant. Après quelques heures d'usage sur batterie ce mois-ci, tu pourras partager la tienne.",
+    you: "toi",
+    yourHours: (h: string) => `Tient ${h} par charge chez toi`,
+    measuring: "En cours de mesure, il faut quelques heures d'usage sur batterie",
+    medianOf: (h: string, n: number) => `Médiane ${h} chez ${n} utilisateur${n > 1 ? "s" : ""}`,
+    notInBase: "Personne n'a encore partagé ce modèle : la première mesure sera la tienne.",
+    share: "Partager ma mesure",
+    shareAgain: "Partager à nouveau",
+    shared: (date: string) => `Partagée le ${date}`,
+    shareOpened: "Ton navigateur s'ouvre : vérifie le nom du modèle puis envoie l'issue.",
+    shareFailed: "Le partage n'a pas pu s'ouvrir.",
+    shareHint:
+      "Le partage ouvre une issue GitHub préremplie que tu envoies toi-même : modèle, type et autonomie par charge. Ni numéro de série, ni date, ni historique.",
+    findTitle: "Trouver un appareil",
+    searchLabel: "Rechercher un modèle",
+    searchPlaceholder: "Rechercher un modèle, une marque…",
+    all: "Tous",
+    kindsPlural: {
+      headset: "Casques",
+      mouse: "Souris",
+      keyboard: "Claviers",
+      controller: "Manettes",
+      other: "Autres",
+    } as Record<DeviceKind, string>,
+    perCharge: "par charge",
+    reports: (n: number) => `${n} mesure${n > 1 ? "s" : ""}`,
+    health: (n: number) => `santé ${n} %`,
+    few: "peu de mesures",
+    yours: "à toi",
+    rangeLabel: (name: string, median: string, low: string, high: string, n: number) =>
+      `${name} : médiane ${median} par charge, la moitié des utilisateurs entre ${low} et ${high}, ${n} mesure${n > 1 ? "s" : ""}`,
+    rangeTitle: (low: string, high: string) => `La moitié des utilisateurs : entre ${low} et ${high}`,
+    noMatch: (q: string) => `Aucun modèle ne correspond à « ${q} ».`,
+    showMore: (n: number) => `Voir ${n} modèle${n > 1 ? "s" : ""} de plus`,
+    emptyTitle: "La base démarre",
+    emptyBody:
+      "Personne n'a encore partagé d'autonomie. Partage la tienne plus haut : chaque mesure aide quelqu'un à choisir son prochain casque ou sa prochaine souris.",
+    errorTitle: "Base injoignable",
+    errorBody: "Vérifie ta connexion internet, puis réessaie.",
+    retry: "Réessayer",
+    offline: (date: string) => `Hors ligne : base du ${date}`,
+    updated: (date: string) => `Mise à jour le ${date}`,
+    note:
+      "Autonomie par charge complète, mesurée par BatteryStack sur les trois derniers mois de chaque utilisateur. L'éclairage, la fréquence et le volume changent beaucoup le résultat : la barre montre l'écart entre utilisateurs. Une mesure par personne et par modèle. Aussi sur freeze060.github.io/BatteryStack/battery-life.",
+  },
 
   /** Pop-up qui s'ouvre au survol d'une pastille du widget. */
   peek: {
@@ -986,6 +1046,64 @@ const en: Messages = {
     statusLow: "Needs charging",
     openSettings: "Open settings",
     escToClose: "Esc to close",
+  },
+  compare: {
+    title: "Real battery life",
+    hours: (h) => (h < 10 ? `${h.toFixed(1)} h` : `${Math.round(h)} h`),
+    navTitle: "Compare with other users",
+    navDescription: "Battery life measured on their devices, model by model, to pick your next one",
+    back: "Back to settings",
+    subtitle: (people, models) =>
+      people === 0
+        ? "Measured by BatteryStack users"
+        : `Measured by ${people} user${people > 1 ? "s" : ""}, ${models} model${models > 1 ? "s" : ""}`,
+    loadingSubtitle: "Loading the database…",
+    mineTitle: "Your devices",
+    mineEmpty:
+      "No battery life measured yet. After a few hours on battery this month, you'll be able to share yours.",
+    you: "you",
+    yourHours: (h) => `Lasts ${h} per charge for you`,
+    measuring: "Measuring, it needs a few hours of use on battery",
+    medianOf: (h, n) => `Median ${h} across ${n} user${n > 1 ? "s" : ""}`,
+    notInBase: "Nobody has shared this model yet: yours will be the first measurement.",
+    share: "Share my measurement",
+    shareAgain: "Share again",
+    shared: (date) => `Shared on ${date}`,
+    shareOpened: "Your browser is opening: check the model name, then submit the issue.",
+    shareFailed: "Sharing couldn't open.",
+    shareHint:
+      "Sharing opens a prefilled GitHub issue that you submit yourself: model, type and runtime per charge. No serial number, no date, no history.",
+    findTitle: "Find a device",
+    searchLabel: "Search a model",
+    searchPlaceholder: "Search a model or brand…",
+    all: "All",
+    kindsPlural: {
+      headset: "Headsets",
+      mouse: "Mice",
+      keyboard: "Keyboards",
+      controller: "Controllers",
+      other: "Other",
+    },
+    perCharge: "per charge",
+    reports: (n) => `${n} measurement${n > 1 ? "s" : ""}`,
+    health: (n) => `health ${n}%`,
+    few: "few measurements",
+    yours: "yours",
+    rangeLabel: (name, median, low, high, n) =>
+      `${name}: median ${median} per charge, half of users between ${low} and ${high}, ${n} measurement${n > 1 ? "s" : ""}`,
+    rangeTitle: (low, high) => `Half of users: between ${low} and ${high}`,
+    noMatch: (q) => `No model matches "${q}".`,
+    showMore: (n) => `Show ${n} more model${n > 1 ? "s" : ""}`,
+    emptyTitle: "The database is just starting",
+    emptyBody:
+      "Nobody has shared their battery life yet. Share yours above: every measurement helps someone pick their next headset or mouse.",
+    errorTitle: "Can't reach the database",
+    errorBody: "Check your internet connection, then try again.",
+    retry: "Try again",
+    offline: (date) => `Offline: database from ${date}`,
+    updated: (date) => `Updated on ${date}`,
+    note:
+      "Runtime per full charge, measured by BatteryStack over each user's last three months. Lighting, polling rate and volume change it a lot: the bar shows the spread between users. One measurement per person and model. Also on freeze060.github.io/BatteryStack/battery-life.",
   },
 
   peek: {
