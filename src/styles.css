@@ -2424,203 +2424,6 @@ html.summary-window:not(.mica) {
 }
 
 /* ------------------------------------------------------------------------ */
-/* Garantie (components/Warranty.tsx)                                       */
-/* ------------------------------------------------------------------------ */
-
-/* Sous la santé de chaque appareil : bouclier au trait coloré selon
-   l'usure, date de fin et temps restant, une barre fine du temps de
-   garantie écoulé, puis le verdict. En verre dépoli comme les cartes. */
-.warranty {
-  --tone: var(--good);
-  --tone-fill: var(--good-fill);
-  display: grid;
-  grid-template-columns: 20px 1fr auto;
-  align-items: start;
-  column-gap: var(--space-3);
-  margin-top: var(--space-3);
-  padding: 10px var(--space-3);
-  border-radius: var(--radius-card);
-  background: var(--subtle);
-  border: 1px solid var(--layer-stroke);
-  animation: forecast-in-warranty 0.4s var(--ease) both;
-}
-.warranty.warning {
-  --tone: var(--warning);
-  --tone-fill: var(--warning-fill);
-}
-.warranty.critical {
-  --tone: var(--critical);
-  --tone-fill: var(--critical-fill);
-  border-color: color-mix(in srgb, var(--critical-fill) 40%, transparent);
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--critical-fill) 14%, transparent),
-    color-mix(in srgb, var(--critical-fill) 4%, transparent)
-  );
-}
-.warranty.ended {
-  --tone: var(--text-tertiary);
-  --tone-fill: var(--text-tertiary);
-}
-.warranty-empty {
-  grid-template-columns: 20px 1fr;
-  align-items: center;
-  padding: 0;
-  background: none;
-  border: none;
-}
-.warranty-empty .warranty-icon {
-  stroke: var(--text-tertiary);
-}
-.warranty-empty .link-button {
-  margin: 0;
-  font-weight: 600;
-}
-.warranty-icon {
-  grid-row: 1;
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: var(--tone);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.warranty-body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.warranty-line {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 4px 0 2px;
-}
-.warranty-main {
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 600;
-  color: var(--text);
-}
-.warranty-chip {
-  padding: 0 7px;
-  border-radius: 999px;
-  font-size: 11px;
-  line-height: 16px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--tone);
-  background: var(--layer-raised);
-  border: 1px solid var(--layer-stroke);
-  white-space: nowrap;
-}
-.warranty-progress {
-  position: relative;
-  display: block;
-  flex: 1;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--layer-stroke);
-  overflow: hidden;
-}
-.warranty-progress::after {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--p);
-  border-radius: 2px;
-  background: var(--tone-fill);
-  transform-origin: left;
-  animation: anomaly-grow-warranty 0.8s var(--ease) both 0.2s;
-}
-.warranty-verdict,
-.warranty-hint,
-.warranty-error {
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--text-secondary);
-}
-.warranty.warning .warranty-verdict,
-.warranty.critical .warranty-verdict {
-  color: var(--tone);
-  font-weight: 600;
-}
-.warranty-advice {
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--text);
-}
-.warranty-hint {
-  color: var(--text-tertiary);
-}
-.warranty-error {
-  color: var(--critical);
-}
-.warranty > .text-button {
-  grid-column: 3;
-  grid-row: 1;
-  font-size: 12px;
-  line-height: 18px;
-}
-
-/* Formulaire : date et durée côte à côte, boutons en dessous. */
-.warranty-form {
-  grid-template-columns: 20px 1fr;
-}
-.warranty-fields {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-bottom: var(--space-1);
-}
-.warranty-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-.warranty-field .select select {
-  min-width: 110px;
-}
-.date-input {
-  font: inherit;
-  color: var(--text);
-  height: 32px;
-  padding: 0 10px;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--control-stroke);
-  border-bottom: 1px solid var(--control-stroke-bottom);
-  background: var(--control);
-  color-scheme: light dark;
-}
-.date-input:focus-visible {
-  outline: none;
-  border-bottom: 2px solid var(--accent);
-}
-.date-input[aria-invalid] {
-  border-bottom-color: var(--critical);
-}
-.warranty-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-}
-.warranty-remove {
-  margin-left: auto;
-  font-size: 12px;
-  color: var(--critical);
-}
-@keyframes forecast-in-warranty {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-@keyframes anomaly-grow-warranty {
 /* Bilan énergie (components/EnergyReport.tsx)                              */
 /* ------------------------------------------------------------------------ */
 
@@ -2875,5 +2678,208 @@ html.summary-window:not(.mica) {
   .energy-bar,
   .energy-life-fill {
     background: Highlight;
+  }
+}
+
+/* ------------------------------------------------------------------------ */
+/* Garantie (components/Warranty.tsx)                                       */
+/* ------------------------------------------------------------------------ */
+
+/* Sous la santé de chaque appareil : bouclier au trait coloré selon
+   l'usure, date de fin et temps restant, une barre fine du temps de
+   garantie écoulé, puis le verdict. En verre dépoli comme les cartes. */
+.warranty {
+  --tone: var(--good);
+  --tone-fill: var(--good-fill);
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  align-items: start;
+  column-gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: 10px var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--subtle);
+  border: 1px solid var(--layer-stroke);
+  animation: forecast-in-warranty 0.4s var(--ease) both;
+}
+.warranty.warning {
+  --tone: var(--warning);
+  --tone-fill: var(--warning-fill);
+}
+.warranty.critical {
+  --tone: var(--critical);
+  --tone-fill: var(--critical-fill);
+  border-color: color-mix(in srgb, var(--critical-fill) 40%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--critical-fill) 14%, transparent),
+    color-mix(in srgb, var(--critical-fill) 4%, transparent)
+  );
+}
+.warranty.ended {
+  --tone: var(--text-tertiary);
+  --tone-fill: var(--text-tertiary);
+}
+.warranty-empty {
+  grid-template-columns: 20px 1fr;
+  align-items: center;
+  padding: 0;
+  background: none;
+  border: none;
+}
+.warranty-empty .warranty-icon {
+  stroke: var(--text-tertiary);
+}
+.warranty-empty .link-button {
+  margin: 0;
+  font-weight: 600;
+}
+.warranty-icon {
+  grid-row: 1;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.warranty-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.warranty-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 4px 0 2px;
+}
+.warranty-main {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--text);
+}
+.warranty-chip {
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--tone);
+  background: var(--layer-raised);
+  border: 1px solid var(--layer-stroke);
+  white-space: nowrap;
+}
+.warranty-progress {
+  position: relative;
+  display: block;
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--layer-stroke);
+  overflow: hidden;
+}
+.warranty-progress::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--p);
+  border-radius: 2px;
+  background: var(--tone-fill);
+  transform-origin: left;
+  animation: anomaly-grow-warranty 0.8s var(--ease) both 0.2s;
+}
+.warranty-verdict,
+.warranty-hint,
+.warranty-error {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.warranty.warning .warranty-verdict,
+.warranty.critical .warranty-verdict {
+  color: var(--tone);
+  font-weight: 600;
+}
+.warranty-advice {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text);
+}
+.warranty-hint {
+  color: var(--text-tertiary);
+}
+.warranty-error {
+  color: var(--critical);
+}
+.warranty > .text-button {
+  grid-column: 3;
+  grid-row: 1;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* Formulaire : date et durée côte à côte, boutons en dessous. */
+.warranty-form {
+  grid-template-columns: 20px 1fr;
+}
+.warranty-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-1);
+}
+.warranty-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.warranty-field .select select {
+  min-width: 110px;
+}
+.date-input {
+  font: inherit;
+  color: var(--text);
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--control-stroke);
+  border-bottom: 1px solid var(--control-stroke-bottom);
+  background: var(--control);
+  color-scheme: light dark;
+}
+.date-input:focus-visible {
+  outline: none;
+  border-bottom: 2px solid var(--accent);
+}
+.date-input[aria-invalid] {
+  border-bottom-color: var(--critical);
+}
+.warranty-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.warranty-remove {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--critical);
+}
+@keyframes forecast-in-warranty {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes anomaly-grow-warranty {
+  from {
+    transform: scaleX(0);
   }
 }
