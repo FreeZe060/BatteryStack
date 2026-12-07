@@ -5,6 +5,7 @@ import {
   type HealthView,
   type Estimate,
   type KnownDevice,
+  type RecordsReport,
   type Sample,
   type Settings,
   type View,
@@ -22,6 +23,7 @@ import {
   type Anomaly,
   getHistory,
   getKnownDevices,
+  getRecords,
   getSettings,
   getWeekReport,
   onDevicesUpdated,
@@ -37,6 +39,7 @@ import { ShortcutField } from "./components/ShortcutField";
 import { HistoryChart } from "./components/HistoryChart";
 import { WeekReport } from "./components/WeekReport";
 import { BatteryHealth } from "./components/BatteryHealth";
+import { Records } from "./components/Records";
 import { EnergyReport } from "./components/EnergyReport";
 import { Pictogram } from "./components/Pictogram";
 import {
@@ -103,6 +106,7 @@ export default function App() {
   const [estimates, setEstimates] = useState<Record<string, Estimate>>({});
   const [anomalies, setAnomalies] = useState<Record<string, Anomaly>>({});
   const [weeks, setWeeks] = useState<DeviceWeek[]>([]);
+  const [records, setRecords] = useState<RecordsReport>({ devices: [], badges: [] });
   const [known, setKnown] = useState<KnownDevice[]>([]);
   const [view, setView] = useState<View>(viewFromHash);
   // « Signaler un appareil » depuis l'état vide : l'écran des appareils
@@ -140,6 +144,10 @@ export default function App() {
       // Et le bilan de la semaine, calculé sur la même courbe.
       getWeekReport()
         .then(setWeeks)
+        .catch(() => {});
+      // Et peut-être battu un record ou débloqué un badge.
+      getRecords()
+        .then(setRecords)
         .catch(() => {});
       // Un appareil vient peut-être d'apparaître ou de disparaître.
       getKnownDevices()
@@ -390,6 +398,15 @@ export default function App() {
               }
             />
           }
+        />
+      </Section>
+
+      <Section title={t.sections.records}>
+        <Records
+          badges={records.badges}
+          records={records.devices.filter((r) => !settings.hiddenDevices.includes(r.id))}
+          // Connectés d'abord, puis ceux qui ne le sont pas, sans doublon.
+          devices={[...devices, ...known.filter((k) => !devices.some((d) => d.id === k.id))]}
         />
       </Section>
 
