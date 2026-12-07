@@ -215,20 +215,12 @@ pub fn bolt_coverage(left: f32, top: f32, height: f32) -> impl Fn(f32, f32) -> f
     move |x, y| coverage(bolt.distance(x, y), 0.0)
 }
 
-/// Pictogramme seul, sans pourcentage, sur `size` × `size` pixels (RGBA).
-/// Utilisé par le widget de la barre des tâches.
-pub fn pictogram_image(kind: DeviceKind, size: u32, light_taskbar: bool) -> Vec<u8> {
-    let style = Style {
-        size,
-        light_taskbar,
-    };
+/// Pictogramme seul, sans pourcentage, sur `size` × `size` pixels (RGBA),
+/// dans la couleur `color`. Utilisé par le widget de la barre des tâches,
+/// qui choisit la couleur selon son thème.
+pub fn pictogram_image_rgb(kind: DeviceKind, size: u32, color: Rgb) -> Vec<u8> {
     let mut canvas = Canvas::new(size);
-    draw_pictogram(
-        &mut canvas,
-        &Transform::fit(size, 1.0),
-        kind,
-        palette(style).foreground,
-    );
+    draw_pictogram(&mut canvas, &Transform::fit(size, 1.0), kind, color);
     canvas.pixels
 }
 
@@ -267,6 +259,15 @@ pub fn full_charge_rgb(light_taskbar: bool) -> [u8; 3] {
 /// rester branché plus longtemps use la batterie (les lithium-ion vieillissent
 /// plus vite gardées pleines).
 pub const FULL_CHARGE_PERCENT: u8 = 85;
+
+/// Rouge « critique » de ce thème : celui du micro coupé dans le widget.
+pub fn critical_rgb(light_taskbar: bool) -> [u8; 3] {
+    palette(Style {
+        size: DEFAULT_SIZE,
+        light_taskbar,
+    })
+    .critical
+}
 
 /// Couleur d'un niveau de batterie (vert, jaune ou rouge) pour ce thème.
 pub fn level_rgb(percent: u8, low_threshold: u8, light_taskbar: bool) -> [u8; 3] {
@@ -462,7 +463,7 @@ fn draw_pictogram(canvas: &mut Canvas, transform: &Transform, kind: DeviceKind, 
     });
 }
 
-fn segment_distance(px: f32, py: f32, x1: f32, y1: f32, x2: f32, y2: f32) -> f32 {
+pub(crate) fn segment_distance(px: f32, py: f32, x1: f32, y1: f32, x2: f32, y2: f32) -> f32 {
     let (dx, dy) = (x2 - x1, y2 - y1);
     let len2 = dx * dx + dy * dy;
     let t = if len2 == 0.0 {

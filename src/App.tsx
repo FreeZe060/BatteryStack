@@ -5,6 +5,7 @@ import {
   type HealthView,
   type Estimate,
   type KnownDevice,
+  type RecordsReport,
   type Sample,
   type Settings,
   type View,
@@ -12,11 +13,17 @@ import {
   getAutostart,
   getDevices,
   getHealth,
+  getWarranties,
+  type WarrantyView,
+  type Purchase,
   getEnergy,
   type EnergyView,
   getEstimates,
+  getAnomalies,
+  type Anomaly,
   getHistory,
   getKnownDevices,
+  getRecords,
   getSettings,
   getWeekReport,
   onDevicesUpdated,
@@ -25,15 +32,19 @@ import {
   saveSettings,
   setAutostart as setAutostartEnabled,
 } from "./api";
+import Compare from "./Compare";
 import Devices from "./Devices";
 import { DeviceCard } from "./components/DeviceCard";
 import { KnownDeviceRow } from "./components/KnownDeviceRow";
 import { ShortcutField } from "./components/ShortcutField";
+import { VoiceButton } from "./components/VoiceButton";
 import { HistoryChart } from "./components/HistoryChart";
 import { WeekReport } from "./components/WeekReport";
 import { BatteryHealth } from "./components/BatteryHealth";
+import { Records } from "./components/Records";
 import { EnergyReport } from "./components/EnergyReport";
 import { Pictogram } from "./components/Pictogram";
+import { WidgetThemePicker } from "./components/WidgetThemePicker";
 import {
   Section,
   Segmented,
@@ -61,7 +72,12 @@ function WindowsIcon() {
 const AWAY_PREVIEW = 3;
 
 /** Écran demandé par l'adresse (`index.html#appareils`, voir window.rs). */
-const viewFromHash = (): View => (window.location.hash === "#appareils" ? "appareils" : "reglages");
+const viewFromHash = (): View =>
+  window.location.hash === "#appareils"
+    ? "appareils"
+    : window.location.hash === "#comparer"
+      ? "comparer"
+      : "reglages";
 
 function ChevronIcon() {
   return (
@@ -93,9 +109,12 @@ export default function App() {
   const [refreshing, setRefreshing] = useState(false);
   const [history, setHistory] = useState<Record<string, Sample[]>>({});
   const [health, setHealth] = useState<Record<string, HealthView>>({});
+  const [warranties, setWarranties] = useState<Record<string, WarrantyView>>({});
   const [energy, setEnergy] = useState<Record<string, EnergyView>>({});
   const [estimates, setEstimates] = useState<Record<string, Estimate>>({});
+  const [anomalies, setAnomalies] = useState<Record<string, Anomaly>>({});
   const [weeks, setWeeks] = useState<DeviceWeek[]>([]);
+  const [records, setRecords] = useState<RecordsReport>({ devices: [], badges: [] });
   const [known, setKnown] = useState<KnownDevice[]>([]);
   const [view, setView] = useState<View>(viewFromHash);
   // « Signaler un appareil » depuis l'état vide : l'écran des appareils
@@ -126,9 +145,17 @@ export default function App() {
       getEstimates()
         .then(setEstimates)
         .catch(() => {});
+      // Et peut-être révélé une décharge inhabituelle.
+      getAnomalies()
+        .then(setAnomalies)
+        .catch(() => {});
       // Et le bilan de la semaine, calculé sur la même courbe.
       getWeekReport()
         .then(setWeeks)
+        .catch(() => {});
+      // Et peut-être battu un record ou débloqué un badge.
+      getRecords()
+        .then(setRecords)
         .catch(() => {});
       // Un appareil vient peut-être d'apparaître ou de disparaître.
       getKnownDevices()
@@ -155,12 +182,28 @@ export default function App() {
   // Chaque changement d'écran repart du haut, et l'adresse suit : un
   // rechargement de la page (F5) garde le même écran.
   useEffect(() => {
-    window.history.replaceState(null, "", view === "appareils" ? "#appareils" : "#");
+    window.history.replaceState(null, "", view === "reglages" ? "#" : `#${view}`);
     // Sauf si l'écran doit s'ouvrir sur « Contribuer » (Devices s'en charge).
     if (!(view === "appareils" && focusReport)) window.scrollTo(0, 0);
   }, [view]);
 
   // Chaque modification est enregistrée tout de suite : pas de bouton « Valider ».
+  // Garantie : recalculée par Rust quand une date d'achat change ou que la
+  // santé bouge (nouvelle lecture).
+  useEffect(() => {
+    getWarranties()
+      .then(setWarranties)
+      .catch(() => {});
+  }, [settings?.purchases, health]);
+
+  const setPurchase = (id: string, purchase: Purchase | undefined) => {
+    if (!settings) return;
+    const purchases = { ...settings.purchases };
+    if (purchase) purchases[id] = purchase;
+    else delete purchases[id];
+    update({ purchases });
+  };
+
   const update = async (patch: Partial<Settings>) => {
     if (!settings) return;
     try {
@@ -245,6 +288,10 @@ export default function App() {
     );
   }
 
+  if (view === "comparer") {
+    return <Compare known={known} health={health} onBack={() => setView("reglages")} />;
+  }
+
   const away = known.filter((d) => !d.connected);
 
   return (
@@ -303,6 +350,7 @@ export default function App() {
                 key={d.id}
                 device={d}
                 estimate={estimates[d.id]}
+                anomaly={anomalies[d.id]}
                 defaultThreshold={threshold}
                 ownThreshold={settings.deviceThresholds[d.id]}
                 onThresholdChange={(value) => setDeviceThreshold(d.id, value)}
@@ -365,6 +413,15 @@ export default function App() {
         />
       </Section>
 
+      <Section title={t.sections.records}>
+        <Records
+          badges={records.badges}
+          records={records.devices.filter((r) => !settings.hiddenDevices.includes(r.id))}
+          // Connectés d'abord, puis ceux qui ne le sont pas, sans doublon.
+          devices={[...devices, ...known.filter((k) => !devices.some((d) => d.id === k.id))]}
+        />
+      </Section>
+
       <Section title={t.sections.history}>
         <HistoryChart
           devices={devices}
@@ -378,7 +435,17 @@ export default function App() {
           // Connectés d'abord, puis ceux qui ne le sont pas, sans doublon.
           devices={[...devices, ...known.filter((k) => !devices.some((d) => d.id === k.id))]}
           health={health}
+          purchases={settings.purchases}
+          warranties={warranties}
+          onPurchaseChange={setPurchase}
         />
+        <button type="button" className="card nav-row compare-nav" onClick={() => setView("comparer")}>
+          <span>
+            <span className="setting-title">{t.compare.navTitle}</span>
+            <span className="setting-description">{t.compare.navDescription}</span>
+          </span>
+          <ChevronIcon />
+        </button>
       </Section>
 
       <Section title={t.sections.energy}>
@@ -433,6 +500,17 @@ export default function App() {
             }
           />
           <SettingRow
+            title={t.anomaly.title}
+            description={t.anomaly.description}
+            control={
+              <Switch
+                label={t.anomaly.label}
+                checked={settings.notifyAnomaly}
+                onChange={(on) => update({ notifyAnomaly: on })}
+              />
+            }
+          />
+          <SettingRow
             title={t.gameMode.title}
             description={t.gameMode.description}
             control={
@@ -459,6 +537,19 @@ export default function App() {
               />
             }
           />
+          {settings.taskbarWidget && (
+            <SettingRow
+              title={t.widgetTheme.title}
+              description={t.widgetTheme.description}
+              below={
+                <WidgetThemePicker
+                  value={settings.widgetTheme}
+                  threshold={settings.lowBatteryThreshold}
+                  onChange={(widgetTheme) => update({ widgetTheme })}
+                />
+              }
+            />
+          )}
         </div>
       </Section>
 
@@ -511,6 +602,19 @@ export default function App() {
                 value={settings.summaryShortcut}
                 onChange={(shortcut) => update({ summaryShortcut: shortcut })}
               />
+            }
+          />
+          <SettingRow
+            title={t.voice.title}
+            description={t.voice.description}
+            control={
+              <div className="voice-controls">
+                <VoiceButton />
+                <ShortcutField
+                  value={settings.voiceShortcut}
+                  onChange={(shortcut) => update({ voiceShortcut: shortcut })}
+                />
+              </div>
             }
           />
           <SettingRow

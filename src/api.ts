@@ -30,7 +30,7 @@ export type KnownDevice = Device & {
 };
 
 /** Écrans de la fenêtre de réglages. */
-export type View = "reglages" | "appareils";
+export type View = "reglages" | "appareils" | "comparer";
 
 export type Settings = {
   pollIntervalSecs: number;
@@ -44,11 +44,26 @@ export type Settings = {
   hiddenDevices: string[];
   /** Raccourci global du résumé, ex. « Ctrl+Alt+B ». Vide : désactivé. */
   summaryShortcut: string;
+  /** Raccourci global de l'annonce vocale, ex. « Ctrl+Alt+V ». Vide : désactivé. */
+  voiceShortcut: string;
   taskbarWidget: boolean;
+  /** Couleurs du widget (voir src-tauri/src/widget/theme.rs). */
+  widgetTheme: WidgetTheme;
   /** Langue de l'interface : « auto » suit Windows (voir src/i18n.ts). */
   language: LanguageChoice;
   /** Notification du dimanche soir qui résume la semaine. */
   weeklyReport: boolean;
+  /** Prévenir quand un appareil se vide bien plus vite que d'habitude. */
+  notifyAnomaly: boolean;
+  /** Date d'achat et garantie de certains appareils : identifiant → achat. */
+  purchases: Record<string, Purchase>;
+};
+
+/** Achat d'un appareil (voir src-tauri/src/warranty.rs). */
+export type Purchase = {
+  /** « 2025-11-28 ». */
+  date: string;
+  warrantyMonths: number;
 };
 
 /** Un point d'historique : `[horodatage Unix en s, pourcentage, 1 si en charge]`. */
@@ -82,9 +97,36 @@ export type HealthView = {
   health: number | null;
   bestHours: number | null;
   latestHours: number | null;
+  /** Prévision de fin de vie ; null avant trois mois mesurés. */
+  forecast: HealthForecast | null;
+};
+
+/** Tendance de l'autonomie prolongée jusqu'à 70 % de la meilleure. */
+export type HealthForecast = {
+  /** Points de santé perdus par an à ce rythme (0 : elle ne s'use pas). */
+  lossPerYear: number;
+  /** « 2028-03 » : mois du passage sous 70 % ; null si pas d'usure ou pas avant 10 ans. */
+  belowMonth: string | null;
+  alreadyBelow: boolean;
 };
 
 export const getHealth = () => invoke<Record<string, HealthView>>("get_health");
+
+/** État de la garantie d'un appareil dont on connaît la date d'achat. */
+export type WarrantyView = {
+  /** Dernier jour de garantie, « 2027-11-28 ». */
+  endDate: string;
+  /** Jours restants ; négatif quand elle est terminée. */
+  daysLeft: number;
+  expectedHealth: number;
+  health: number | null;
+  /** Usure anormale pour l'âge ; null tant que la santé est inconnue. */
+  abnormal: boolean | null;
+  /** Dans les 60 derniers jours avec une usure anormale. */
+  actNow: boolean;
+};
+
+export const getWarranties = () => invoke<Record<string, WarrantyView>>("get_warranties");
 /** Un mois du bilan énergie (voir src-tauri/src/energy.rs). */
 export type EnergyMonth = {
   /** « 2026-12 ». */
@@ -125,6 +167,22 @@ export type Estimate = {
 /** Temps restant des appareils connectés ; un appareil sans estimation n'y est pas. */
 export const getEstimates = () => invoke<Record<string, Estimate>>("get_estimates");
 
+/** Cause probable d'une décharge inhabituelle (voir src-tauri/src/anomaly.rs). */
+export type AnomalyCause = "usage" | "software" | "battery";
+
+/** Un appareil qui se vide bien plus vite que d'habitude. */
+export type Anomaly = {
+  /** Combien de fois plus vite que d'habitude (« 2,5 »). */
+  ratio: number;
+  /** Vitesses en % par heure. */
+  recentRate: number;
+  usualRate: number;
+  cause: AnomalyCause;
+};
+
+/** Décharges inhabituelles des appareils connectés, par identifiant. */
+export const getAnomalies = () => invoke<Record<string, Anomaly>>("get_anomalies");
+
 /** La semaine d'un appareil (voir src-tauri/src/report.rs). */
 export type DeviceWeek = {
   id: string;
@@ -138,10 +196,59 @@ export type DeviceWeek = {
 /** Les appareils qui ont servi cette semaine, du plus utilisé au moins utilisé. */
 export const getWeekReport = () => invoke<DeviceWeek[]>("get_week_report");
 
+/** Records d'un appareil (voir src-tauri/src/records.rs). Durées en jours ou heures. */
+export type DeviceRecords = {
+  id: string;
+  /** Depuis combien de jours BatteryStack suit cet appareil. */
+  trackedDays: number;
+  /** Série en cours sans tomber à 0 %. */
+  streakDays: number;
+  /** Plus longue série, en cours comprise. */
+  bestStreakDays: number;
+  flats: number;
+  usedHours: number;
+  charges: number;
+  zenCharges: number;
+  closeCalls: number;
+  /** Plus longue décharge, en jours du calendrier ; null avant la première. */
+  longestDays: number | null;
+  /** Fin de ce record (horodatage Unix en secondes). */
+  longestDaysAt: number | null;
+  /** Le record est la charge en cours. */
+  longestDaysLive: boolean;
+  /** Plus longue décharge, en heures d'utilisation. */
+  longestHours: number | null;
+  longestHoursAt: number | null;
+  longestHoursLive: boolean;
+};
+
+export type BadgeId = "streak" | "marathon" | "faithful" | "zen" | "closeCall";
+
+/** Un badge : paliers (bronze, argent, or), palier atteint et valeur actuelle. */
+export type Badge = {
+  id: BadgeId;
+  tiers: number[];
+  /** 0 = pas encore débloqué. */
+  tier: number;
+  value: number;
+  /** Appareil qui le décroche (badges de record). */
+  holder: string | null;
+};
+
+export type RecordsReport = { devices: DeviceRecords[]; badges: Badge[] };
+
+export const getRecords = () => invoke<RecordsReport>("get_records");
+
 /** Tous les appareils déjà vus, connectés d'abord. */
 export const getKnownDevices = () => invoke<KnownDevice[]>("get_known_devices");
 /** Oublie un appareil déconnecté ; renvoie la liste à jour. */
 export const forgetDevice = (id: string) => invoke<KnownDevice[]>("forget_device", { id });
+
+/** Annonce les batteries à voix haute, ou coupe l'annonce en cours. */
+export const announceBatteries = () => invoke<void>("announce_batteries");
+/** Début (`true`) et fin (`false`) d'une annonce vocale. */
+export const onVoiceSpeaking = (cb: (speaking: boolean) => void): Promise<UnlistenFn> =>
+  listen<boolean>("voice-speaking", (event) => cb(event.payload));
 
 /** Le menu du tray demande un écran précis alors que la fenêtre est déjà ouverte. */
 export const onShowView = (cb: (view: View) => void): Promise<UnlistenFn> =>
@@ -169,6 +276,81 @@ export type UnknownDevice = {
 };
 
 /** Liste les appareils branchés non reconnus. Rien n'est envoyé. */
+/** Thèmes du widget de la barre des tâches. */
+export type WidgetTheme = "classic" | "accent" | "neon" | "mono" | "wallpaper";
+
+/** Couleurs d'un thème telles que le widget les dessine (« #rrggbb »). */
+export type ThemePreview = {
+  text: string;
+  /** null : le pictogramme prend la couleur du niveau. */
+  picto: string | null;
+  good: string;
+  warning: string;
+  critical: string;
+  bolt: string;
+  /** null : la piste prend la couleur du niveau. */
+  track: string | null;
+  trackAlpha: number;
+  /** Intensité du halo (néon), 0 sinon. */
+  glow: number;
+  /** Le pourcentage prend la couleur du niveau. */
+  tintedText: boolean;
+};
+
+export type WidgetPreviews = Record<WidgetTheme, ThemePreview> & {
+  /** Barre des tâches claire. */
+  light: boolean;
+  hasAccent: boolean;
+  hasWallpaper: boolean;
+};
+
+/** Couleurs de chaque thème, calculées par Rust avec l'accent et le fond d'écran actuels. */
+export const getWidgetPreviews = () => invoke<WidgetPreviews>("get_widget_previews");
+
 export const scanUnknownDevices = () => invoke<UnknownDevice[]>("scan_unknown_devices");
 /** Ouvre l'issue préremplie dans le navigateur (seulement sur le dépôt). */
 export const openDeviceReport = (url: string) => invoke<void>("open_device_report", { url });
+
+/**
+ * Partage l'autonomie mesurée d'un appareil avec le comparateur : ouvre
+ * l'issue préremplie dans le navigateur (voir src-tauri/src/compare.rs).
+ * Échoue tant qu'aucun mois n'est mesuré.
+ */
+export const shareAutonomy = (id: string) => invoke<void>("share_autonomy", { id });
+
+/** Une appli qui a ouvert le micro (voir src-tauri/src/mic.rs). */
+export type MicApp = {
+  /** Nom de l'exécutable en minuscules : « discord ». */
+  key: string;
+  name: string;
+  /** Enregistre en ce moment. */
+  active: boolean;
+  muted: boolean;
+};
+
+export type MicStatus = {
+  available: boolean;
+  /** Micro par défaut de Windows. */
+  device: string | null;
+  /** Tous les micros coupés. */
+  muted: boolean;
+  apps: MicApp[];
+};
+
+export const getMicStatus = () => invoke<MicStatus>("mic_status");
+/** Coupe ou rétablit tous les micros ; renvoie l'état à jour. */
+export const setMicMuted = (muted: boolean) => invoke<MicStatus>("mic_set_all", { muted });
+/** Coupe ou rétablit le micro d'une seule appli. */
+export const setAppMicMuted = (key: string, muted: boolean) =>
+  invoke<MicStatus>("mic_set_app", { key, muted });
+
+/** Appareil montré par la pop-up de survol (voir src-tauri/src/peek.rs). */
+export const getPeekDevice = () => invoke<string | null>("peek_device");
+/** La pop-up survole un autre appareil. */
+export const onPeekDevice = (cb: (id: string) => void): Promise<UnlistenFn> =>
+  listen<string>("peek-device", (event) => cb(event.payload));
+/** La pop-up vient d'être cachée (la souris est partie). */
+export const onPeekHidden = (cb: () => void): Promise<UnlistenFn> =>
+  listen<null>("peek-hidden", () => cb());
+/** Hauteur du contenu, pour que Rust ajuste la fenêtre. */
+export const fitPeek = (height: number) => invoke<void>("peek_fit", { height });

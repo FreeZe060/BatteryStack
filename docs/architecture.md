@@ -27,6 +27,7 @@ Si tu viens de Node : `src-tauri/` joue le rôle d'un back qui tourne en continu
 | `game_mode.rs` | mode jeu : demande à Windows si une appli est en plein écran (`SHQueryUserNotificationState`) et met les notifications en file d'attente, regroupées à la sortie (file testée) | oui |
 | `history.rs` | historique 7 jours : un point par changement (ou toutes les 30 min), purge, écriture de `history.json` au plus toutes les 15 min et à la fermeture (logique testée) | non |
 | `report.rs` | bilan de la semaine sur l'historique : temps allumé, jours par charge, recharges ; texte de la notification du dimanche soir (19 h, heure locale via `GetLocalTime`), une fois par semaine, date du dernier envoi dans `report.json` (logique testée) | oui (heure locale) |
+| `records.rs` | records et badges : carnet de compteurs par appareil mis à jour à chaque nouveau point (série sans 0 %, plus longue décharge en jours et en heures d'usage, recharges zen ou « sur le fil », utilisation totale) dans `records.json`, badges à trois paliers calculés à la volée (logique testée) | non |
 | `health.rs` | santé de la batterie : registre mensuel (pourcentages perdus, temps d'usage) par appareil, 24 mois dans `health.json`, autonomie par charge et santé = dernier mois ÷ meilleur mois (logique testée) | non |
 | `energy.rs` | bilan énergie : registre mensuel (recharges, % rechargés, recharges profondes, temps branché à 100 %) par appareil, 24 mois dans `energy.json`, Wh selon une capacité typique par type, durée de vie estimée selon les habitudes (logique testée) | non |
 | `estimate.rs` | temps restant « à ton rythme » et temps avant la fin de la charge, appris sur l'historique (décharge pondérée, les dernières 24 h comptent double), arrondis et textes de l'infobulle (logique testée) | non |
@@ -35,11 +36,15 @@ Si tu viens de Node : `src-tauri/` joue le rôle d'un back qui tourne en continu
 | `icon.rs` | dessin des icônes : pictogramme au trait du type d'appareil et pourcentage en 7 segments, anticrénelés, à n'importe quelle taille (logique pure, testée) | non |
 | `taskbar.rs` | thème clair/sombre (registre) et taille des icônes du tray selon le DPI | oui |
 | `summary.rs` | raccourci clavier global (`RegisterHotKey` via le plugin `global-shortcut`) et panneau du résumé, créé à la demande en acrylique et détruit dès qu'il perd le focus | non |
+| `peek.rs` | pop-up de survol du widget : ouverte après 350 ms sur une pastille, placée au-dessus, cachée 300 ms après le départ de la souris, gardée 30 s pour rouvrir sans attendre puis détruite ; ne prend jamais le focus | non |
+| `mic.rs` | micro : couper tous les micros (`IAudioEndpointVolume`) ou une appli seulement (sessions de capture, `ISimpleAudioVolume`), regroupées par exécutable (regroupement et noms testés) | **oui** |
 | `settings.rs` | réglages lus et écrits en JSON (testé) | non |
 | `i18n.rs` | langue de l'interface : celle de Windows (`GetUserDefaultUILanguage`) ou celle forcée dans les réglages ; `tr("…", "…")` choisit le texte (choix testé) | non |
 | `commands.rs` | fonctions appelées par React avec `invoke()` | non |
 | `contribute.rs` | base participative : liste les appareils HID branchés qu'aucune source ne lit (hors Bluetooth), prépare le rapport et l'adresse d'issue GitHub préremplie, et n'ouvre que cette adresse (`ShellExecuteW`) ; tout est testé sauf l'énumération HID | en partie |
 | `widget/render.rs` | dessin du widget : pastilles en verre, pictogramme, pourcentage, jauge (testé sans Windows) | non |
+| `widget/theme.rs` | thèmes du widget (classique, accent, néon, mono, fond d'écran) : couleurs, lisibilité, couleur dominante d'une image (testé sans Windows) | non |
+| `widget/colors.rs` | couleur d'accent (registre) et fond d'écran (décodé par WIC sur un thread à part) | oui |
 | `widget/win32.rs` | fenêtre native du widget : position, premier plan, plein écran, souris | oui |
 | `window.rs` | ouverture de la fenêtre de réglages, sur l'écran demandé (réglages ou « Tous les appareils ») | non |
 | `sources/mod.rs` | trait `BatterySource` + liste des sources actives | non |
@@ -119,6 +124,9 @@ Optionnel (`taskbarWidget` dans les réglages). C'est une fenêtre Win32 sans We
 - Redémarrage de l'explorateur : la barre emporte notre fenêtre (`WM_NCDESTROY`) ; un minuteur la recrée chaque seconde jusqu'au retour de la barre.
 - Caché en plein écran (`SHQueryUserNotificationState` et test de la fenêtre au premier plan). En masquage automatique, il glisse avec la barre (le repli, lui, se cache).
 - Quand il est actif, `tray.rs` masque les icônes par appareil et garde l'icône principale pour le menu.
+- Thèmes (`widgetTheme`) : `theme.rs` transforme le thème choisi en une `Palette` (couleurs du texte, des jauges, du survol, intensité du halo néon), calculée une fois par dessin complet et réutilisée par les images d'animation. Les couleurs empruntées à Windows sont rendues lisibles sur la barre (contraste 3:1 minimum) ; sous le seuil, l'alerte garde sa couleur dans tous les thèmes. Le fond d'écran n'est relu que s'il change (chemin + date de modification), sur un thread à part qui prévient le widget par `WM_COLORS_CHANGED` ; en attendant, le thème prend l'accent.
+- Au survol d'une pastille, `win32.rs` passe à `peek.rs` l'identifiant de l'appareil et la place de la pastille à l'écran. La pop-up (WebView, `src/Peek.tsx`) montre la batterie, le temps restant, la courbe des 6 dernières heures et, pour un casque, le micro. Elle ne lit le micro que pendant qu'elle est visible (toutes les 1,5 s).
+- Un casque dont le micro est coupé porte un badge rouge (micro barré) : `win32.rs` relit `mic::all_muted()` à chaque tic d'une seconde, seulement si un casque est affiché.
 
 ## Pourquoi c'est sobre
 
@@ -149,4 +157,5 @@ Pense aussi à `contribute::is_supported` : c'est elle qui retire un appareil de
 - Certains appareils Bluetooth Low Energy ne remplissent pas `DEVPKEY_Bluetooth_Battery`. Il faudra une source GATT (service « Battery ») s'ils sont concernés.
 - La source Bluetooth parcourt tous les périphériques présents à chaque lecture. C'est rapide en pratique (quelques millisecondes attendues, à mesurer), mais on pourra la limiter aux énumérateurs Bluetooth si besoin.
 - Deux appareils avec exactement le même nom sont fusionnés en un seul.
+- Couper le micro d'une appli passe par sa session de capture Windows : une appli qui ouvre le micro en mode exclusif (rare) n'en a pas et n'apparaît pas dans la liste ; « Couper » (tous les micros) la coupe quand même. Pas encore vérifié sur la machine de Tim.
 - Le widget ne s'affiche que sur la barre des tâches de l'écran principal. Si une autre appli place elle aussi quelque chose à gauche de la zone de notification, les deux peuvent se chevaucher.

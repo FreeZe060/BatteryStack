@@ -23,7 +23,7 @@ import { Pictogram } from "./components/Pictogram";
 import { type Messages, useT } from "./i18n";
 
 /** Ligne sous le nom : ce qui compte le plus en ce moment. */
-function status(t: Messages, device: Device, threshold: number, estimate?: Estimate) {
+export function status(t: Messages, device: Device, threshold: number, estimate?: Estimate) {
   const toFull = estimate?.minutesToFull ?? null;
   const left = estimate?.minutesLeft ?? null;
   if (device.charging) {
