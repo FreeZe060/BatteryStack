@@ -61,8 +61,10 @@
 //! pour les petites animations d'une appli).
 
 use super::anim::Motion;
+use super::colors;
 use super::obstacle::{self, WM_OBSTACLE_CHANGED};
 use super::render::{self, Frame, Item, TextRenderer};
+use super::theme::{self, Palette, WidgetTheme};
 use crate::sources::DeviceKind;
 use std::cell::RefCell;
 use std::sync::OnceLock;
@@ -95,9 +97,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
     LoadCursorW, RegisterClassExW, RegisterWindowMessageW, SetTimer, SetWindowPos, ShowWindow,
     EVENT_SYSTEM_FOREGROUND, GWL_EXSTYLE, GW_OWNER, HWND_TOP, HWND_TOPMOST, IDC_HAND,
     MA_NOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_HIDE, ULW_ALPHA,
-    WINEVENT_OUTOFCONTEXT, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_LBUTTONUP, WM_MOUSEACTIVATE,
-    WM_MOUSEMOVE, WM_NCDESTROY, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_CHILD, WS_CLIPSIBLINGS,
-    WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+    WINEVENT_OUTOFCONTEXT, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_DWMCOLORIZATIONCOLORCHANGED,
+    WM_LBUTTONUP, WM_MOUSEACTIVATE, WM_MOUSEMOVE, WM_NCDESTROY, WM_SETTINGCHANGE, WM_TIMER,
+    WNDCLASSEXW, WS_CHILD, WS_CLIPSIBLINGS, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+    WS_EX_TOPMOST, WS_POPUP,
 };
 
 const CLASS_NAME: PCWSTR = w!("BatteryStackTaskbarWidget");
@@ -146,6 +149,7 @@ struct Widget {
     /// Micro coupé (tous les micros) : `None` s'il n'y a aucun micro.
     mic_muted: Option<bool>,
     low_threshold: u8,
+    theme: WidgetTheme,
     tracking_mouse: bool,
     frame: Option<Frame>,
     /// Où en sont les animations (survol, chiffres, charge, apparition).
@@ -174,7 +178,9 @@ struct Placement {
     x: i32,
     y: i32,
     scale: f32,
-    light: bool,
+    /// Couleurs du thème, calculées une fois par dessin complet (les images
+    /// d'animation les réutilisent sans relire le registre).
+    palette: Palette,
 }
 
 thread_local! {
@@ -185,7 +191,13 @@ thread_local! {
 }
 
 /// Applique le dernier état : crée, met à jour, cache ou détruit le widget.
-pub fn apply(enabled: bool, mut items: Vec<Item>, ids: Vec<String>, low_threshold: u8) {
+pub fn apply(
+    enabled: bool,
+    mut items: Vec<Item>,
+    ids: Vec<String>,
+    low_threshold: u8,
+    theme: WidgetTheme,
+) {
     if !enabled {
         destroy();
         return;
@@ -212,6 +224,7 @@ pub fn apply(enabled: bool, mut items: Vec<Item>, ids: Vec<String>, low_threshol
             widget.items = items;
             widget.ids = ids;
             widget.low_threshold = low_threshold;
+            widget.theme = theme;
             redraw(widget);
         }
     });
@@ -286,6 +299,7 @@ fn destroy() {
     if let Some(widget) = widget {
         // SAFETY : la fenêtre et le crochet ont été créés par nous, sur ce thread.
         obstacle::unwatch();
+        colors::unwatch();
         unsafe {
             let _ = KillTimer(Some(widget.hwnd), TIMER_ID);
             let _ = KillTimer(Some(widget.hwnd), FAST_TIMER_ID);
@@ -320,6 +334,7 @@ fn create() -> Option<Widget> {
             ids: Vec::new(),
             mic_muted: None,
             low_threshold: 20,
+            theme: WidgetTheme::default(),
             tracking_mouse: false,
             frame: None,
             motion: Motion::new(true, Instant::now()),
@@ -391,6 +406,7 @@ unsafe fn create_window(taskbar: HWND) -> Option<(HWND, bool)> {
     };
     SetTimer(Some(hwnd), TIMER_ID, TIMER_MS, None);
     obstacle::watch(hwnd);
+    colors::watch(hwnd);
     Some((hwnd, is_child))
 }
 
@@ -468,8 +484,10 @@ fn redraw(widget: &mut Widget) {
 
     let scale = unsafe { GetDpiForWindow(taskbar) }.max(96) as f32 / 96.0;
     let light = crate::taskbar::current_style().light_taskbar;
+    let system = colors::current(light, widget.theme == WidgetTheme::Wallpaper);
+    let palette = theme::palette(widget.theme, light, system);
     let now = Instant::now();
-    let Some(frame) = draw(widget, scale, light, now) else {
+    let Some(frame) = draw(widget, scale, &palette, now) else {
         return;
     };
 
@@ -505,7 +523,12 @@ fn redraw(widget: &mut Widget) {
         keep_on_top(widget);
     }
     widget.frame = Some(frame);
-    widget.placed = Some(Placement { x, y, scale, light });
+    widget.placed = Some(Placement {
+        x,
+        y,
+        scale,
+        palette,
+    });
     schedule(widget, now);
 }
 
@@ -518,7 +541,7 @@ fn animate(widget: &mut Widget) {
         return;
     };
     let now = Instant::now();
-    let Some(frame) = draw(widget, placed.scale, placed.light, now) else {
+    let Some(frame) = draw(widget, placed.scale, &placed.palette, now) else {
         return;
     };
     // La largeur ne change qu'avec la liste des appareils, qui passe par
@@ -538,7 +561,7 @@ fn animate(widget: &mut Widget) {
 }
 
 /// Dessine le widget tel qu'il doit être à l'instant `now`.
-fn draw(widget: &mut Widget, scale: f32, light: bool, now: Instant) -> Option<Frame> {
+fn draw(widget: &mut Widget, scale: f32, palette: &Palette, now: Instant) -> Option<Frame> {
     if widget.text.as_ref().map(|t| t.scale) != Some(scale) {
         widget.text = None;
         widget.text = Some(GdiText::new(scale)?);
@@ -549,7 +572,7 @@ fn draw(widget: &mut Widget, scale: f32, light: bool, now: Instant) -> Option<Fr
         &widget.items,
         &looks,
         widget.low_threshold,
-        light,
+        palette,
         scale,
         text,
     ))
@@ -1068,6 +1091,12 @@ unsafe extern "system" fn window_proc(
         // Thème, échelle, résolution ou barre des tâches qui change : on
         // recalcule tout.
         WM_SETTINGCHANGE | WM_DISPLAYCHANGE | WM_DPICHANGED => with_widget(redraw),
+        // Nouvelle couleur d'accent, ou fond d'écran analysé.
+        WM_DWMCOLORIZATIONCOLORCHANGED => with_widget(redraw),
+        colors::WM_COLORS_CHANGED => {
+            with_widget(redraw);
+            return LRESULT(0);
+        }
         // La météo est apparue, a bougé ou changé de largeur.
         WM_OBSTACLE_CHANGED => {
             with_widget(redraw);

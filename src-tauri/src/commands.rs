@@ -107,6 +107,14 @@ pub fn close_summary(app: AppHandle) {
 }
 
 /// La case « Lancer au démarrage de Windows » est-elle active ?
+/// Couleurs de chaque thème du widget, pour les aperçus des réglages.
+/// `async` : la lecture du fond d'écran peut prendre un instant, elle ne
+/// doit pas bloquer le thread principal.
+#[tauri::command]
+pub async fn get_widget_previews() -> crate::widget::Previews {
+    crate::widget::previews()
+}
+
 #[tauri::command]
 pub fn get_autostart() -> bool {
     autostart::is_enabled()
