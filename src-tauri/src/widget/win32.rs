@@ -63,6 +63,7 @@
 use super::anim::Motion;
 use super::obstacle::{self, WM_OBSTACLE_CHANGED};
 use super::render::{self, Frame, Item, TextRenderer};
+use crate::sources::DeviceKind;
 use std::cell::RefCell;
 use std::sync::OnceLock;
 use std::time::Instant;
@@ -140,6 +141,10 @@ struct Widget {
     child: bool,
     hook: HWINEVENTHOOK,
     items: Vec<Item>,
+    /// Identifiant de l'appareil de chaque pastille (pour la pop-up).
+    ids: Vec<String>,
+    /// Micro coupé (tous les micros) : `None` s'il n'y a aucun micro.
+    mic_muted: Option<bool>,
     low_threshold: u8,
     tracking_mouse: bool,
     frame: Option<Frame>,
@@ -180,7 +185,7 @@ thread_local! {
 }
 
 /// Applique le dernier état : crée, met à jour, cache ou détruit le widget.
-pub fn apply(enabled: bool, items: Vec<Item>, low_threshold: u8) {
+pub fn apply(enabled: bool, mut items: Vec<Item>, ids: Vec<String>, low_threshold: u8) {
     if !enabled {
         destroy();
         return;
@@ -199,12 +204,76 @@ pub fn apply(enabled: bool, items: Vec<Item>, low_threshold: u8) {
             if !unsafe { IsWindow(Some(widget.hwnd)) }.as_bool() {
                 start_rebuild();
             }
+            if has_headset(&items) && widget.mic_muted.is_none() {
+                widget.mic_muted = crate::mic::all_muted();
+            }
+            mark_mic(&mut items, widget.mic_muted);
             widget.motion.sync(&items, Instant::now());
             widget.items = items;
+            widget.ids = ids;
             widget.low_threshold = low_threshold;
             redraw(widget);
         }
     });
+}
+
+/// Un casque est-il affiché ? Sinon, inutile de lire l'état du micro.
+fn has_headset(items: &[Item]) -> bool {
+    items.iter().any(|i| i.kind == DeviceKind::Headset)
+}
+
+/// Pose le badge « micro coupé » sur les casques.
+fn mark_mic(items: &mut [Item], muted: Option<bool>) {
+    for item in items.iter_mut() {
+        item.mic_muted = item.kind == DeviceKind::Headset && muted == Some(true);
+    }
+}
+
+/// Relit l'état du micro et redessine si le badge doit changer.
+/// Appelé chaque seconde (s'il y a un casque) et après un clic dans la pop-up.
+pub fn refresh_mic() {
+    with_widget(|widget| {
+        if !has_headset(&widget.items) {
+            return;
+        }
+        let muted = crate::mic::all_muted();
+        if muted == widget.mic_muted {
+            return;
+        }
+        widget.mic_muted = muted;
+        mark_mic(&mut widget.items, muted);
+        let items = widget.items.clone();
+        widget.motion.sync(&items, Instant::now());
+        redraw(widget);
+    });
+}
+
+/// La souris arrive sur la pastille `index` (ou quitte le widget) :
+/// on prévient la pop-up de survol.
+fn hover_peek(widget: &Widget, index: Option<usize>) {
+    let Some(app) = APP.get() else {
+        return;
+    };
+    let target = index.and_then(|i| {
+        let frame = widget.frame.as_ref()?;
+        let (a, b) = *frame.chips.get(i)?;
+        // Place réelle de la fenêtre à l'écran (et non `placed`), pour
+        // rester juste si le widget devient un jour une fenêtre enfant.
+        let mut window = RECT::default();
+        // SAFETY : fenêtre à nous ; Windows remplit le RECT.
+        unsafe { GetWindowRect(widget.hwnd, &mut window) }.ok()?;
+        let rect = crate::peek::Rect {
+            left: window.left + a,
+            top: window.top,
+            right: window.left + b,
+            bottom: window.top + frame.height as i32,
+        };
+        Some((widget.ids.get(i)?.clone(), rect))
+    });
+    match target {
+        Some((id, rect)) => crate::peek::hover(app, id, rect),
+        None => crate::peek::leave(),
+    }
 }
 
 fn destroy() {
@@ -243,6 +312,8 @@ fn create() -> Option<Widget> {
             child,
             hook,
             items: Vec::new(),
+            ids: Vec::new(),
+            mic_muted: None,
             low_threshold: 20,
             tracking_mouse: false,
             frame: None,
@@ -500,6 +571,12 @@ fn stop_animation(widget: &Widget) {
 }
 
 fn hide(widget: &mut Widget) {
+    // Plein écran, plus d'appareil… : la pop-up de survol part avec nous.
+    if widget.placed.is_some() {
+        if let Some(app) = APP.get() {
+            crate::peek::dismiss(app);
+        }
+    }
     widget.placed = None;
     stop_animation(widget);
     // SAFETY : fenêtre à nous.
@@ -918,6 +995,7 @@ unsafe extern "system" fn window_proc(
                 if hovered != widget.motion.hovered() {
                     widget.motion.set_hovered(hovered, Instant::now());
                     animate(widget);
+                    hover_peek(widget, hovered);
                 }
             });
             return LRESULT(0);
@@ -929,11 +1007,13 @@ unsafe extern "system" fn window_proc(
                     widget.motion.set_hovered(None, Instant::now());
                     animate(widget);
                 }
+                crate::peek::leave();
             });
             return LRESULT(0);
         }
         WM_LBUTTONUP => {
             if let Some(app) = APP.get() {
+                crate::peek::dismiss(app);
                 crate::window::open_settings(app);
             }
             return LRESULT(0);
@@ -957,6 +1037,18 @@ unsafe extern "system" fn window_proc(
                 let was_hidden = widget.hidden_by_system;
                 let hide_now = recheck_hidden(widget);
                 widget.ticks = widget.ticks.wrapping_add(1);
+                // Micro coupé ou rétabli ailleurs (Windows, Discord, bouton
+                // du casque) : le badge suit, à la seconde près.
+                if !hide_now && has_headset(&widget.items) {
+                    let muted = crate::mic::all_muted();
+                    if muted != widget.mic_muted {
+                        widget.mic_muted = muted;
+                        mark_mic(&mut widget.items, muted);
+                        let items = widget.items.clone();
+                        widget.motion.sync(&items, Instant::now());
+                        redraw(widget);
+                    }
+                }
                 let visible = !hide_now && widget.frame.is_some() && !widget.items.is_empty();
                 // Si on vient d'être redessiné, on est déjà devant. Une
                 // fenêtre enfant ne gêne personne en se remettant au premier

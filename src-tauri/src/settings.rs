@@ -51,6 +51,9 @@ pub struct Settings {
     pub language: crate::i18n::LanguageChoice,
     /// Notification du dimanche soir qui résume la semaine (voir `report.rs`).
     pub weekly_report: bool,
+    /// Date d'achat et durée de garantie de certains appareils
+    /// (identifiant → achat), voir `warranty.rs`.
+    pub purchases: BTreeMap<String, crate::warranty::Purchase>,
     /// Prévenir quand un appareil se vide bien plus vite que d'habitude
     /// (voir `anomaly.rs`).
     pub notify_anomaly: bool,
@@ -70,6 +73,7 @@ impl Default for Settings {
             taskbar_widget: false,
             language: crate::i18n::LanguageChoice::Auto,
             weekly_report: true,
+            purchases: BTreeMap::new(),
             notify_anomaly: true,
         }
     }
@@ -83,6 +87,12 @@ impl Settings {
         // `values_mut` donne accès en écriture à chaque valeur du dictionnaire.
         for threshold in self.device_thresholds.values_mut() {
             *threshold = (*threshold).min(100);
+        }
+        // Une date d'achat illisible ne sert à rien : on la retire.
+        self.purchases
+            .retain(|_, p| crate::warranty::parse_date(&p.date).is_some());
+        for purchase in self.purchases.values_mut() {
+            purchase.warranty_months = purchase.warranty_months.clamp(1, 120);
         }
         self
     }
@@ -157,6 +167,17 @@ mod tests {
         let mut s = Settings::default();
         s.device_thresholds.insert("x".into(), 250);
         assert_eq!(s.sanitized().threshold_for("x"), 100);
+    }
+
+    #[test]
+    fn une_date_d_achat_illisible_est_retiree() {
+        let s: Settings = serde_json::from_str(
+            r#"{ "purchases": { "a": { "date": "2025-02-30" }, "b": { "date": "2025-02-28", "warrantyMonths": 0 } } }"#,
+        )
+        .unwrap();
+        let s = s.sanitized();
+        assert!(!s.purchases.contains_key("a"));
+        assert_eq!(s.purchases["b"].warranty_months, 1);
     }
 
     #[test]
