@@ -35,6 +35,7 @@ BatteryStack lit la batterie directement sur le dongle USB ou auprès de Windows
 - **Ctrl+Alt+B** (modifiable) ouvre un panneau en verre avec toutes les batteries d'un coup.
 - **Historique sur 7 jours** : courbe de batterie par appareil, autonomie réelle, nombre de recharges et tendance d'usure.
 - **Signaler un appareil manquant en un clic** : « Tous les appareils » > Contribuer liste les appareils branchés que BatteryStack ne sait pas encore lire et ouvre une issue GitHub préremplie avec leurs identifiants USB. Tu la relis et l'envoies toi-même ; ni numéro de série, ni nom d'utilisateur.
+- **API locale pour tes autres outils** : Rainmeter, Stream Deck, Home Assistant ou un script lisent tes batteries via une petite API HTTP en lecture seule (coupée par défaut, limitée au PC sauf si tu autorises ton réseau). Les réglages écrivent des exemples prêts à copier avec tes appareils. Voir [docs/local-api.md](docs/local-api.md) (en anglais).
 - **Fenêtre de réglages** au style de Windows 11 : fond Mica natif, thèmes clair et sombre, utilisable au clavier, contraste élevé pris en charge.
 
 <table>
@@ -122,7 +123,7 @@ Normalement non : BatteryStack envoie seulement la demande de batterie que le lo
 
 ### Est-ce que des données sont envoyées ?
 
-Non. Pas d'accès réseau, pas de télémétrie, pas de compte. Seule exception, et c'est toi qui décides : **Signaler** sur un appareil non reconnu ouvre une page GitHub dans ton navigateur, et rien ne part tant que tu n'appuies pas sur Create. Les réglages et l'historique restent dans `%APPDATA%\fr.freeze060.batterystack`.
+Non. Pas de télémétrie, pas de compte, aucune connexion à Internet. L'API locale, optionnelle et coupée par défaut, ne répond qu'à ton PC, ou à ton réseau local avec un jeton si tu l'autorises. Seule exception, et c'est toi qui décides : **Signaler** sur un appareil non reconnu ouvre une page GitHub dans ton navigateur, et rien ne part tant que tu n'appuies pas sur Create. Les réglages et l'historique restent dans `%APPDATA%\fr.freeze060.batterystack`.
 
 ## Compiler depuis les sources
 
