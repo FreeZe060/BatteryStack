@@ -11,6 +11,7 @@ import { Section } from "./components/controls";
 import { splitByPresence } from "./known";
 import { useT } from "./i18n";
 import DeviceLife from "./life/DeviceLife";
+import Resale from "./life/Resale";
 import { useLifeT } from "./life/messages";
 
 export function BackIcon() {
@@ -48,7 +49,11 @@ export default function Devices(props: {
 
   const opened = open ? known.find((d) => d.id === open) : undefined;
   if (opened) {
-    return <DeviceLife device={opened} now={now} onBack={() => setOpen(null)} />;
+    return (
+      <DeviceLife device={opened} now={now} onBack={() => setOpen(null)}>
+        <Resale device={opened} now={now} />
+      </DeviceLife>
+    );
   }
 
   return (
