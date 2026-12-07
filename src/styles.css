@@ -63,6 +63,14 @@
   --critical-fill: #d93a2b;
   --on-good: #ffffff; /* éclair sur une pastille verte */
 
+  /* Paliers des badges (components/Records.tsx) : texte et remplissage. */
+  --bronze: #9a5a24;
+  --silver: #5f6d7c;
+  --gold: #9a7000;
+  --bronze-fill: #c98a4f;
+  --silver-fill: #a3afbc;
+  --gold-fill: #e3b33b;
+
   /* Rayons : plus l'objet est important, plus il est arrondi. */
   --radius-control: 4px;
   --radius-card: 8px;
@@ -114,6 +122,13 @@
     --warning-fill: #f2c94c;
     --critical-fill: #ff7b88;
     --on-good: #0b2a07;
+
+    --bronze: #e6a36c;
+    --silver: #ccd6e0;
+    --gold: #f6d365;
+    --bronze-fill: #c98552;
+    --silver-fill: #aab6c3;
+    --gold-fill: #f0c340;
   }
 }
 
@@ -2419,6 +2434,304 @@ html.summary-window:not(.mica) {
     color: CanvasText;
   }
   .week-day-bar {
+    background: Highlight;
+  }
+}
+
+/* ------------------------------------------------------------------------ */
+/* Records et badges (components/Records.tsx)                               */
+/* ------------------------------------------------------------------------ */
+
+/* L'étagère des badges : chaque badge porte une petite pile à trois
+   cellules (bronze, argent, or) qui se remplit palier après palier. À
+   l'ouverture, les cellules se chargent l'une après l'autre, badge après
+   badge : le seul mouvement de la section. Un badge verrouillé reste au
+   trait, en pointillés. */
+.records {
+  padding: var(--space-4);
+}
+.badge-shelf-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.badge-count {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.badge-shelf {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  /* Les deux records en grand sur la première ligne, les trois habitudes
+     en plus compact sur la seconde. */
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--space-2);
+}
+.badge {
+  grid-column: span 2;
+}
+.badge:nth-child(-n + 2) {
+  grid-column: span 3;
+}
+.badge {
+  --metal: var(--text-tertiary);
+  --metal-fill: var(--text-tertiary);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  border: 1px solid color-mix(in srgb, var(--metal-fill) 28%, var(--layer-stroke));
+  background:
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--metal-fill) 16%, transparent),
+      transparent 62%
+    ),
+    var(--layer-raised);
+  box-shadow: inset 0 1px 0 var(--layer-highlight);
+  cursor: default;
+  transition: border-color 0.3s var(--ease);
+}
+.badge:hover {
+  border-color: color-mix(in srgb, var(--metal-fill) 60%, var(--layer-stroke));
+}
+.badge.bronze {
+  --metal: var(--bronze);
+  --metal-fill: var(--bronze-fill);
+}
+.badge.silver {
+  --metal: var(--silver);
+  --metal-fill: var(--silver-fill);
+}
+.badge.gold {
+  --metal: var(--gold);
+  --metal-fill: var(--gold-fill);
+}
+.badge.locked {
+  border-style: dashed;
+  border-color: var(--layer-stroke);
+  background: transparent;
+  box-shadow: none;
+}
+.badge-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.badge-emblem {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--metal);
+  background: color-mix(in srgb, var(--metal-fill) 18%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--metal-fill) 45%, transparent);
+}
+.badge-emblem svg {
+  width: 20px;
+  height: 20px;
+}
+.badge:nth-child(n + 3) {
+  padding: 10px;
+}
+.badge:nth-child(n + 3) .badge-emblem {
+  width: 28px;
+  height: 28px;
+}
+.badge:nth-child(n + 3) .badge-emblem svg {
+  width: 16px;
+  height: 16px;
+}
+.badge.locked .badge-emblem {
+  background: none;
+  box-shadow: none;
+  outline: 1px dashed var(--text-tertiary);
+  color: var(--text-tertiary);
+}
+.badge-tier {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  color: var(--metal);
+  white-space: nowrap;
+}
+.badge.locked .badge-tier {
+  font-weight: 400;
+}
+.badge-title {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.badge-value {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* La pile : cellules côte à côte et un petit téton, comme une batterie. */
+.badge-cells {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: var(--space-2) 0 6px;
+  padding: 2px;
+  border-radius: 4px;
+  outline: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+  outline-offset: 0;
+}
+.badge-cell {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  border-radius: 1.5px;
+  background: var(--subtle);
+  overflow: hidden;
+}
+.badge-cell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: calc(var(--fill) * 100%);
+  border-radius: inherit;
+  background: var(--cell);
+  transform-origin: left;
+  animation: cell-charge 0.4s var(--ease) both;
+  animation-delay: calc(var(--i) * 90ms + var(--c) * 140ms + 120ms);
+}
+.badge-cell.bronze {
+  --cell: var(--bronze-fill);
+}
+.badge-cell.silver {
+  --cell: var(--silver-fill);
+}
+.badge-cell.gold {
+  --cell: var(--gold-fill);
+}
+.badge-nub {
+  flex: none;
+  width: 2px;
+  height: 4px;
+  margin-right: -5px;
+  border-radius: 0 1px 1px 0;
+  background: color-mix(in srgb, var(--text) 28%, transparent);
+}
+@keyframes cell-charge {
+  from {
+    transform: scaleX(0);
+  }
+}
+.badge-next {
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Les records de chaque appareil, sous l'étagère. */
+.records-empty {
+  margin: var(--space-4) 0 0;
+}
+.records-devices {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+}
+.records-device {
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--divider);
+}
+.records-device + .records-device {
+  margin-top: var(--space-3);
+}
+.records-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.records-facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+}
+.records-facts dt {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.records-facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  margin: 2px 0 0;
+}
+.records-facts strong {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.records-facts .pending strong {
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text-tertiary);
+}
+.record-sub {
+  flex-basis: 100%;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-tertiary);
+}
+/* Record en train de tomber : la charge en cours fait déjà mieux. */
+.record-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--good);
+  background: color-mix(in srgb, var(--good-fill) 14%, transparent);
+}
+.record-live::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--good-fill);
+  animation: charge-breathe 2.4s ease-in-out infinite;
+}
+@media (max-width: 400px) {
+  .records-facts {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (forced-colors: active) {
+  .badge-cell::before {
     background: Highlight;
   }
 }
