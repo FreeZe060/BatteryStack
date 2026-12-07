@@ -2123,6 +2123,36 @@ html.summary-window:not(.mica) {
   border-bottom-width: 2px;
 }
 
+/* Annonce vocale : bouton « Écouter » à côté du champ de raccourci. Pendant
+   l'annonce, les ondes du haut-parleur s'allument l'une après l'autre en
+   couleur d'accent, comme le son qui sort. */
+.voice-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.voice-button .wave {
+  transition: opacity 0.2s ease, stroke 0.2s ease;
+}
+.voice-button.speaking {
+  color: var(--accent);
+}
+.voice-button.speaking .wave {
+  animation: voice-wave 1.1s ease-in-out infinite;
+}
+.voice-button.speaking .wave-2 {
+  animation-delay: 0.18s;
+}
+@keyframes voice-wave {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  45% {
+    opacity: 1;
+  }
+}
+
 /* ------------------------------------------------------------------------ */
 /* Historique sur 7 jours                                                    */
 /* ------------------------------------------------------------------------ */
