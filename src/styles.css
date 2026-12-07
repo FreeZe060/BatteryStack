@@ -2434,6 +2434,135 @@ html.summary-window:not(.mica) {
   color: var(--text-secondary);
   font-weight: 600;
 }
+/* Prévision de fin de vie, sous les barres : une ligne en verre dépoli,
+   avec le compte à rebours dans une pastille et une frise qui va de la
+   santé actuelle (vert) à 70 % (rouge). */
+.forecast {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  align-items: center;
+  column-gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: 10px var(--space-3) 14px;
+  border-radius: var(--radius-card);
+  background: var(--subtle);
+  border: 1px solid var(--layer-stroke);
+  overflow: hidden;
+  animation: forecast-in 0.45s var(--ease) both;
+  animation-delay: 0.25s;
+}
+.forecast-quiet {
+  display: block;
+  padding: 0;
+  background: none;
+  border: none;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-tertiary);
+}
+.forecast-calm,
+.forecast-end {
+  grid-template-columns: 20px 1fr;
+  padding-bottom: 10px;
+}
+.forecast-icon {
+  grid-row: span 2;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.forecast-icon circle {
+  fill: var(--critical-fill);
+  stroke: none;
+}
+.forecast-calm .forecast-icon,
+.forecast-end .forecast-icon {
+  grid-row: auto;
+}
+.forecast-end .forecast-icon {
+  stroke: var(--critical);
+}
+.forecast-main {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--text);
+}
+.forecast-calm .forecast-main,
+.forecast-end .forecast-main {
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+.forecast-end .forecast-main {
+  color: var(--critical);
+}
+.forecast-sub {
+  grid-column: 2 / -1;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.forecast-chip {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--tone);
+  background: var(--layer-raised);
+  border: 1px solid var(--layer-stroke);
+  white-space: nowrap;
+}
+.forecast-track {
+  position: absolute;
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: 5px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--good-fill),
+    var(--warning-fill) 60%,
+    var(--critical-fill)
+  );
+  opacity: 0.55;
+}
+.forecast-knob {
+  position: absolute;
+  top: 50%;
+  left: var(--p);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--layer-raised);
+  border: 2px solid var(--tone-fill);
+  transform: translate(-50%, -50%);
+  animation: forecast-knob 0.8s var(--ease) both;
+  animation-delay: 0.35s;
+}
+@keyframes forecast-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes forecast-knob {
+  from {
+    left: 0;
+  }
+}
+@media (forced-colors: active) {
+  .forecast-track {
+    background: CanvasText;
+  }
+}
 .health-note {
   margin: var(--space-4) 0 0;
   font-size: 12px;
@@ -2849,4 +2978,695 @@ html.summary-window:not(.mica) {
   .energy-life-fill {
     background: Highlight;
   }
+}
+
+/* ------------------------------------------------------------------------ */
+/* Décharge inhabituelle (DeviceCard.tsx, AnomalyNote)                      */
+/* ------------------------------------------------------------------------ */
+
+/* Encart en verre teinté sous la jauge : la courbe « pouls » et le titre
+   dans la couleur d'alerte, deux barres qui comparent l'habitude (grise)
+   et maintenant (pleine, qui pulse doucement), puis la cause probable. */
+.anomaly {
+  --tone: var(--warning);
+  --tone-fill: var(--warning-fill);
+  margin-top: var(--space-3);
+  padding: 10px var(--space-3);
+  border-radius: var(--radius-card);
+  border: 1px solid color-mix(in srgb, var(--tone-fill) 35%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--tone-fill) 14%, transparent),
+    color-mix(in srgb, var(--tone-fill) 4%, transparent)
+  );
+  animation: anomaly-in 0.4s var(--ease) both;
+}
+.anomaly.battery {
+  --tone: var(--critical);
+  --tone-fill: var(--critical-fill);
+}
+.anomaly-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.anomaly-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 40;
+  animation: anomaly-trace 1.2s var(--ease) both;
+}
+.anomaly-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.anomaly-title {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--tone);
+}
+.anomaly-rates {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.anomaly-compare {
+  display: grid;
+  gap: 3px;
+  margin: var(--space-2) 0 var(--space-2) 32px;
+}
+.anomaly-bar {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+}
+.anomaly-bar.usual {
+  width: var(--w);
+  background: var(--text-tertiary);
+  opacity: 0.5;
+}
+.anomaly-bar.now {
+  width: 100%;
+  background: var(--tone-fill);
+  transform-origin: left;
+  animation:
+    anomaly-grow 0.7s var(--ease) both 0.15s,
+    anomaly-pulse 2.4s ease-in-out infinite 1s;
+}
+.anomaly-cause {
+  margin: 0 0 0 32px;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--text-secondary);
+}
+.anomaly-cause strong {
+  font-weight: 600;
+  color: var(--text);
+}
+.anomaly-likely {
+  display: block;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+@keyframes anomaly-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes anomaly-trace {
+  from {
+    stroke-dashoffset: 40;
+  }
+}
+@keyframes anomaly-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes anomaly-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (forced-colors: active) {
+  .anomaly {
+    border-color: CanvasText;
+  }
+  .anomaly-bar.now {
+    background: Highlight;
+  }
+}
+
+/* ------------------------------------------------------------------------ */
+/* Garantie (components/Warranty.tsx)                                       */
+/* ------------------------------------------------------------------------ */
+
+/* Sous la santé de chaque appareil : bouclier au trait coloré selon
+   l'usure, date de fin et temps restant, une barre fine du temps de
+   garantie écoulé, puis le verdict. En verre dépoli comme les cartes. */
+.warranty {
+  --tone: var(--good);
+  --tone-fill: var(--good-fill);
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  align-items: start;
+  column-gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: 10px var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--subtle);
+  border: 1px solid var(--layer-stroke);
+  animation: forecast-in-warranty 0.4s var(--ease) both;
+}
+.warranty.warning {
+  --tone: var(--warning);
+  --tone-fill: var(--warning-fill);
+}
+.warranty.critical {
+  --tone: var(--critical);
+  --tone-fill: var(--critical-fill);
+  border-color: color-mix(in srgb, var(--critical-fill) 40%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--critical-fill) 14%, transparent),
+    color-mix(in srgb, var(--critical-fill) 4%, transparent)
+  );
+}
+.warranty.ended {
+  --tone: var(--text-tertiary);
+  --tone-fill: var(--text-tertiary);
+}
+.warranty-empty {
+  grid-template-columns: 20px 1fr;
+  align-items: center;
+  padding: 0;
+  background: none;
+  border: none;
+}
+.warranty-empty .warranty-icon {
+  stroke: var(--text-tertiary);
+}
+.warranty-empty .warranty-body {
+  align-items: flex-start;
+  text-align: left;
+}
+.warranty-empty .link-button {
+  margin: 0;
+  font-weight: 600;
+}
+.warranty-icon {
+  grid-row: 1;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.warranty-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.warranty-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 4px 0 2px;
+}
+.warranty-main {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--text);
+}
+.warranty-chip {
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--tone);
+  background: var(--layer-raised);
+  border: 1px solid var(--layer-stroke);
+  white-space: nowrap;
+}
+.warranty-progress {
+  position: relative;
+  display: block;
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--layer-stroke);
+  overflow: hidden;
+}
+.warranty-progress::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--p);
+  border-radius: 2px;
+  background: var(--tone-fill);
+  transform-origin: left;
+  animation: anomaly-grow-warranty 0.8s var(--ease) both 0.2s;
+}
+.warranty-verdict,
+.warranty-hint,
+.warranty-error {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.warranty.warning .warranty-verdict,
+.warranty.critical .warranty-verdict {
+  color: var(--tone);
+  font-weight: 600;
+}
+.warranty-advice {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text);
+}
+.warranty-hint {
+  color: var(--text-tertiary);
+}
+.warranty-error {
+  color: var(--critical);
+}
+.warranty > .text-button {
+  grid-column: 3;
+  grid-row: 1;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* Formulaire : date et durée côte à côte, boutons en dessous. */
+.warranty-form {
+  grid-template-columns: 20px 1fr;
+}
+.warranty-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-1);
+}
+.warranty-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.warranty-field .select select {
+  min-width: 110px;
+}
+.date-input {
+  font: inherit;
+  color: var(--text);
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--control-stroke);
+  border-bottom: 1px solid var(--control-stroke-bottom);
+  background: var(--control);
+  color-scheme: light dark;
+}
+.date-input:focus-visible {
+  outline: none;
+  border-bottom: 2px solid var(--accent);
+}
+.date-input[aria-invalid] {
+  border-bottom-color: var(--critical);
+}
+.warranty-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.warranty-remove {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--critical);
+}
+@keyframes forecast-in-warranty {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes anomaly-grow-warranty {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* -------------------------------------------------------------------------
+   Pop-up de survol du widget (src/Peek.tsx, src-tauri/src/peek.rs)
+   Une carte acrylique de 300 px posée juste au-dessus de la pastille. La
+   fenêtre prend la hauteur du contenu : `.peek` ne doit jamais s'étirer.
+   ------------------------------------------------------------------------- */
+html.peek-window,
+html.peek-window body {
+  overflow: hidden;
+  /* Pas de sélection de texte au glissé : c'est un panneau, pas un document. */
+  user-select: none;
+}
+html.peek-window:not(.mica) {
+  background: var(--backdrop);
+}
+
+.peek {
+  box-shadow: inset 0 1px 0 var(--layer-highlight);
+}
+.peek-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  animation: flyout-in 0.24s var(--ease) both;
+}
+.peek-empty {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+/* En-tête : tuile, nom et état, pourcentage. */
+.peek-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.peek-head.critical .cell-tile,
+.peek-head.critical .peek-percent {
+  color: var(--critical);
+}
+.peek-title {
+  flex: 1;
+  min-width: 0;
+}
+.peek-name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.peek-status {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.peek-percent {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.peek-percent .unit {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  margin-left: 1px;
+}
+
+/* Mini-courbe des 6 dernières heures. */
+.peek-chart {
+  --line: var(--good-fill);
+  position: relative;
+  margin: 0;
+  padding: var(--space-2) var(--space-2) 0;
+  border-radius: var(--radius-card);
+  background: var(--layer);
+  border: 1px solid var(--layer-stroke);
+}
+.peek-chart.warning {
+  --line: var(--warning-fill);
+}
+.peek-chart.critical {
+  --line: var(--critical-fill);
+}
+.peek-chart svg {
+  display: block;
+  width: 100%;
+  height: 52px;
+  overflow: visible;
+}
+.peek-fill-top {
+  stop-color: var(--line);
+  stop-opacity: 0.32;
+}
+.peek-fill-bottom {
+  stop-color: var(--line);
+  stop-opacity: 0;
+}
+.peek-area {
+  fill: url(#peek-fill);
+}
+.peek-line {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  /* La courbe se trace de gauche à droite à l'ouverture. */
+  stroke-dasharray: 1200;
+  stroke-dashoffset: 1200;
+  animation: peek-draw 0.6s var(--ease) 0.08s forwards;
+}
+@keyframes peek-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.peek-charging {
+  fill: var(--good-fill);
+  opacity: 0.12;
+}
+.peek-threshold {
+  stroke: var(--critical);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.45;
+  vector-effect: non-scaling-stroke;
+}
+.peek-plot {
+  position: relative;
+}
+.peek-dot {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--line);
+  box-shadow:
+    0 0 0 2px var(--layer-raised),
+    0 0 10px var(--line);
+  pointer-events: none;
+}
+.peek-chart figcaption {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 0 var(--space-1);
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--text-tertiary);
+}
+.peek-chart.empty {
+  padding: var(--space-3);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+
+/* Micro du casque. */
+.peek-mic {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--divider);
+}
+.peek-mic.loading {
+  min-height: 92px;
+}
+.peek-mic-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.mic-tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-card);
+  background: var(--layer-raised);
+  box-shadow: var(--shadow-layer);
+  transition:
+    background 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+.peek-mic.muted .mic-tile {
+  background: color-mix(in srgb, var(--critical-fill) 18%, var(--layer-raised));
+  color: var(--critical);
+}
+.mic-icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mic-icon .mic-slash {
+  stroke-width: 1.8;
+  stroke-dasharray: 24;
+  animation: mic-slash 0.22s var(--ease) both;
+}
+@keyframes mic-slash {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
+
+/* Bouton « Couper » : discret quand le micro est actif, rouge plein quand
+   il est coupé (on voit de loin qu'il faut le réactiver). */
+.mic-toggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--control-stroke);
+  border-bottom-color: var(--control-stroke-bottom);
+  border-radius: var(--radius-control);
+  background: var(--control);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.15s var(--ease),
+    color 0.15s var(--ease),
+    border-color 0.15s var(--ease);
+}
+.mic-toggle:hover {
+  background: var(--control-hover);
+}
+.mic-toggle.on {
+  background: var(--critical-fill);
+  border-color: transparent;
+  color: #fff;
+}
+.mic-toggle.on:hover {
+  background: color-mix(in srgb, var(--critical-fill) 88%, #000);
+}
+.mic-toggle:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.peek-apps-title {
+  margin-top: var(--space-1);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.peek-apps-empty,
+.peek-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-tertiary);
+}
+.peek-apps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.peek-app {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 4px 4px 4px 6px;
+  border-radius: var(--radius-control);
+  transition: background 0.15s var(--ease);
+  animation: flyout-in 0.24s var(--ease) both;
+}
+.peek-app:hover {
+  background: var(--subtle);
+}
+.app-mono {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: hsl(var(--hue) 62% 52%);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  transition: filter 0.2s var(--ease);
+}
+.app-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+.peek-app.active .app-state {
+  color: var(--good);
+}
+.peek-app.silent .app-mono {
+  filter: grayscale(1) opacity(0.55);
+}
+.peek-app.silent .app-name {
+  color: var(--text-secondary);
+}
+.peek-app.silent .app-state {
+  color: var(--critical);
+}
+/* Petit point « en direct » qui respire pendant que l'appli enregistre. */
+.live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--good-fill);
+  animation: live 1.6s ease-in-out infinite;
+}
+@keyframes live {
+  50% {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--good-fill) 25%, transparent);
+  }
+}
+.app-mute {
+  width: 28px;
+  height: 28px;
+}
+.app-mute:hover {
+  color: var(--text);
+}
+.app-mute.on {
+  color: var(--critical);
+  background: color-mix(in srgb, var(--critical-fill) 14%, transparent);
 }

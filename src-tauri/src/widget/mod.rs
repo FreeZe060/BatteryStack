@@ -14,7 +14,9 @@
 //! - `colors.rs` : lit l'accent et la couleur du fond d'écran de Windows ;
 //! - `obstacle.rs` : repère la météo de Windows 11 pour ne pas la couvrir ;
 //! - `win32.rs`  : la fenêtre native (pas de WebView : quelques centaines
-//!   de Ko de mémoire, aucun CPU tant que rien ne change).
+//!   de Ko de mémoire, aucun CPU tant que rien ne change). Au survol d'une
+//!   pastille, elle demande à `peek.rs` d'ouvrir la pop-up de l'appareil ;
+//!   un casque dont le micro est coupé porte un petit badge rouge (`mic.rs`).
 
 #[cfg_attr(not(windows), allow(dead_code))]
 pub mod anim;
@@ -50,16 +52,29 @@ pub fn update(app: &AppHandle, devices: &[Device], settings: &Settings) {
             kind: d.kind,
             percent: d.percent,
             charging: d.is_charging(),
+            // Rempli par `win32.rs`, qui lit l'état du micro.
+            mic_muted: false,
         })
         .collect();
+    // Identifiants dans le même ordre, pour la pop-up de survol.
+    let ids: Vec<String> = devices.iter().map(|d| d.id.clone()).collect();
     let threshold = settings.low_battery_threshold;
     let theme = settings.widget_theme;
     // `move` : la fermeture emporte `items` avec elle vers l'autre thread.
     let _ = app.run_on_main_thread(move || {
         #[cfg(windows)]
-        win32::apply(enabled, items, threshold, theme);
+        win32::apply(enabled, items, ids, threshold, theme);
         #[cfg(not(windows))]
-        let _ = (enabled, items, threshold, theme);
+        let _ = (enabled, items, ids, threshold, theme);
+    });
+}
+
+/// Relit tout de suite l'état du micro (après un clic dans la pop-up),
+/// sans attendre la vérification de chaque seconde.
+pub fn refresh_mic(app: &AppHandle) {
+    let _ = app.run_on_main_thread(|| {
+        #[cfg(windows)]
+        win32::refresh_mic();
     });
 }
 

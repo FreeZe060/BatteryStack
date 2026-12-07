@@ -37,6 +37,8 @@ pub struct Item {
     pub percent: u8,
     /// La source affirme qu'il charge : on ajoute l'éclair.
     pub charging: bool,
+    /// Casque dont le micro est coupé : petit badge rouge sur le pictogramme.
+    pub mic_muted: bool,
 }
 
 /// Apparence d'une pastille à un instant donné (voir `anim.rs`).
@@ -244,6 +246,16 @@ pub fn render(
             canvas.glow(&shape, icon_x, icon_y, picto_rgb, palette.glow, px(GLOW));
         }
         canvas.blit_rgba(&picto, icon_size, icon_x, icon_y);
+        if item.mic_muted {
+            draw_mic_off(
+                &mut canvas,
+                span,
+                icon_x as f32 + icon_size as f32,
+                icon_y as f32 + icon_size as f32,
+                scale,
+                palette.critical,
+            );
+        }
 
         // Pourcentage, puis la jauge en dessous ; le bloc est centré verticalement.
         let (mask, mask_w, mask_h) = text.rasterize(&labels[i]);
@@ -367,6 +379,38 @@ pub fn render(
         bgra: canvas.into_bgra(),
         chips,
     }
+}
+
+/// Badge « micro coupé » : une pastille rouge posée sur le coin bas droit
+/// du pictogramme, avec un micro barré en blanc. `(right, bottom)` : coin
+/// du pictogramme ; `badge` : couleur d'alerte du thème.
+fn draw_mic_off(
+    canvas: &mut Premultiplied,
+    span: (i32, i32),
+    right: f32,
+    bottom: f32,
+    scale: f32,
+    badge: [u8; 3],
+) {
+    let s = scale.max(1.0);
+    let radius = 5.0 * s;
+    let (cx, cy) = (right - radius * 0.55, bottom - radius * 0.55);
+    canvas.fill(badge, 1.0, span, move |x, y| {
+        let d = ((x - cx).powi(2) + (y - cy).powi(2)).sqrt() - radius;
+        icon::coverage(d, 0.0)
+    });
+    let white = [255, 255, 255];
+    // Le micro : une gélule verticale.
+    canvas.fill(white, 1.0, span, move |x, y| {
+        let d = icon::segment_distance(x, y, cx, cy - 1.9 * s, cx, cy + 0.6 * s);
+        icon::coverage(d, 1.25 * s)
+    });
+    // La barre en travers.
+    canvas.fill(white, 1.0, span, move |x, y| {
+        let d =
+            icon::segment_distance(x, y, cx - 2.7 * s, cy - 2.7 * s, cx + 2.7 * s, cy + 2.7 * s);
+        icon::coverage(d, 0.55 * s)
+    });
 }
 
 /// Opacité maximale du reflet de charge.
@@ -615,11 +659,13 @@ mod tests {
                 kind: DeviceKind::Headset,
                 percent: 45,
                 charging: false,
+                mic_muted: false,
             },
             Item {
                 kind: DeviceKind::Mouse,
                 percent: 100,
                 charging: false,
+                mic_muted: false,
             },
         ]
     }
@@ -723,6 +769,21 @@ mod tests {
     }
 
     #[test]
+    fn le_micro_coupe_ajoute_un_badge_rouge() {
+        let mut muted = items();
+        muted[0].mic_muted = true;
+        for light in [false, true] {
+            let red = icon::critical_rgb(light);
+            let idle = draw(&items(), light, 1.0, None);
+            let busy = draw(&muted, light, 1.0, None);
+            // 45 % au-dessus du seuil : pas de rouge sans le badge.
+            assert!(!has_color(&idle, 0, red));
+            assert!(has_color(&busy, 0, red));
+            assert_eq!(idle.width, busy.width);
+        }
+    }
+
+    #[test]
     fn sans_appareil_l_image_est_vide() {
         let frame = draw(&[], false, 1.0, None);
         assert_eq!((frame.width, frame.chips.len()), (0, 0));
@@ -762,6 +823,7 @@ mod tests {
             kind: DeviceKind::Mouse,
             percent: 38,
             charging: false,
+            mic_muted: false,
         }];
         let still = ChipLook::still(&all[0], false);
         let rolling = ChipLook {
@@ -791,6 +853,7 @@ mod tests {
             kind: DeviceKind::Mouse,
             percent: 80,
             charging: true,
+            mic_muted: false,
         }];
         let still = ChipLook::still(&all[0], false);
         let shine = ChipLook {
