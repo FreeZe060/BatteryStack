@@ -2,7 +2,7 @@
 // que BatteryStack a déjà détecté, connecté ou non, avec sa dernière batterie
 // connue. On y arrive depuis la section « Appareils » des réglages ou par
 // « Tous les appareils… » dans le menu du tray.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { KnownDevice, Settings } from "./api";
 import { KnownDeviceRow } from "./components/KnownDeviceRow";
 import { ReportDevices } from "./components/ReportDevices";
@@ -10,6 +10,9 @@ import { Pictogram } from "./components/Pictogram";
 import { Section } from "./components/controls";
 import { splitByPresence } from "./known";
 import { useT } from "./i18n";
+import DeviceLife from "./life/DeviceLife";
+import Resale from "./life/Resale";
+import { useLifeT } from "./life/messages";
 
 export function BackIcon() {
   return (
@@ -30,6 +33,9 @@ export default function Devices(props: {
 }) {
   const { known, settings, now } = props;
   const t = useT();
+  const life = useLifeT();
+  // Appareil dont la fiche est ouverte (null : la liste).
+  const [open, setOpen] = useState<string | null>(null);
   const { connected, away } = splitByPresence(known);
   const thresholdOf = (id: string) =>
     settings.deviceThresholds[id] ?? settings.lowBatteryThreshold;
@@ -37,6 +43,18 @@ export default function Devices(props: {
   useEffect(() => {
     if (props.focusReport) reportRef.current?.scrollIntoView({ block: "start" });
   }, [props.focusReport]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [open]);
+
+  const opened = open ? known.find((d) => d.id === open) : undefined;
+  if (opened) {
+    return (
+      <DeviceLife device={opened} now={now} onBack={() => setOpen(null)}>
+        <Resale device={opened} now={now} />
+      </DeviceLife>
+    );
+  }
 
   return (
     <main className="app page-enter">
@@ -76,7 +94,14 @@ export default function Devices(props: {
             ) : (
               <ul className="card known-list">
                 {connected.map((d) => (
-                  <KnownDeviceRow key={d.id} device={d} threshold={thresholdOf(d.id)} now={now} />
+                  <KnownDeviceRow
+                    key={d.id}
+                    device={d}
+                    threshold={thresholdOf(d.id)}
+                    now={now}
+                    onOpen={() => setOpen(d.id)}
+                    openLabel={life.open(d.name)}
+                  />
                 ))}
               </ul>
             )}
@@ -92,6 +117,8 @@ export default function Devices(props: {
                     threshold={thresholdOf(d.id)}
                     now={now}
                     onForget={() => props.onForget(d.id)}
+                    onOpen={() => setOpen(d.id)}
+                    openLabel={life.open(d.name)}
                   />
                 ))}
               </ul>
