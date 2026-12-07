@@ -39,10 +39,14 @@ pub fn save_settings(
     let previous = state.settings();
     // Nouveau raccourci : on l'enregistre auprès de Windows avant de
     // sauvegarder, pour refuser tout de suite un raccourci déjà pris.
-    if settings.summary_shortcut != previous.summary_shortcut {
-        if let Err(error) = summary::apply(&app, &settings.summary_shortcut) {
-            // On remet l'ancien, qui marchait.
-            let _ = summary::apply(&app, &previous.summary_shortcut);
+    if settings.summary_shortcut != previous.summary_shortcut
+        || settings.voice_shortcut != previous.voice_shortcut
+    {
+        if let Err(error) =
+            summary::apply(&app, &settings.summary_shortcut, &settings.voice_shortcut)
+        {
+            // On remet les anciens, qui marchaient.
+            let _ = summary::apply(&app, &previous.summary_shortcut, &previous.voice_shortcut);
             return Err(error);
         }
     }
@@ -77,6 +81,13 @@ pub fn get_devices(state: State<AppState>) -> Vec<Device> {
 #[tauri::command]
 pub fn refresh(state: State<AppState>) {
     state.wake_poller();
+}
+
+/// Bouton « Écouter » des réglages : annonce les batteries à voix haute
+/// (ou coupe l'annonce en cours), comme le raccourci.
+#[tauri::command]
+pub fn announce_batteries(app: AppHandle) {
+    crate::voice::toggle(&app);
 }
 
 /// Le résumé demande l'ouverture des réglages (bouton en bas du panneau).

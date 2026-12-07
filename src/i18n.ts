@@ -160,6 +160,15 @@ const fr = {
     none: "Aucun",
     keycapsLabel: (shortcut: string) => `Raccourci ${shortcut}`,
   },
+  voice: {
+    title: "Annonce vocale",
+    description:
+      "Ce raccourci fait dire à Windows le niveau de chaque batterie, sans quitter ton jeu. Réappuie pour couper.",
+    listen: "Écouter",
+    stop: "Arrêter",
+    listenLabel: "Écouter l'annonce des batteries",
+    stopLabel: "Arrêter l'annonce",
+  },
   autostart: "Lancer au démarrage de Windows",
 
   kinds: {
@@ -722,6 +731,15 @@ const en: Messages = {
     recording: "Press the keys…",
     none: "None",
     keycapsLabel: (shortcut) => `Shortcut ${shortcut}`,
+  },
+  voice: {
+    title: "Spoken battery levels",
+    description:
+      "This shortcut makes Windows read every battery level aloud, without leaving your game. Press again to stop.",
+    listen: "Listen",
+    stop: "Stop",
+    listenLabel: "Listen to the battery levels",
+    stopLabel: "Stop reading",
   },
   autostart: "Start with Windows",
 

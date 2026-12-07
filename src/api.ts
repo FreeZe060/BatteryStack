@@ -44,6 +44,8 @@ export type Settings = {
   hiddenDevices: string[];
   /** Raccourci global du résumé, ex. « Ctrl+Alt+B ». Vide : désactivé. */
   summaryShortcut: string;
+  /** Raccourci global de l'annonce vocale, ex. « Ctrl+Alt+V ». Vide : désactivé. */
+  voiceShortcut: string;
   taskbarWidget: boolean;
   /** Langue de l'interface : « auto » suit Windows (voir src/i18n.ts). */
   language: LanguageChoice;
@@ -239,6 +241,12 @@ export const getRecords = () => invoke<RecordsReport>("get_records");
 export const getKnownDevices = () => invoke<KnownDevice[]>("get_known_devices");
 /** Oublie un appareil déconnecté ; renvoie la liste à jour. */
 export const forgetDevice = (id: string) => invoke<KnownDevice[]>("forget_device", { id });
+
+/** Annonce les batteries à voix haute, ou coupe l'annonce en cours. */
+export const announceBatteries = () => invoke<void>("announce_batteries");
+/** Début (`true`) et fin (`false`) d'une annonce vocale. */
+export const onVoiceSpeaking = (cb: (speaking: boolean) => void): Promise<UnlistenFn> =>
+  listen<boolean>("voice-speaking", (event) => cb(event.payload));
 
 /** Le menu du tray demande un écran précis alors que la fenêtre est déjà ouverte. */
 export const onShowView = (cb: (view: View) => void): Promise<UnlistenFn> =>
