@@ -14,6 +14,7 @@
 //! - `history.rs` : historique de 7 jours pour les courbes des réglages ;
 //! - `i18n.rs`    : langue de l'interface (français ou anglais) ;
 //! - `known.rs`   : appareils déjà vus, affichés « Non connecté » quand ils disparaissent ;
+//! - `onboarding.rs` : découverte au premier lancement (seuils choisis selon l'usage, récap) ;
 //! - `mic.rs`     : couper le micro, en entier ou pour certaines applis ;
 //! - `peek.rs`    : pop-up qui s'ouvre au survol d'une pastille du widget ;
 //! - `report.rs`   : rapport de fin de semaine (réglages et notification du dimanche soir) ;
@@ -47,6 +48,7 @@ mod i18n;
 mod icon;
 mod known;
 mod mic;
+mod onboarding;
 mod peek;
 mod poller;
 mod report;
@@ -111,6 +113,10 @@ pub fn run() {
             commands::set_autostart,
             commands::scan_unknown_devices,
             commands::open_device_report,
+            onboarding::get_onboarding,
+            onboarding::onboarding_welcome,
+            onboarding::onboarding_finish,
+            onboarding::onboarding_restart,
             commands::peek_device,
             commands::peek_fit,
             commands::mic_status,
@@ -162,9 +168,23 @@ pub fn run() {
             state.set_history(history);
             state.set_known(load_known(&handle));
             state.set_last_report(report::load_last(&handle));
+            // Découverte : premier lancement, mise à jour, ou état enregistré.
+            let first_sample = state
+                .history()
+                .values()
+                .filter_map(|samples| samples.first().map(|s| s.time()))
+                .min();
+            let discovery = onboarding::initial(&handle, first_sample, history::now());
+            let welcome = discovery.get().pending_view() == Some("bienvenue");
+            app.manage(discovery);
             state.set_warranty_sent(warranty::load(&handle));
             tray::create(&handle)?;
             widget::init(&handle);
+            // Tout premier lancement (pas au démarrage de Windows) : la
+            // fenêtre s'ouvre sur l'écran de bienvenue.
+            if welcome && !autostart::launched_at_startup(&std::env::args().collect::<Vec<_>>()) {
+                window::open_settings(&handle);
+            }
             state.set_waker(poller::start(handle));
             Ok(())
         })

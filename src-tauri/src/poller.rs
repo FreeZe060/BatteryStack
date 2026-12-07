@@ -209,6 +209,16 @@ pub fn refresh_display(app: &AppHandle) {
         notify(item);
     }
 
+    // Découverte : au bout de 3 jours, seuils choisis et récap prêt.
+    if let Some((title, body)) = crate::onboarding::tick(app, history::now()) {
+        notify(Pending {
+            key: "onboarding".into(),
+            line: body.clone(),
+            title,
+            body,
+        });
+    }
+
     let newly_full = state.check_full_charge(&visible);
     if settings.notify_full_charge {
         for device in newly_full {

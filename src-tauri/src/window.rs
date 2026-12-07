@@ -32,8 +32,16 @@ pub const SETTINGS_VIEW: &str = "reglages";
 pub const DEVICES_VIEW: &str = "appareils";
 
 /// Ouvre la fenêtre de réglages, ou la remet au premier plan si elle existe déjà.
+/// Si la découverte a un écran à montrer (bienvenue, récap prêt), on
+/// ouvre directement dessus.
 pub fn open_settings(app: &AppHandle) {
-    open_settings_at(app, None);
+    match crate::onboarding::pending_view(app) {
+        // Fenêtre déjà ouverte : on la laisse sur l'écran où elle est.
+        Some(view) if app.get_webview_window(SETTINGS_WINDOW).is_none() => {
+            open_settings_at(app, Some(view))
+        }
+        _ => open_settings_at(app, None),
+    }
 }
 
 /// Ouvre la fenêtre de réglages sur un écran précis (`Some("appareils")`),

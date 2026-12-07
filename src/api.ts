@@ -30,7 +30,8 @@ export type KnownDevice = Device & {
 };
 
 /** Écrans de la fenêtre de réglages. */
-export type View = "reglages" | "appareils";
+/** « bienvenue » et « recap » : découverte au premier lancement (src/Onboarding.tsx). */
+export type View = "reglages" | "appareils" | "bienvenue" | "recap";
 
 export type Settings = {
   pollIntervalSecs: number;
@@ -226,6 +227,53 @@ export type UnknownDevice = {
 export const scanUnknownDevices = () => invoke<UnknownDevice[]>("scan_unknown_devices");
 /** Ouvre l'issue préremplie dans le navigateur (seulement sur le dépôt). */
 export const openDeviceReport = (url: string) => invoke<void>("open_device_report", { url });
+
+/** Récap d'un appareil après l'observation (voir src-tauri/src/onboarding.rs). */
+export type DeviceRecap = {
+  id: string;
+  name: string;
+  kind: DeviceKind;
+  /** Heures allumé par jour, en moyenne. */
+  hoursPerDay: number;
+  /** Durée de la session type, en minutes arrondies ; null avant deux sessions. */
+  sessionMinutes: number | null;
+  /** Ce que coûte une session type, en %. */
+  sessionCost: number | null;
+  /** Vitesse de décharge, en % par heure. */
+  drainPerHour: number | null;
+  sessions: number;
+  /** Seuil proposé ; null sans assez de mesures. */
+  suggested: number | null;
+  /** Le seuil proposé a été posé (l'appareil n'avait pas le sien). */
+  applied: boolean;
+  /** Seuil que l'utilisateur avait déjà choisi, laissé tel quel. */
+  kept: number | null;
+  reason: "sessions" | "pace" | "notEnoughData";
+};
+
+/** Découverte : bienvenue, observation de 3 jours, récap. */
+export type Onboarding = {
+  stage: "learning" | "ready" | "done";
+  /** Secondes Unix. */
+  startedAt: number;
+  endsAt: number;
+  readyAt: number | null;
+  welcomed: boolean;
+  learnDays: number;
+  recap: DeviceRecap[];
+};
+
+export const getOnboarding = () => invoke<Onboarding>("get_onboarding");
+/** Écran de bienvenue lu ; `skip` arrête la découverte (seuils réglés à la main). */
+export const onboardingWelcome = (skip: boolean) =>
+  invoke<Onboarding>("onboarding_welcome", { skip });
+/** Récap lu : découverte terminée. */
+export const onboardingFinish = () => invoke<Onboarding>("onboarding_finish");
+/** Relance la découverte sur l'historique déjà là. */
+export const onboardingRestart = () => invoke<Onboarding>("onboarding_restart");
+/** La découverte a changé d'étape (récap prêt). */
+export const onOnboardingUpdated = (cb: () => void): Promise<UnlistenFn> =>
+  listen("onboarding-updated", () => cb());
 
 /** Une appli qui a ouvert le micro (voir src-tauri/src/mic.rs). */
 export type MicApp = {

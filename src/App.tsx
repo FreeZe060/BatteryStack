@@ -5,6 +5,7 @@ import {
   type HealthView,
   type Estimate,
   type KnownDevice,
+  type Onboarding,
   type Sample,
   type Settings,
   type View,
@@ -22,15 +23,21 @@ import {
   type Anomaly,
   getHistory,
   getKnownDevices,
+  getOnboarding,
   getSettings,
   getWeekReport,
   onDevicesUpdated,
+  onOnboardingUpdated,
   onShowView,
+  onboardingFinish,
+  onboardingRestart,
+  onboardingWelcome,
   refresh,
   saveSettings,
   setAutostart as setAutostartEnabled,
 } from "./api";
 import Devices from "./Devices";
+import { DiscoveryCard, Recap, RestartRow, Welcome } from "./Onboarding";
 import { DeviceCard } from "./components/DeviceCard";
 import { KnownDeviceRow } from "./components/KnownDeviceRow";
 import { ShortcutField } from "./components/ShortcutField";
@@ -65,8 +72,10 @@ function WindowsIcon() {
  * est dans l'écran « Tous les appareils ». */
 const AWAY_PREVIEW = 3;
 
-/** Écran demandé par l'adresse (`index.html#appareils`, voir window.rs). */
-const viewFromHash = (): View => (window.location.hash === "#appareils" ? "appareils" : "reglages");
+/** Écrans qu'on peut demander par l'adresse (`index.html#appareils`, voir window.rs). */
+const HASH_VIEWS: View[] = ["appareils", "bienvenue", "recap"];
+const viewFromHash = (): View =>
+  HASH_VIEWS.find((v) => window.location.hash === `#${v}`) ?? "reglages";
 
 function ChevronIcon() {
   return (
@@ -105,6 +114,11 @@ export default function App() {
   const [weeks, setWeeks] = useState<DeviceWeek[]>([]);
   const [known, setKnown] = useState<KnownDevice[]>([]);
   const [view, setView] = useState<View>(viewFromHash);
+  // Découverte au premier lancement (bienvenue, observation, récap).
+  const [onboarding, setOnboarding] = useState<Onboarding | null>(null);
+  const [restarting, setRestarting] = useState(false);
+  // Une première lecture est arrivée : l'écran de bienvenue arrête de chercher.
+  const [read, setRead] = useState(false);
   // « Signaler un appareil » depuis l'état vide : l'écran des appareils
   // s'ouvre directement sur la section « Contribuer ».
   const [focusReport, setFocusReport] = useState(false);
@@ -116,6 +130,7 @@ export default function App() {
     const receive = (list: Device[]) => {
       setDevices(list);
       setReadAt(new Date());
+      if (list.length > 0) setRead(true);
       setRefreshing(false);
       // Une nouvelle lecture a peut-être ajouté un point à la courbe.
       getHistory()
@@ -152,6 +167,18 @@ export default function App() {
     getAutostart()
       .then(setAutostart)
       .catch(() => setAutostart(false));
+    const loadOnboarding = () =>
+      getOnboarding()
+        .then(setOnboarding)
+        .catch(() => {});
+    loadOnboarding();
+    // Récap prêt : les seuils ont changé côté Rust.
+    const unlistenOnboarding = onOnboardingUpdated(() => {
+      loadOnboarding();
+      getSettings().then(setSettings).catch(() => {});
+    });
+    // Sans appareil, la bienvenue ne cherche pas indéfiniment.
+    const searching = window.setTimeout(() => setRead(true), 6000);
     const unlisten = onDevicesUpdated(receive);
     // Menu du tray « Tous les appareils… » ou « Réglages… », fenêtre déjà ouverte.
     const unlistenView = onShowView(setView);
@@ -159,14 +186,16 @@ export default function App() {
     return () => {
       unlisten.then((stop) => stop());
       unlistenView.then((stop) => stop());
+      unlistenOnboarding.then((stop) => stop());
       window.clearInterval(tick);
+      window.clearTimeout(searching);
     };
   }, []);
 
   // Chaque changement d'écran repart du haut, et l'adresse suit : un
   // rechargement de la page (F5) garde le même écran.
   useEffect(() => {
-    window.history.replaceState(null, "", view === "appareils" ? "#appareils" : "#");
+    window.history.replaceState(null, "", view === "reglages" ? "#" : `#${view}`);
     // Sauf si l'écran doit s'ouvrir sur « Contribuer » (Devices s'en charge).
     if (!(view === "appareils" && focusReport)) window.scrollTo(0, 0);
   }, [view]);
@@ -256,6 +285,59 @@ export default function App() {
     );
   }
 
+  if (view === "bienvenue" && onboarding) {
+    return (
+      <Welcome
+        devices={devices}
+        read={read}
+        autostart={autostart}
+        onAutostart={toggleAutostart}
+        learnDays={onboarding.learnDays}
+        onReport={() => {
+          setFocusReport(true);
+          setView("appareils");
+        }}
+        onDone={(skip) => {
+          onboardingWelcome(skip)
+            .then(setOnboarding)
+            .catch((e) => setError(String(e)));
+          setView("reglages");
+        }}
+      />
+    );
+  }
+
+  if (view === "recap" && onboarding) {
+    return (
+      <Recap
+        onboarding={onboarding}
+        settings={settings}
+        onThreshold={setDeviceThreshold}
+        onBack={() => setView("reglages")}
+        onDone={() => {
+          onboardingFinish()
+            .then(setOnboarding)
+            .catch((e) => setError(String(e)));
+          setView("reglages");
+        }}
+      />
+    );
+  }
+
+  const restartDiscovery = async () => {
+    setRestarting(true);
+    try {
+      const next = await onboardingRestart();
+      setOnboarding(next);
+      setSettings(await getSettings());
+      if (next.stage === "ready") setView("recap");
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setRestarting(false);
+    }
+  };
+
   if (view === "appareils") {
     return (
       <Devices
@@ -298,6 +380,10 @@ export default function App() {
         <div className="info-bar" role="alert">
           <strong>{t.saveFailed}</strong> {error}
         </div>
+      )}
+
+      {onboarding && (
+        <DiscoveryCard onboarding={onboarding} now={now} onOpenRecap={() => setView("recap")} />
       )}
 
       <Section title={t.sections.devices}>
@@ -565,6 +651,7 @@ export default function App() {
               />
             }
           />
+          <RestartRow onRestart={restartDiscovery} busy={restarting} />
         </div>
       </Section>
     </main>
