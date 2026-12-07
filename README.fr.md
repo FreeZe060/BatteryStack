@@ -28,7 +28,7 @@ BatteryStack lit la batterie directement sur le dongle USB ou auprès de Windows
 ## Fonctionnalités
 
 - **Une icône par appareil** dans la zone de notification, dessinée comme les icônes de Windows 11 : grand pictogramme au trait (casque, souris, manette, clavier) et pourcentage en petit, coloré selon le niveau. Nette à toutes les échelles d'écran (100 %, 125 %, 150 %…), blanche ou noire selon le thème de la barre des tâches.
-- **Widget optionnel dans la barre des tâches** : des pastilles translucides à côté de la zone de notification, comme le widget météo. Caché quand un jeu ou une vidéo est en plein écran.
+- **Widget optionnel dans la barre des tâches** : des pastilles translucides à côté de la zone de notification, comme le widget météo. Un appareil éteint garde sa place avec un logo rouge de déconnexion. Caché quand un jeu ou une vidéo est en plein écran.
 - **Alertes de batterie faible** avec un seuil par appareil (15 % pour la souris, 30 % pour le casque…), et une notification « Charge terminée » pour savoir quand débrancher.
 - **Indicateur de charge** : un petit éclair sur l'icône pendant la charge.
 - **Mode jeu** : aucune notification pendant un jeu, une vidéo ou une présentation en plein écran. Elles arrivent regroupées à la sortie.

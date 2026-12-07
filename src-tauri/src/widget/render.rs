@@ -12,6 +12,10 @@
 //!  ╰──────────────╯ ╰──────────────╯
 //! ```
 //!
+//! Un appareil déconnecté (éteint, dongle débranché) garde sa place : son
+//! pictogramme est estompé et un petit logo rouge « prise débranchée »
+//! remplace le pourcentage et la jauge.
+//!
 //! Un appareil en charge reçoit un petit éclair vert juste après son
 //! pourcentage (le même que dans le tray), et la jauge s'allonge sous
 //! l'ensemble « chiffre + éclair ».
@@ -36,6 +40,9 @@ pub struct Item {
     pub percent: u8,
     /// La source affirme qu'il charge : on ajoute l'éclair.
     pub charging: bool,
+    /// Faux : appareil déjà vu mais absent de la dernière lecture. On
+    /// montre le logo de déconnexion, sans pourcentage.
+    pub connected: bool,
 }
 
 /// Apparence d'une pastille à un instant donné (voir `anim.rs`).
@@ -114,6 +121,21 @@ mod metrics {
     pub const BOLT_GAP: f32 = 3.0;
     /// Hauteur de l'éclair, en part de la hauteur du texte.
     pub const BOLT_SHARE: f32 = 0.95;
+    /// Côté du logo de déconnexion.
+    pub const OFFLINE_ICON: f32 = 18.0;
+}
+
+/// Opacité du pictogramme d'un appareil déconnecté.
+const OFFLINE_DIM: f32 = 0.45;
+
+/// Rouge du logo de déconnexion. Plus franc que le rouge « critique » de
+/// Fluent sur barre sombre (un rose pâle) : il doit se voir d'un coup d'œil.
+fn offline_rgb(light_taskbar: bool) -> [u8; 3] {
+    if light_taskbar {
+        [196, 43, 28]
+    } else {
+        [255, 92, 92]
+    }
 }
 
 /// Taille de police du pourcentage à 100 %, en pixels.
@@ -193,6 +215,9 @@ pub fn render(
         .iter()
         .zip(items)
         .map(|(l, item)| {
+            if !item.connected {
+                return px(OFFLINE_ICON);
+            }
             let (w, h) = text.measure(l);
             let bolt = if item.charging {
                 px(BOLT_GAP) + icon::bolt_width(bolt_height(h, scale))
@@ -258,7 +283,20 @@ pub fn render(
         let icon_x = (x + px(PAD_LEFT)) as i32;
         let icon_y = ((h - icon_size as f32) / 2.0).round() as i32;
         let picto = icon::pictogram_image(item.kind, icon_size, light_taskbar);
-        canvas.blit_rgba(&picto, icon_size, icon_x, icon_y);
+        let dim = if item.connected { 1.0 } else { OFFLINE_DIM };
+        canvas.blit_rgba(&picto, icon_size, icon_x, icon_y, dim);
+        let text_x = (x + px(PAD_LEFT) + px(ICON) + px(ICON_GAP)) as i32;
+
+        // Déconnecté : le logo rouge, centré verticalement, et rien d'autre.
+        if !item.connected {
+            let size = px(OFFLINE_ICON);
+            let top = ((h - size) / 2.0).round();
+            let red = offline_rgb(light_taskbar);
+            canvas.fill(red, 1.0, span, unplugged_coverage(text_x as f32, top, size));
+            chips.push((x as i32, (x + w) as i32));
+            x += w + px(SPACING);
+            continue;
+        }
 
         // Pourcentage, puis la jauge en dessous ; le bloc est centré verticalement.
         let (mask, mask_w, mask_h) = text.rasterize(&labels[i]);
@@ -269,7 +307,6 @@ pub fn render(
         };
         let bar_h = px(BAR_HEIGHT).max(2.0);
         let block_h = mask_h as f32 + px(BAR_GAP) + bar_h;
-        let text_x = (x + px(PAD_LEFT) + px(ICON) + px(ICON_GAP)) as i32;
         let text_y = ((h - block_h) / 2.0).round() as i32;
         let level = icon::level_rgb(item.percent, low_threshold, light_taskbar);
         // Sous le seuil, le chiffre passe aussi dans la couleur d'alerte.
@@ -342,6 +379,34 @@ pub fn render(
         height,
         bgra: canvas.into_bgra(),
         chips,
+    }
+}
+
+/// Couverture (0 à 1) du logo « prise débranchée », dans un carré de côté
+/// `size` posé en (`left`, `top`) : une fiche et une prise sur la
+/// diagonale, séparées par un petit vide, chacune avec son bout de câble.
+fn unplugged_coverage(left: f32, top: f32, size: f32) -> impl Fn(f32, f32) -> f32 {
+    let (cx, cy) = (left + size / 2.0, top + size / 2.0);
+    let k = size / 2.0;
+    move |x, y| {
+        // Repère tourné de 45° : `u` monte vers le coin haut droit, `v` est
+        // perpendiculaire. Tout est exprimé en demi-côtés.
+        let (dx, dy) = ((x - cx) / k, (y - cy) / k);
+        let u = (dx - dy) * std::f32::consts::FRAC_1_SQRT_2;
+        let v = (dx + dy) * std::f32::consts::FRAC_1_SQRT_2;
+        let body = |c: f32| icon::round_rect_sdf(u - c, v, 0.22, 0.44, 0.12);
+        let capsule = |u0: f32, u1: f32, v0: f32, r: f32| {
+            let t = u.clamp(u0, u1);
+            ((u - t).powi(2) + (v - v0).powi(2)).sqrt() - r
+        };
+        let d = body(-0.40)
+            .min(body(0.50))
+            .min(capsule(-0.20, -0.04, 0.19, 0.085))
+            .min(capsule(-0.20, -0.04, -0.19, 0.085))
+            .min(capsule(-1.10, -0.60, 0.0, 0.12))
+            .min(capsule(0.70, 1.15, 0.0, 0.12));
+        // Distance ramenée en pixels pour un bord net d'un pixel.
+        icon::coverage(d * k, 0.0)
     }
 }
 
@@ -448,15 +513,16 @@ impl Premultiplied {
         }
     }
 
-    /// Copie une image RGBA (non prémultipliée) carrée de côté `size`.
-    fn blit_rgba(&mut self, rgba: &[u8], size: u32, left: i32, top: i32) {
+    /// Copie une image RGBA (non prémultipliée) carrée de côté `size`, à
+    /// l'opacité `alpha`.
+    fn blit_rgba(&mut self, rgba: &[u8], size: u32, left: i32, top: i32, alpha: f32) {
         for (i, px) in rgba.chunks_exact(4).enumerate() {
             let (x, y) = ((i as u32 % size) as i32, (i as u32 / size) as i32);
             self.over(
                 left + x,
                 top + y,
                 [px[0], px[1], px[2]],
-                px[3] as f32 / 255.0,
+                px[3] as f32 / 255.0 * alpha,
             );
         }
     }
@@ -524,11 +590,13 @@ mod tests {
                 kind: DeviceKind::Headset,
                 percent: 45,
                 charging: false,
+                connected: true,
             },
             Item {
                 kind: DeviceKind::Mouse,
                 percent: 100,
                 charging: false,
+                connected: true,
             },
         ]
     }
@@ -632,6 +700,44 @@ mod tests {
     }
 
     #[test]
+    fn un_appareil_deconnecte_a_un_logo_rouge_sans_pourcentage() {
+        let mut offline = items();
+        offline[0].connected = false;
+        for light in [false, true] {
+            let on = draw(&items(), light, 1.0, None);
+            let off = draw(&offline, light, 1.0, None);
+            // Le logo rouge est là, la pastille est plus étroite (pas de
+            // texte de 30 px minimum) et sa voisine n'a pas bougé de forme.
+            assert!(has_color(&off, 0, offline_rgb(light)));
+            assert!(!has_color(&on, 0, offline_rgb(light)));
+            let width = |f: &Frame, i: usize| f.chips[i].1 - f.chips[i].0;
+            assert!(width(&off, 0) < width(&on, 0));
+            assert_eq!(width(&off, 1), width(&on, 1));
+            // Ni jauge ni texte : aucune couleur de niveau (45 % = jaune).
+            let level = icon::level_rgb(45, 20, light);
+            assert!(has_color(&on, 0, level));
+            assert!(!has_color(&off, 0, level));
+        }
+    }
+
+    #[test]
+    fn le_pictogramme_d_un_appareil_deconnecte_est_estompe() {
+        let mut offline = items();
+        offline[0].connected = false;
+        let on = draw(&items(), false, 1.0, None);
+        let off = draw(&offline, false, 1.0, None);
+        // Pixel le plus opaque de la zone du pictogramme (8 à 28 px).
+        let max_alpha = |f: &Frame| {
+            (0..f.height)
+                .flat_map(|y| (8..28).map(move |x| (x, y)))
+                .map(|(x, y)| f.bgra[((y * f.width + x) * 4 + 3) as usize])
+                .max()
+                .unwrap()
+        };
+        assert!(max_alpha(&off) < max_alpha(&on) / 2 + 10);
+    }
+
+    #[test]
     fn sans_appareil_l_image_est_vide() {
         let frame = draw(&[], false, 1.0, None);
         assert_eq!((frame.width, frame.chips.len()), (0, 0));
@@ -671,6 +777,7 @@ mod tests {
             kind: DeviceKind::Mouse,
             percent: 38,
             charging: false,
+            connected: true,
         }];
         let still = ChipLook::still(&all[0], false);
         let rolling = ChipLook {
@@ -700,6 +807,7 @@ mod tests {
             kind: DeviceKind::Mouse,
             percent: 80,
             charging: true,
+            connected: true,
         }];
         let still = ChipLook::still(&all[0], false);
         let shine = ChipLook {
