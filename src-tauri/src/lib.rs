@@ -17,6 +17,7 @@
 //! - `known.rs`   : appareils déjà vus, affichés « Non connecté » quand ils disparaissent ;
 //! - `mic.rs`     : couper le micro, en entier ou pour certaines applis ;
 //! - `peek.rs`    : pop-up qui s'ouvre au survol d'une pastille du widget ;
+//! - `resale.rs`  : valeur de revente estimée et rapport partageable ;
 //! - `report.rs`   : rapport de fin de semaine (réglages et notification du dimanche soir) ;
 //! - `parts.rs`   : batterie de rechange de chaque appareil (remplaçable ?, guide, référence) ;
 //! - `poller.rs`   : boucle qui lit les batteries toutes les N secondes ;
@@ -54,6 +55,7 @@ mod parts;
 mod peek;
 mod poller;
 mod report;
+mod resale;
 pub mod settings;
 pub mod sources;
 mod state;
@@ -95,6 +97,7 @@ pub fn run() {
         .plugin(summary::plugin())
         .manage(AppState::default())
         .manage(journal::JournalState::default())
+        .manage(resale::ResaleState::default())
         .invoke_handler(tauri::generate_handler![
             commands::get_settings,
             commands::save_settings,
@@ -122,6 +125,9 @@ pub fn run() {
             commands::mic_set_all,
             commands::mic_set_app,
             journal::get_journal,
+            resale::get_resale,
+            resale::set_purchase_price,
+            resale::save_resale_report,
             parts::get_parts,
             parts::open_part_link
         ])
@@ -170,6 +176,7 @@ pub fn run() {
             state.set_history(history);
             state.set_known(load_known(&handle));
             journal::init(&handle, &state.known_devices());
+            resale::init(&handle);
             state.set_last_report(report::load_last(&handle));
             state.set_warranty_sent(warranty::load(&handle));
             tray::create(&handle)?;
