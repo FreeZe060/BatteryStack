@@ -45,6 +45,7 @@ mod state;
 mod summary;
 mod taskbar;
 mod tray;
+mod voice;
 mod widget;
 mod window;
 
@@ -95,7 +96,8 @@ pub fn run() {
             commands::get_autostart,
             commands::set_autostart,
             commands::scan_unknown_devices,
-            commands::open_device_report
+            commands::open_device_report,
+            commands::announce_batteries
         ])
         .setup(move |app| {
             // `--quit` alors qu'aucune instance ne tournait : rien à fermer,
@@ -117,15 +119,16 @@ pub fn run() {
             // même, sans raccourci, et on le dit (sinon le raccourci ne fait
             // rien sans qu'on sache pourquoi) ; les réglages permettent d'en
             // choisir un autre.
-            if let Err(error) = summary::apply(&handle, &settings.summary_shortcut) {
+            if let Err(error) = summary::apply(
+                &handle,
+                &settings.summary_shortcut,
+                &settings.voice_shortcut,
+            ) {
                 use tauri_plugin_notification::NotificationExt;
                 let _ = handle
                     .notification()
                     .builder()
-                    .title(i18n::tr(
-                        "Raccourci du résumé indisponible",
-                        "Summary shortcut unavailable",
-                    ))
+                    .title(i18n::tr("Raccourci indisponible", "Shortcut unavailable"))
                     .body(format!(
                         "{error}. {}",
                         i18n::tr(
