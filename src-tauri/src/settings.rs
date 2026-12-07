@@ -38,6 +38,9 @@ pub struct Settings {
     /// Raccourci clavier global qui ouvre le résumé des batteries
     /// (ex. « Ctrl+Alt+B »). Vide : pas de raccourci.
     pub summary_shortcut: String,
+    /// Raccourci clavier global qui annonce les batteries à voix haute
+    /// (ex. « Ctrl+Alt+V », voir `voice.rs`). Vide : pas d'annonce.
+    pub voice_shortcut: String,
     /// Mode jeu : retenir les notifications tant qu'une appli est en plein
     /// écran, et les envoyer (regroupées) à la sortie.
     pub quiet_in_fullscreen: bool,
@@ -68,6 +71,7 @@ impl Default for Settings {
             notify_low_battery: true,
             notify_full_charge: true,
             summary_shortcut: crate::summary::DEFAULT_SHORTCUT.to_string(),
+            voice_shortcut: crate::voice::DEFAULT_SHORTCUT.to_string(),
             quiet_in_fullscreen: true,
             hidden_devices: Vec::new(),
             taskbar_widget: false,
