@@ -9,6 +9,7 @@
 //! - `game_mode.rs` : retenir les notifications pendant le plein écran ;
 //! - `health.rs`  : santé de la batterie, autonomie par charge mois après mois ;
 //! - `history.rs` : historique de 7 jours pour les courbes des réglages ;
+//! - `journal.rs` : journal de chaque appareil (nouveau, firmware, batterie remplacée…) ;
 //! - `i18n.rs`    : langue de l'interface (français ou anglais) ;
 //! - `known.rs`   : appareils déjà vus, affichés « Non connecté » quand ils disparaissent ;
 //! - `report.rs`   : rapport de fin de semaine (réglages et notification du dimanche soir) ;
@@ -38,6 +39,7 @@ mod health;
 mod history;
 mod i18n;
 mod icon;
+mod journal;
 mod known;
 mod poller;
 mod report;
@@ -80,6 +82,7 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(summary::plugin())
         .manage(AppState::default())
+        .manage(journal::JournalState::default())
         .invoke_handler(tauri::generate_handler![
             commands::get_settings,
             commands::save_settings,
@@ -97,7 +100,8 @@ pub fn run() {
             commands::get_autostart,
             commands::set_autostart,
             commands::scan_unknown_devices,
-            commands::open_device_report
+            commands::open_device_report,
+            journal::get_journal
         ])
         .setup(move |app| {
             // `--quit` alors qu'aucune instance ne tournait : rien à fermer,
@@ -142,6 +146,7 @@ pub fn run() {
             state.set_health(load_health(&handle, &history.history));
             state.set_history(history);
             state.set_known(load_known(&handle));
+            journal::init(&handle, &state.known_devices());
             state.set_last_report(report::load_last(&handle));
             tray::create(&handle)?;
             widget::init(&handle);
@@ -164,6 +169,7 @@ pub fn run() {
             if let Some(json) = app.state::<AppState>().pending_health_json(true) {
                 health::save(app, &json);
             }
+            journal::flush(app);
         }
         // Par défaut, Tauri quitte quand la dernière fenêtre est fermée.
         // Nous, on veut rester dans le tray : on annule cette sortie-là.
