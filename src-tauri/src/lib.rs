@@ -14,6 +14,7 @@
 //! - `i18n.rs`    : langue de l'interface (français ou anglais) ;
 //! - `known.rs`   : appareils déjà vus, affichés « Non connecté » quand ils disparaissent ;
 //! - `report.rs`   : rapport de fin de semaine (réglages et notification du dimanche soir) ;
+//! - `parts.rs`   : batterie de rechange de chaque appareil (remplaçable ?, guide, référence) ;
 //! - `poller.rs`   : boucle qui lit les batteries toutes les N secondes ;
 //! - `tray.rs`     : icône de la zone de notification, infobulle, menu ;
 //! - `icon.rs`     : dessin des icônes (pictogramme + pourcentage) ;
@@ -43,6 +44,7 @@ mod i18n;
 mod icon;
 mod journal;
 mod known;
+mod parts;
 mod poller;
 mod report;
 pub mod settings;
@@ -104,7 +106,9 @@ pub fn run() {
             commands::set_autostart,
             commands::scan_unknown_devices,
             commands::open_device_report,
-            journal::get_journal
+            journal::get_journal,
+            parts::get_parts,
+            parts::open_part_link
         ])
         .setup(move |app| {
             // `--quit` alors qu'aucune instance ne tournait : rien à fermer,
