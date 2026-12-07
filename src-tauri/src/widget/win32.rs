@@ -221,13 +221,18 @@ fn hover_peek(widget: &Widget, index: Option<usize>) {
         return;
     };
     let target = index.and_then(|i| {
-        let (placed, frame) = (widget.placed?, widget.frame.as_ref()?);
+        let frame = widget.frame.as_ref()?;
         let (a, b) = *frame.chips.get(i)?;
+        // Place réelle de la fenêtre à l'écran (et non `placed`), pour
+        // rester juste si le widget devient un jour une fenêtre enfant.
+        let mut window = RECT::default();
+        // SAFETY : fenêtre à nous ; Windows remplit le RECT.
+        unsafe { GetWindowRect(widget.hwnd, &mut window) }.ok()?;
         let rect = crate::peek::Rect {
-            left: placed.x + a,
-            top: placed.y,
-            right: placed.x + b,
-            bottom: placed.y + frame.height as i32,
+            left: window.left + a,
+            top: window.top,
+            right: window.left + b,
+            bottom: window.top + frame.height as i32,
         };
         Some((widget.ids.get(i)?.clone(), rect))
     });
