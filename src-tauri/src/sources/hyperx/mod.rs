@@ -120,6 +120,7 @@ pub mod hid {
                     continue;
                 };
                 if let Some(percent) = read_battery(&handle) {
+                    crate::firmware::note_hid(api, &id, &path);
                     self.working_path.insert(model.key, path);
                     devices.push(Device {
                         id,
