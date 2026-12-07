@@ -14,6 +14,7 @@ use crate::health;
 use crate::history;
 use crate::i18n::{is_french, tr};
 use crate::known;
+use crate::records;
 use crate::report;
 use crate::sources;
 use crate::state::{AppState, Shown};
@@ -48,6 +49,10 @@ pub fn start(app: AppHandle) -> Sender<()> {
             // Santé de la batterie : registre mensuel, même rythme d'écriture.
             if let Some(json) = state.pending_health_json(false) {
                 health::save(&app, &json);
+            }
+            // Records et badges : même rythme d'écriture.
+            if let Some(json) = state.pending_records_json(false) {
+                records::save(&app, &json);
             }
             // Appareils déjà vus : la fiche de chacun suit sa dernière lecture,
             // pour pouvoir l'afficher « Non connecté » quand il disparaît.
