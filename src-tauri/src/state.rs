@@ -20,6 +20,7 @@ use crate::known::{KnownDeviceView, KnownStore};
 use crate::report::{self, DeviceWeek};
 use crate::settings::Settings;
 use crate::sources::Device;
+use crate::warranty::{self, WarrantyView};
 use std::collections::BTreeMap;
 use std::sync::mpsc::Sender;
 use std::sync::Mutex;
@@ -62,6 +63,8 @@ pub struct AppState {
     energy: Mutex<EnergyStore>,
     /// Appareils déjà vus, même déconnectés (voir `known.rs`).
     known: Mutex<KnownStore>,
+    /// Alertes de fin de garantie déjà envoyées (voir `warranty.rs`).
+    warranty_sent: Mutex<warranty::Sent>,
     /// Dimanche du dernier rapport de la semaine envoyé (voir `report.rs`).
     last_report: Mutex<Option<String>>,
     /// Permet de réveiller le thread de lecture (voir `poller.rs`).
@@ -288,6 +291,35 @@ impl AppState {
     pub fn known_devices(&self) -> Vec<KnownDeviceView> {
         let connected = self.devices();
         self.known.lock().unwrap().known.views(&connected)
+    }
+
+    /// État de la garantie des appareils dont on connaît la date d'achat.
+    pub fn warranties(&self, now: u64) -> BTreeMap<String, WarrantyView> {
+        let health = self.health();
+        let today = (now / 86_400) as i64;
+        self.settings()
+            .purchases
+            .iter()
+            .filter_map(|(id, purchase)| {
+                let score = health.get(id).and_then(|h| h.health);
+                Some((id.clone(), warranty::status(purchase, score, today)?))
+            })
+            .collect()
+    }
+
+    pub fn set_warranty_sent(&self, sent: warranty::Sent) {
+        *self.warranty_sent.lock().unwrap() = sent;
+    }
+
+    /// Note une alerte de garantie. Renvoie de quoi l'écrire si elle est
+    /// nouvelle, `None` si elle a déjà été envoyée.
+    pub fn mark_warranty_sent(&self, key: String) -> Option<warranty::Sent> {
+        let mut sent = self.warranty_sent.lock().unwrap();
+        if sent.notified.contains(&key) {
+            return None;
+        }
+        sent.notified.push(key);
+        Some(sent.clone())
     }
 
     pub fn last_report(&self) -> Option<String> {

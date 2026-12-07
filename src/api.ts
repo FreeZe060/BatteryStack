@@ -51,6 +51,15 @@ export type Settings = {
   weeklyReport: boolean;
   /** Prévenir quand un appareil se vide bien plus vite que d'habitude. */
   notifyAnomaly: boolean;
+  /** Date d'achat et garantie de certains appareils : identifiant → achat. */
+  purchases: Record<string, Purchase>;
+};
+
+/** Achat d'un appareil (voir src-tauri/src/warranty.rs). */
+export type Purchase = {
+  /** « 2025-11-28 ». */
+  date: string;
+  warrantyMonths: number;
 };
 
 /** Un point d'historique : `[horodatage Unix en s, pourcentage, 1 si en charge]`. */
@@ -98,6 +107,22 @@ export type HealthForecast = {
 };
 
 export const getHealth = () => invoke<Record<string, HealthView>>("get_health");
+
+/** État de la garantie d'un appareil dont on connaît la date d'achat. */
+export type WarrantyView = {
+  /** Dernier jour de garantie, « 2027-11-28 ». */
+  endDate: string;
+  /** Jours restants ; négatif quand elle est terminée. */
+  daysLeft: number;
+  expectedHealth: number;
+  health: number | null;
+  /** Usure anormale pour l'âge ; null tant que la santé est inconnue. */
+  abnormal: boolean | null;
+  /** Dans les 60 derniers jours avec une usure anormale. */
+  actNow: boolean;
+};
+
+export const getWarranties = () => invoke<Record<string, WarrantyView>>("get_warranties");
 /** Un mois du bilan énergie (voir src-tauri/src/energy.rs). */
 export type EnergyMonth = {
   /** « 2026-12 ». */
