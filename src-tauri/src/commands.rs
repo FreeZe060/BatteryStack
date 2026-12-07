@@ -147,6 +147,24 @@ pub fn get_estimates(state: State<AppState>) -> BTreeMap<String, Estimate> {
         .collect()
 }
 
+/// État de la garantie de chaque appareil dont on connaît la date d'achat
+/// (voir `warranty.rs`).
+#[tauri::command]
+pub fn get_warranties(state: State<AppState>) -> BTreeMap<String, crate::warranty::WarrantyView> {
+    state.warranties(crate::history::now())
+}
+
+/// Décharges inhabituelles des appareils connectés, avec leur cause
+/// probable (voir `anomaly.rs`).
+#[tauri::command]
+pub fn get_anomalies(state: State<AppState>) -> BTreeMap<String, crate::anomaly::Anomaly> {
+    state
+        .anomalies(&state.devices(), crate::history::now())
+        .into_iter()
+        .map(|(d, a)| (d.id, a))
+        .collect()
+}
+
 /// La semaine de chaque appareil qui a servi, du plus utilisé au moins
 /// utilisé (voir `report.rs`).
 #[tauri::command]
@@ -198,6 +216,7 @@ pub fn forget_device(
     let before = settings.clone();
     settings.hidden_devices.retain(|h| h != &id);
     settings.device_thresholds.remove(&id);
+    settings.purchases.remove(&id);
     if settings != before {
         settings::save(&app, &settings)?;
         state.set_settings(settings);
