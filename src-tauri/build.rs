@@ -4,7 +4,10 @@
 //
 // Le manifeste est le nôtre (windows-app-manifest.xml) : il ajoute à celui
 // de Tauri la compatibilité Windows 8+, nécessaire au widget de la barre
-// des tâches (fenêtre enfant « en couches »).
+// des tâches (fenêtre enfant « en couches »). Ce fichier doit rester en
+// ASCII pur, sans en-tête `<?xml ?>` : il est recopié dans un fichier de
+// ressources Windows, et un accent y rend l'exe (et les tests) impossible à
+// lancer (« configuration côte à côte incorrecte »).
 fn main() {
     println!("cargo:rerun-if-changed=windows-app-manifest.xml");
     let windows = tauri_build::WindowsAttributes::new()
