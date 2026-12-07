@@ -9,6 +9,7 @@ import {
   type Advice,
   type Diagnostic as Report,
   type LinkEntry,
+  type Placement,
   type Quality,
   type Software,
   type Wifi,
@@ -273,6 +274,75 @@ function SoftwareRow(props: { app: Software; index: number }) {
   );
 }
 
+/** Le chemin du dongle jusqu'au PC : PC, puis le hub s'il y en a un, puis
+ * le dongle. Le maillon fautif passe en orange. */
+function PortPath(props: { placement: Placement }) {
+  const { placement } = props;
+  const t = useT();
+  const p = t.diagnostic.placement;
+  const hubIssue = placement.issues.some((i) => i.code !== "frontPanel");
+  const front = placement.panel === "front";
+  return (
+    <div className="diag-path" aria-hidden="true">
+      <span className={`diag-node${front ? " warn" : ""}`}>
+        {p.pc}
+        {placement.panel !== "unknown" && <small>{p.panel[placement.panel]}</small>}
+      </span>
+      <span className="diag-link" />
+      {placement.onHub && (
+        <>
+          <span className={`diag-node${hubIssue ? " warn" : ""}`}>
+            {p.hub}
+            <small>+{placement.neighbors.length}</small>
+          </span>
+          <span className="diag-link" />
+        </>
+      )}
+      <span className="diag-node dongle">
+        <DongleIcon />
+      </span>
+    </div>
+  );
+}
+
+function PlacementRow(props: { placement: Placement; index: number }) {
+  const { placement } = props;
+  const t = useT();
+  const p = t.diagnostic.placement;
+  const ok = placement.issues.length === 0;
+  const where = placement.onHub ? p.onHub(placement.hubName, placement.neighbors.length) : p.direct;
+  const panel = placement.panel === "unknown" ? "" : `, ${p.panel[placement.panel]}`;
+  return (
+    <li
+      className={`diag-place${ok ? " good" : " fair"}`}
+      style={{ "--i": Math.min(props.index, 6) } as CSSProperties}
+    >
+      <div className="diag-place-head">
+        <div className="known-text">
+          <div className="known-name" title={placement.name}>
+            {placement.name}
+          </div>
+          <div className="known-meta">
+            {where}
+            {panel}
+          </div>
+        </div>
+        <span className={`diag-pill ${ok ? "good" : "fair"}`}>{ok ? p.good : p.bad}</span>
+      </div>
+      <PortPath placement={placement} />
+      {placement.onHub && placement.neighbors.length > 0 && (
+        <ul className="diag-neighbors">
+          {placement.neighbors.map((n, i) => (
+            <li key={i} className={n.kind === "other" || n.kind === "hub" ? undefined : "heavy"}>
+              {n.name}
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
 function AdviceCard(props: {
   advice: Advice;
   report: Report;
@@ -294,6 +364,27 @@ function AdviceCard(props: {
   let steps: string[] = [];
   let extra: ReactNode = null;
   switch (advice.code) {
+    case "placement": {
+      tone = "warning";
+      icon = <DongleIcon />;
+      const p = a.placement;
+      const issue = advice.issue;
+      if (issue.code === "crowdedHub") {
+        const hub = report.placement.find((d) => d.name === advice.dongle)?.hubName ?? null;
+        title = p.crowdedHub.title;
+        body = p.crowdedHub.body(advice.dongle, hub, issue.count, joinNames(t, issue.heavy));
+        steps = p.crowdedHub.steps;
+      } else if (issue.code === "frontPanel") {
+        title = p.frontPanel.title;
+        body = p.frontPanel.body(advice.dongle);
+        steps = p.frontPanel.steps;
+      } else {
+        title = p.nextToStorage.title;
+        body = p.nextToStorage.body(advice.dongle, joinNames(t, issue.names));
+        steps = p.nextToStorage.steps;
+      }
+      break;
+    }
     case "software": {
       tone = "warning";
       icon = <AppIcon />;
@@ -466,7 +557,13 @@ export default function Diagnostic(props: { onBack: () => void }) {
             <div className="diag-advice-list">
               {report.advice.map((advice, i) => (
                 <AdviceCard
-                  key={advice.code === "software" ? advice.app : advice.code}
+                  key={
+                    advice.code === "software"
+                      ? advice.app
+                      : advice.code === "placement"
+                        ? `${advice.dongle}-${advice.issue.code}`
+                        : advice.code
+                  }
                   advice={advice}
                   report={report}
                   index={i}
@@ -474,6 +571,24 @@ export default function Diagnostic(props: { onBack: () => void }) {
                 />
               ))}
             </div>
+          </Section>
+
+          <Section title={d.placement.section}>
+            {report.placement.length === 0 ? (
+              <div className="card diag-none muted">
+                <DongleIcon />
+                <p>{d.placement.none}</p>
+              </div>
+            ) : (
+              <>
+                <ul className="card known-list">
+                  {report.placement.map((pl, i) => (
+                    <PlacementRow key={pl.name} placement={pl} index={i} />
+                  ))}
+                </ul>
+                <p className="known-note">{d.placement.note}</p>
+              </>
+            )}
           </Section>
 
           <Section title={d.software.section}>

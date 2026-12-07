@@ -2,19 +2,22 @@
 //!
 //! - `link.rs` : qualité de connexion (décrochages, temps de réponse) ;
 //! - `wifi.rs` : bande du Wi-Fi, qui partage les 2,4 GHz des dongles ;
-//! - `software.rs` : logiciels des marques qui bloquent la lecture.
+//! - `software.rs` : logiciels des marques qui bloquent la lecture ;
+//! - `placement.rs` : dongle sur un hub chargé, en façade, près d'un disque.
 //!
 //! Ce fichier assemble le tout et en tire des conseils. La logique est pure
 //! (testée sur Linux) ; seuls `wifi::current` et [`user_active`] parlent à
 //! Windows.
 
 pub mod link;
+pub mod placement;
 pub mod software;
 pub mod wifi;
 
 use crate::known::KnownDeviceView;
 use crate::sources::DeviceKind;
 use link::{LinkView, Quality};
+use placement::{Issue, PlacementView};
 use serde::Serialize;
 use software::{SoftwareView, Status};
 use wifi::{Band, Wifi};
@@ -46,6 +49,8 @@ pub enum Advice {
         name: String,
         devices: Vec<String>,
     },
+    /// Un dongle mal placé (voir `placement.rs`).
+    Placement { dongle: String, issue: Issue },
     /// Décrochages ou lenteur, et le PC est en Wi-Fi 2,4 GHz : même bande
     /// que les dongles. Rapprocher le dongle, ou passer le Wi-Fi en 5 GHz.
     Wifi24 { channel: u32, devices: Vec<String> },
@@ -77,6 +82,8 @@ pub struct Diagnostic {
     pub overall: Quality,
     /// Logiciels des marques en cours d'exécution.
     pub software: Vec<SoftwareView>,
+    /// Emplacement de chaque dongle lisible branché.
+    pub placement: Vec<PlacementView>,
     pub advice: Vec<Advice>,
 }
 
@@ -86,6 +93,7 @@ pub fn build(
     known: &[KnownDeviceView],
     wifi: Option<Wifi>,
     software: Vec<SoftwareView>,
+    placement: Vec<PlacementView>,
     since: Option<u64>,
     interval_secs: u64,
 ) -> Diagnostic {
@@ -101,7 +109,7 @@ pub fn build(
         })
         .collect();
     let overall = overall(&links);
-    let advice = merge_advice(&software, advise(&links, wifi));
+    let advice = merge_advice(&software, &placement, advise(&links, wifi));
     Diagnostic {
         since,
         interval_secs,
@@ -109,14 +117,19 @@ pub fn build(
         wifi,
         overall,
         software,
+        placement,
         advice,
     }
 }
 
-/// Les conseils des logiciels qui bloquent passent devant ceux de la
-/// connexion. « Rien à corriger » serait faux si un logiciel bloque une
-/// lecture : on le retire alors.
-fn merge_advice(software: &[SoftwareView], connection: Vec<Advice>) -> Vec<Advice> {
+/// Les conseils des logiciels qui bloquent, puis ceux des dongles mal
+/// placés, passent devant ceux de la connexion. « Rien à corriger » serait
+/// faux s'il y en a : on le retire alors.
+fn merge_advice(
+    software: &[SoftwareView],
+    placement: &[PlacementView],
+    connection: Vec<Advice>,
+) -> Vec<Advice> {
     let mut advice: Vec<Advice> = software
         .iter()
         .filter(|s| s.status == Status::Blocking)
@@ -126,6 +139,14 @@ fn merge_advice(software: &[SoftwareView], connection: Vec<Advice>) -> Vec<Advic
             devices: s.devices.clone(),
         })
         .collect();
+    for dongle in placement {
+        for issue in &dongle.issues {
+            advice.push(Advice::Placement {
+                dongle: dongle.name.clone(),
+                issue: issue.clone(),
+            });
+        }
+    }
     let blocked = !advice.is_empty();
     advice.extend(
         connection
@@ -271,6 +292,7 @@ pub fn demo(known: &[KnownDeviceView], now: u64) -> Diagnostic {
             ],
             &["razer"],
         ),
+        placement::demo(),
         Some(start),
         60,
     )
@@ -412,7 +434,15 @@ mod tests {
 
     #[test]
     fn un_logiciel_qui_bloque_passe_en_premier() {
-        let d = build(Vec::new(), &[], WIFI_24, blocking_synapse(), None, 60);
+        let d = build(
+            Vec::new(),
+            &[],
+            WIFI_24,
+            blocking_synapse(),
+            Vec::new(),
+            None,
+            60,
+        );
         assert_eq!(
             d.advice,
             vec![Advice::Software {
@@ -427,6 +457,7 @@ mod tests {
     fn pas_de_rien_a_corriger_quand_un_logiciel_bloque() {
         let advice = merge_advice(
             &blocking_synapse(),
+            &[],
             vec![Advice::Stable, Advice::Wifi24Calm { channel: 6 }],
         );
         assert_eq!(advice.len(), 2);
@@ -434,7 +465,7 @@ mod tests {
         assert_eq!(advice[1], Advice::Wifi24Calm { channel: 6 });
         // Sans logiciel qui bloque, rien ne change.
         assert_eq!(
-            merge_advice(&[], vec![Advice::Stable]),
+            merge_advice(&[], &[], vec![Advice::Stable]),
             vec![Advice::Stable]
         );
     }
