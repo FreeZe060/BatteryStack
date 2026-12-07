@@ -11,6 +11,7 @@ import { Section } from "./components/controls";
 import { splitByPresence } from "./known";
 import { useT } from "./i18n";
 import DeviceLife from "./life/DeviceLife";
+import Resale from "./life/Resale";
 import Parts from "./life/Parts";
 import { useLifeT } from "./life/messages";
 
@@ -51,6 +52,7 @@ export default function Devices(props: {
   if (opened) {
     return (
       <DeviceLife device={opened} now={now} onBack={() => setOpen(null)}>
+        <Resale device={opened} now={now} />
         <Parts device={opened} />
       </DeviceLife>
     );

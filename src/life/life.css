@@ -253,6 +253,196 @@
   margin-top: var(--space-6);
 }
 
+.life .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.life-hero + .section ~ .section {
+  margin-top: var(--space-6);
+}
+
+/* ------------------------------------------------------------------------ */
+/* Valeur de revente : l'étiquette, la jauge, le pourquoi                   */
+/* ------------------------------------------------------------------------ */
+
+.resale,
+.resale-ask {
+  padding: var(--space-4);
+}
+.resale-value {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.resale-range {
+  color: var(--text-secondary);
+}
+
+/* La jauge : de 0 € au prix payé. La bande claire est la fourchette, le
+   remplissage s'arrête sur l'estimation, marquée d'un trait. */
+.resale-gauge {
+  position: relative;
+  height: 10px;
+  margin-top: var(--space-4);
+  border-radius: 5px;
+  background: var(--subtle);
+  box-shadow: inset 0 0 0 1px var(--divider);
+  overflow: hidden;
+}
+.resale-band,
+.resale-fill,
+.resale-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.resale-band {
+  left: var(--low);
+  width: calc(var(--high) - var(--low));
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.resale-fill {
+  left: 0;
+  width: var(--value);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent) 55%, transparent),
+    var(--accent)
+  );
+  transform-origin: left;
+  animation: lifeline-grow 900ms var(--ease) both;
+}
+.resale-mark {
+  left: var(--value);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text);
+}
+.resale-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-1);
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.resale-why {
+  margin: var(--space-4) 0 0;
+  border-top: 1px solid var(--divider);
+}
+.resale-why > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--divider);
+}
+.resale-why dt {
+  flex: none;
+  width: 104px;
+  color: var(--text-secondary);
+}
+.resale-why dd {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.resale-why .link-button {
+  flex: none;
+  margin: 0;
+}
+.resale-source {
+  display: block;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.resale-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.resale-why .resale-form {
+  margin-top: 0;
+}
+.resale-input {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 32px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--control-stroke);
+  border-bottom: 2px solid var(--accent);
+  background: var(--control);
+  color: var(--text-secondary);
+}
+.resale-input input {
+  width: 72px;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.resale-error {
+  margin: var(--space-2) 0 0;
+  color: var(--critical);
+  font-size: 12px;
+}
+
+.resale-report {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.resale-report .setting-description {
+  margin: 0;
+}
+.resale-preview {
+  margin-top: var(--space-4);
+}
+.resale-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-raised);
+  animation: resale-pop 360ms var(--ease) both;
+}
+@keyframes resale-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+.resale-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.resale-status {
+  margin: var(--space-2) 0 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
 /* ------------------------------------------------------------------------ */
 /* Batterie de rechange : un verdict, les faits connus, les liens           */
 /* ------------------------------------------------------------------------ */
