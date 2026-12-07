@@ -59,6 +59,20 @@ pub const GET_CHARGING: Command = Command {
     data_size: 0x02,
 };
 
+/// « Quelle est ta version de firmware ? » (classe 0x00, commande 0x81),
+/// décrite dans la documentation d'OpenRazer. Les deux premiers arguments
+/// de la réponse sont la version majeure et la mineure.
+pub const GET_FIRMWARE: Command = Command {
+    class: 0x00,
+    id: 0x81,
+    data_size: 0x02,
+};
+
+/// Version de firmware lisible (« v1.03 ») à partir de la réponse.
+pub fn firmware_version(args: &[u8; 80]) -> Option<String> {
+    (args[0] != 0 || args[1] != 0).then(|| format!("v{}.{:02}", args[0], args[1]))
+}
+
 /// Statut renvoyé dans l'octet 0 d'une réponse.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Status {
@@ -141,6 +155,15 @@ pub fn is_charging(args: &[u8; 80]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lit_la_version_du_firmware() {
+        let mut args = [0u8; 80];
+        assert_eq!(firmware_version(&args), None);
+        args[0] = 1;
+        args[1] = 3;
+        assert_eq!(firmware_version(&args).as_deref(), Some("v1.03"));
+    }
 
     #[test]
     fn lit_l_etat_de_charge() {

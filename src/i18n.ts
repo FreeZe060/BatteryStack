@@ -62,6 +62,7 @@ const fr = {
     week: "Cette semaine",
     history: "Historique sur 7 jours",
     health: "Santé de la batterie",
+    energy: "Bilan énergie",
     alerts: "Alertes",
     display: "Affichage",
     general: "Général",
@@ -200,6 +201,57 @@ const fr = {
     barTitle: (month: string, h: string, used: number) =>
       `${month} : ${h} par charge (${used} h d'usage mesurées)`,
     barPending: (month: string) => `${month} : pas encore assez d'usage`,
+  },
+
+  energy: {
+    empty:
+      "Le bilan se remplit à chaque recharge : combien de fois tu branches tes appareils, l'électricité que ça représente et ce que tes habitudes font à leur batterie.",
+    /** kWh avec assez de décimales pour des petites quantités : « 0,042 kWh ». */
+    kwh: (wh: number) => {
+      const kwh = wh / 1000;
+      const digits = kwh >= 1 ? 2 : kwh >= 0.1 ? 3 : 4;
+      return `${kwh.toLocaleString("fr-FR", { maximumFractionDigits: digits, minimumFractionDigits: Math.min(digits, 2) })} kWh`;
+    },
+    wh: (wh: number) => `${wh.toLocaleString("fr-FR", { maximumFractionDigits: wh < 10 ? 1 : 0 })} Wh`,
+    yearLabel: (n: number) => (n <= 1 ? "tirés de la prise ce mois-ci" : `tirés de la prise sur ${n} mois`),
+    phones: (n: number) =>
+      n < 1
+        ? "Moins qu'une seule recharge de smartphone"
+        : `Autant que ${Math.round(n)} recharge${Math.round(n) > 1 ? "s" : ""} de smartphone`,
+    chartLabel: "Recharges de tous les appareils, mois par mois",
+    barTitle: (month: string, n: number, wh: string) =>
+      `${month} : ${n} recharge${n > 1 ? "s" : ""}, ${wh}`,
+    perMonth: (n: number) => {
+      const r = n < 10 ? Math.round(n * 10) / 10 : Math.round(n);
+      const txt = r.toLocaleString("fr-FR");
+      return `${txt} recharge${r >= 2 ? "s" : ""} par mois`;
+    },
+    whPerMonth: (wh: string) => `${wh} par mois`,
+    thisMonth: (n: number) => `${n} recharge${n > 1 ? "s" : ""} ce mois-ci`,
+    measuring: "Moyennes dès une semaine de mesures",
+    deep: "Rebranché avant 10 %",
+    deepValue: (share: number) => `${Math.round(share * 100)} % des recharges`,
+    full: "Laissé branché à 100 %",
+    fullValue: (h: number) => (h < 0.25 ? "Presque jamais" : `${h < 10 ? h.toLocaleString("fr-FR", { maximumFractionDigits: 1 }) : Math.round(h)} h par recharge`),
+    life: "Durée de vie estimée",
+    lifeTitle: (years: string, ideal: string) =>
+      `${years} à ce rythme, ${ideal} avec des habitudes idéales`,
+    years: (y: number) => {
+      if (y >= 20) return "20 ans et plus";
+      if (y < 1) return `${Math.max(1, Math.round(y * 12))} mois`;
+      const r = Math.round(y * 10) / 10;
+      return `${r.toLocaleString("fr-FR")} an${r >= 2 ? "s" : ""}`;
+    },
+    lost: (months: number) =>
+      months < 1 ? "Tes habitudes ménagent déjà la batterie" : `Tes habitudes lui coûtent environ ${months} mois`,
+    tipDeep: "Rebranche-le vers 20 % plutôt qu'à plat : les décharges profondes fatiguent le lithium.",
+    tipFull: "Débranche-le une fois plein : rester à 100 % pendant des heures use la batterie.",
+    tipGood: "Bonnes habitudes : continue de le rebrancher avant qu'il soit vide et de le débrancher une fois plein.",
+    noCharge: "Pas encore de recharge mesurée",
+    note: (capacity: string) =>
+      `Estimations : la capacité exacte des batteries n'est pas connue, BatteryStack prend celle d'un appareil typique (${capacity}) et un rendement de recharge de 85 %. La durée de vie compte 500 cycles complets avant de perdre 20 % de capacité.`,
+    capacityOf: (kind: string, wh: string) => `${kind} ${wh}`,
+    kinds: { headset: "casque", mouse: "souris", keyboard: "clavier", controller: "manette", other: "autre" } as Record<DeviceKind, string>,
   },
 
   week: {
@@ -450,6 +502,7 @@ const en: Messages = {
     week: "This week",
     history: "Last 7 days",
     health: "Battery health",
+    energy: "Energy report",
     alerts: "Alerts",
     display: "Display",
     general: "General",
@@ -575,6 +628,53 @@ const en: Messages = {
     chartLabel: (name) => `${name} runtime per charge, month by month`,
     barTitle: (month, h, used) => `${month}: ${h} per charge (${used} h of use measured)`,
     barPending: (month) => `${month}: not enough use yet`,
+  },
+
+  energy: {
+    empty:
+      "The report fills in with every charge: how often you plug your devices in, the electricity it takes and what your habits do to their battery.",
+    kwh: (wh) => {
+      const kwh = wh / 1000;
+      const digits = kwh >= 1 ? 2 : kwh >= 0.1 ? 3 : 4;
+      return `${kwh.toLocaleString("en-US", { maximumFractionDigits: digits, minimumFractionDigits: Math.min(digits, 2) })} kWh`;
+    },
+    wh: (wh) => `${wh.toLocaleString("en-US", { maximumFractionDigits: wh < 10 ? 1 : 0 })} Wh`,
+    yearLabel: (n) => (n <= 1 ? "drawn from the wall this month" : `drawn from the wall over ${n} months`),
+    phones: (n) =>
+      n < 1
+        ? "Less than a single smartphone charge"
+        : `As much as ${Math.round(n)} smartphone charge${Math.round(n) > 1 ? "s" : ""}`,
+    chartLabel: "Charges of all devices, month by month",
+    barTitle: (month, n, wh) => `${month}: ${n} charge${n === 1 ? "" : "s"}, ${wh}`,
+    perMonth: (n) => {
+      const r = n < 10 ? Math.round(n * 10) / 10 : Math.round(n);
+      return `${r.toLocaleString("en-US")} charge${r === 1 ? "" : "s"} a month`;
+    },
+    whPerMonth: (wh) => `${wh} a month`,
+    thisMonth: (n) => `${n} charge${n === 1 ? "" : "s"} this month`,
+    measuring: "Averages after a week of measurements",
+    deep: "Plugged in below 10%",
+    deepValue: (share) => `${Math.round(share * 100)}% of charges`,
+    full: "Left plugged in at 100%",
+    fullValue: (h) => (h < 0.25 ? "Almost never" : `${h < 10 ? h.toLocaleString("en-US", { maximumFractionDigits: 1 }) : Math.round(h)} h per charge`),
+    life: "Estimated lifespan",
+    lifeTitle: (years, ideal) => `${years} at this pace, ${ideal} with ideal habits`,
+    years: (y) => {
+      if (y >= 20) return "20 years or more";
+      if (y < 1) return `${Math.max(1, Math.round(y * 12))} months`;
+      const r = Math.round(y * 10) / 10;
+      return `${r.toLocaleString("en-US")} year${r === 1 ? "" : "s"}`;
+    },
+    lost: (months) =>
+      months < 1 ? "Your habits already go easy on the battery" : `Your habits cost it about ${months} months`,
+    tipDeep: "Plug it in around 20% instead of when it's empty: deep discharges wear lithium out.",
+    tipFull: "Unplug it once it's full: hours at 100% wear the battery.",
+    tipGood: "Good habits: keep plugging it in before it's empty and unplugging it once it's full.",
+    noCharge: "No charge measured yet",
+    note: (capacity) =>
+      `Estimates: the exact battery capacity isn't known, so BatteryStack uses a typical device's (${capacity}) and 85% charging efficiency. Lifespan counts 500 full cycles before losing 20% of capacity.`,
+    capacityOf: (kind, wh) => `${kind} ${wh}`,
+    kinds: { headset: "headset", mouse: "mouse", keyboard: "keyboard", controller: "controller", other: "other" },
   },
 
   week: {
