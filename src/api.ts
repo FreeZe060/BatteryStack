@@ -194,6 +194,49 @@ export type DeviceWeek = {
 /** Les appareils qui ont servi cette semaine, du plus utilisé au moins utilisé. */
 export const getWeekReport = () => invoke<DeviceWeek[]>("get_week_report");
 
+/** Records d'un appareil (voir src-tauri/src/records.rs). Durées en jours ou heures. */
+export type DeviceRecords = {
+  id: string;
+  /** Depuis combien de jours BatteryStack suit cet appareil. */
+  trackedDays: number;
+  /** Série en cours sans tomber à 0 %. */
+  streakDays: number;
+  /** Plus longue série, en cours comprise. */
+  bestStreakDays: number;
+  flats: number;
+  usedHours: number;
+  charges: number;
+  zenCharges: number;
+  closeCalls: number;
+  /** Plus longue décharge, en jours du calendrier ; null avant la première. */
+  longestDays: number | null;
+  /** Fin de ce record (horodatage Unix en secondes). */
+  longestDaysAt: number | null;
+  /** Le record est la charge en cours. */
+  longestDaysLive: boolean;
+  /** Plus longue décharge, en heures d'utilisation. */
+  longestHours: number | null;
+  longestHoursAt: number | null;
+  longestHoursLive: boolean;
+};
+
+export type BadgeId = "streak" | "marathon" | "faithful" | "zen" | "closeCall";
+
+/** Un badge : paliers (bronze, argent, or), palier atteint et valeur actuelle. */
+export type Badge = {
+  id: BadgeId;
+  tiers: number[];
+  /** 0 = pas encore débloqué. */
+  tier: number;
+  value: number;
+  /** Appareil qui le décroche (badges de record). */
+  holder: string | null;
+};
+
+export type RecordsReport = { devices: DeviceRecords[]; badges: Badge[] };
+
+export const getRecords = () => invoke<RecordsReport>("get_records");
+
 /** Tous les appareils déjà vus, connectés d'abord. */
 export const getKnownDevices = () => invoke<KnownDevice[]>("get_known_devices");
 /** Oublie un appareil déconnecté ; renvoie la liste à jour. */

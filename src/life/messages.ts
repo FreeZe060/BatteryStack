@@ -101,6 +101,27 @@ const fr = {
           : `${(n / 365.25).toFixed(1).replace(".", ",")} ans`,
     euros: (n: number) => `${n.toLocaleString("fr-FR")} €`,
   },
+  parts: {
+    title: "Batterie de rechange",
+    verdict: {
+      removable: "Piles ou batterie amovible",
+      diy: "Remplaçable avec un guide",
+      service: "Batterie interne, pas prévue pour être changée",
+      unknown: "À vérifier sur ton modèle",
+    },
+    worn: (health: number) =>
+      `Ta batterie tient ${health} % de sa meilleure autonomie : c'est le moment d'y penser.`,
+    reference: "Référence",
+    spec: "Type",
+    effort: "Difficulté",
+    unknownRef: "non publiée",
+    guide: "Ouvrir le guide",
+    part: "Voir la pièce",
+    search: "Chercher sur iFixit",
+    generic:
+      "Pas encore de fiche pour ce modèle : voici ce qui vaut pour la plupart des appareils de ce type.",
+    failed: "Impossible d'ouvrir le lien",
+  },
 };
 
 export type LifeMessages = typeof fr;
@@ -181,6 +202,25 @@ const en: LifeMessages = {
           ? `${Math.floor(n / 30.44)} months`
           : `${(n / 365.25).toFixed(1)} years`,
     euros: (n) => `€${n.toLocaleString("en-US")}`,
+  },
+  parts: {
+    title: "Spare battery",
+    verdict: {
+      removable: "Batteries or removable pack",
+      diy: "Replaceable with a guide",
+      service: "Internal battery, not meant to be swapped",
+      unknown: "Check your model",
+    },
+    worn: (health) => `Your battery lasts ${health}% of its best runtime: time to think about it.`,
+    reference: "Part number",
+    spec: "Type",
+    effort: "Difficulty",
+    unknownRef: "not published",
+    guide: "Open the guide",
+    part: "See the part",
+    search: "Search iFixit",
+    generic: "No sheet for this model yet: here's what applies to most devices of this kind.",
+    failed: "Couldn't open the link",
   },
 };
 
