@@ -8,11 +8,15 @@
 //! - `firmware.rs` : version du firmware de chaque appareil, notée par les sources ;
 //! - `game_mode.rs` : retenir les notifications pendant le plein écran ;
 //! - `health.rs`  : santé de la batterie, autonomie par charge mois après mois ;
+//! - `warranty.rs` : date d'achat, fin de garantie et usure anormale ;
+//! - `anomaly.rs` : décharge inhabituelle et sa cause probable ;
 //! - `energy.rs`  : bilan énergie, recharges, kWh et habitudes de charge ;
 //! - `history.rs` : historique de 7 jours pour les courbes des réglages ;
 //! - `journal.rs` : journal de chaque appareil (nouveau, firmware, batterie remplacée…) ;
 //! - `i18n.rs`    : langue de l'interface (français ou anglais) ;
 //! - `known.rs`   : appareils déjà vus, affichés « Non connecté » quand ils disparaissent ;
+//! - `mic.rs`     : couper le micro, en entier ou pour certaines applis ;
+//! - `peek.rs`    : pop-up qui s'ouvre au survol d'une pastille du widget ;
 //! - `resale.rs`  : valeur de revente estimée et rapport partageable ;
 //! - `report.rs`   : rapport de fin de semaine (réglages et notification du dimanche soir) ;
 //! - `poller.rs`   : boucle qui lit les batteries toutes les N secondes ;
@@ -31,6 +35,7 @@
 //! de lecture.
 
 mod alerts;
+mod anomaly;
 mod autostart;
 mod commands;
 mod contribute;
@@ -44,6 +49,8 @@ mod i18n;
 mod icon;
 mod journal;
 mod known;
+mod mic;
+mod peek;
 mod poller;
 mod report;
 mod resale;
@@ -53,6 +60,7 @@ mod state;
 mod summary;
 mod taskbar;
 mod tray;
+mod warranty;
 mod widget;
 mod window;
 
@@ -98,6 +106,8 @@ pub fn run() {
             commands::get_history,
             commands::get_week_report,
             commands::get_health,
+            commands::get_warranties,
+            commands::get_anomalies,
             commands::get_energy,
             commands::get_estimates,
             commands::get_language,
@@ -107,6 +117,11 @@ pub fn run() {
             commands::set_autostart,
             commands::scan_unknown_devices,
             commands::open_device_report,
+            commands::peek_device,
+            commands::peek_fit,
+            commands::mic_status,
+            commands::mic_set_all,
+            commands::mic_set_app,
             journal::get_journal,
             resale::get_resale,
             resale::set_purchase_price,
@@ -159,6 +174,7 @@ pub fn run() {
             journal::init(&handle, &state.known_devices());
             resale::init(&handle);
             state.set_last_report(report::load_last(&handle));
+            state.set_warranty_sent(warranty::load(&handle));
             tray::create(&handle)?;
             widget::init(&handle);
             state.set_waker(poller::start(handle));
