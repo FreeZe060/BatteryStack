@@ -10,6 +10,7 @@
 
 use crate::alerts::{FullChargeAlerts, LowBatteryAlerts};
 use crate::diagnostic::link::{LinkTracker, LinkView, SourceRead};
+use crate::energy::{EnergyStore, EnergyView};
 use crate::estimate::{self, Estimate};
 use crate::game_mode::{Pending, PendingQueue};
 use crate::health::{HealthStore, HealthView};
@@ -55,6 +56,8 @@ pub struct AppState {
     history: Mutex<HistoryStore>,
     /// Autonomie par charge, mois après mois (voir `health.rs`).
     health: Mutex<HealthStore>,
+    /// Recharges et électricité, mois après mois (voir `energy.rs`).
+    energy: Mutex<EnergyStore>,
     /// Appareils déjà vus, même déconnectés (voir `known.rs`).
     known: Mutex<KnownStore>,
     /// Dimanche du dernier rapport de la semaine envoyé (voir `report.rs`).
@@ -138,11 +141,13 @@ impl AppState {
             .collect();
         let save = store.record(devices, now);
         let mut health = self.health.lock().unwrap();
+        let mut energy = self.energy.lock().unwrap();
         for (device, before) in devices.iter().zip(before) {
             let after = store.history.samples(&device.id).last().copied();
             if let (Some(a), Some(b)) = (before, after) {
                 if a != b {
                     health.observe(&device.id, a, b);
+                    energy.observe(&device.id, a, b);
                 }
             }
         }
@@ -172,6 +177,37 @@ impl AppState {
     /// Oublie la santé d'un appareil.
     pub fn forget_health(&self, id: &str) {
         self.health.lock().unwrap().forget(id);
+    }
+
+    /// Remplace le registre énergie (au démarrage).
+    pub fn set_energy(&self, store: EnergyStore) {
+        *self.energy.lock().unwrap() = store;
+    }
+
+    /// Le JSON du registre énergie s'il est temps de l'écrire (`force` :
+    /// à la fermeture).
+    pub fn pending_energy_json(&self, force: bool) -> Option<String> {
+        self.energy.lock().unwrap().take_pending_json(force)
+    }
+
+    /// Bilan énergie de chaque appareil, pour les réglages. Le type de
+    /// chaque appareil (pour sa capacité typique) vient des appareils connus.
+    pub fn energy(&self, now: u64) -> BTreeMap<String, EnergyView> {
+        let kinds: BTreeMap<String, crate::sources::DeviceKind> = self
+            .known_devices()
+            .into_iter()
+            .map(|k| (k.device.id, k.device.kind))
+            .collect();
+        self.energy
+            .lock()
+            .unwrap()
+            .energy
+            .views(now, |id| kinds.get(id).copied())
+    }
+
+    /// Oublie le bilan énergie d'un appareil.
+    pub fn forget_energy(&self, id: &str) {
+        self.energy.lock().unwrap().forget(id);
     }
 
     /// Ce qui reste à écrire (à la fermeture de l'appli).
