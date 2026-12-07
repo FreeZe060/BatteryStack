@@ -31,6 +31,7 @@ import { HistoryChart } from "./components/HistoryChart";
 import { WeekReport } from "./components/WeekReport";
 import { BatteryHealth } from "./components/BatteryHealth";
 import { Pictogram } from "./components/Pictogram";
+import { WidgetThemePicker } from "./components/WidgetThemePicker";
 import {
   Section,
   Segmented,
@@ -443,6 +444,19 @@ export default function App() {
               />
             }
           />
+          {settings.taskbarWidget && (
+            <SettingRow
+              title={t.widgetTheme.title}
+              description={t.widgetTheme.description}
+              below={
+                <WidgetThemePicker
+                  value={settings.widgetTheme}
+                  threshold={settings.lowBatteryThreshold}
+                  onChange={(widgetTheme) => update({ widgetTheme })}
+                />
+              }
+            />
+          )}
         </div>
       </Section>
 
