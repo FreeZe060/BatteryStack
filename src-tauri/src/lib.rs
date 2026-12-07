@@ -7,6 +7,7 @@
 //! - `estimate.rs` : temps restant « à ton rythme », appris sur l'historique ;
 //! - `game_mode.rs` : retenir les notifications pendant le plein écran ;
 //! - `health.rs`  : santé de la batterie, autonomie par charge mois après mois ;
+//! - `anomaly.rs` : décharge inhabituelle et sa cause probable ;
 //! - `history.rs` : historique de 7 jours pour les courbes des réglages ;
 //! - `i18n.rs`    : langue de l'interface (français ou anglais) ;
 //! - `known.rs`   : appareils déjà vus, affichés « Non connecté » quand ils disparaissent ;
@@ -27,6 +28,7 @@
 //! de lecture.
 
 mod alerts;
+mod anomaly;
 mod autostart;
 mod commands;
 mod contribute;
@@ -88,6 +90,7 @@ pub fn run() {
             commands::get_history,
             commands::get_week_report,
             commands::get_health,
+            commands::get_anomalies,
             commands::get_estimates,
             commands::get_language,
             commands::get_known_devices,

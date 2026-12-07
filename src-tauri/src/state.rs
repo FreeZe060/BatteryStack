@@ -9,6 +9,7 @@
 //! valeurs à la lecture pour relâcher le verrou tout de suite.
 
 use crate::alerts::{FullChargeAlerts, LowBatteryAlerts};
+use crate::anomaly::{self, Anomaly, AnomalyAlerts};
 use crate::estimate::{self, Estimate};
 use crate::game_mode::{Pending, PendingQueue};
 use crate::health::{HealthStore, HealthView};
@@ -48,6 +49,8 @@ pub struct AppState {
     shown: Mutex<Option<Shown>>,
     alerts: Mutex<LowBatteryAlerts>,
     full_charge: Mutex<FullChargeAlerts>,
+    /// Dernière notification de décharge inhabituelle de chaque appareil.
+    anomaly_alerts: Mutex<AnomalyAlerts>,
     /// Notifications retenues pendant le plein écran (voir `game_mode.rs`).
     pending: Mutex<PendingQueue>,
     /// Historique des 7 derniers jours (voir `history.rs`).
@@ -106,6 +109,27 @@ impl AppState {
     /// Appareils en charge qui viennent d'atteindre 100 %.
     pub fn check_full_charge<'a>(&self, visible: &'a [Device]) -> Vec<&'a Device> {
         self.full_charge.lock().unwrap().check(visible)
+    }
+
+    /// Décharges inhabituelles des appareils donnés (hors charge), avec leur
+    /// cause probable (voir `anomaly.rs`).
+    pub fn anomalies(&self, devices: &[Device], now: u64) -> Vec<(Device, Anomaly)> {
+        let health = self.health();
+        let store = self.history.lock().unwrap();
+        devices
+            .iter()
+            .filter(|d| !d.is_charging())
+            .filter_map(|d| {
+                let score = health.get(&d.id).and_then(|h| h.health);
+                let found = anomaly::detect(store.history.samples(&d.id), now, score)?;
+                Some((d.clone(), found))
+            })
+            .collect()
+    }
+
+    /// `true` s'il faut notifier cette anomalie maintenant (une par jour).
+    pub fn should_notify_anomaly(&self, id: &str, now: u64) -> bool {
+        self.anomaly_alerts.lock().unwrap().should_notify(id, now)
     }
 
     pub fn hold_notification(&self, item: Pending) {

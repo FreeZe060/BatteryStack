@@ -9,6 +9,7 @@
 //! changé : la plupart des lectures donnent le même résultat que la
 //! précédente, et dans ce cas l'appli ne fait rien d'autre que dormir.
 
+use crate::anomaly;
 use crate::game_mode::{self, Pending};
 use crate::health;
 use crate::history;
@@ -154,6 +155,41 @@ pub fn refresh_display(app: &AppHandle) {
                     format!("{name} : batterie faible ({percent} %)")
                 } else {
                     format!("{name}: low battery ({percent}%)")
+                },
+            });
+        }
+    }
+
+    // Décharge inhabituelle : une notification par appareil et par jour.
+    if settings.notify_anomaly && !sources::demo::is_enabled() {
+        let now = history::now();
+        for (device, found) in state.anomalies(&visible, now) {
+            if !state.should_notify_anomaly(&device.id, now) {
+                continue;
+            }
+            let name = &device.name;
+            let cause = anomaly::cause_text(found.cause, device.kind, is_french());
+            let ratio = if is_french() {
+                format!("{:.1}", found.ratio).replace('.', ",")
+            } else {
+                format!("{:.1}", found.ratio)
+            };
+            notify(Pending {
+                key: format!("anomaly:{}", device.id),
+                title: if is_french() {
+                    format!("{name} se vide vite")
+                } else {
+                    format!("{name} is draining fast")
+                },
+                body: if is_french() {
+                    format!("{ratio}× plus vite que d'habitude. Cause probable : {cause}.")
+                } else {
+                    format!("{ratio}× faster than usual. Likely cause: {cause}.")
+                },
+                line: if is_french() {
+                    format!("{name} : se vide {ratio}× plus vite que d'habitude")
+                } else {
+                    format!("{name}: draining {ratio}× faster than usual")
                 },
             });
         }
