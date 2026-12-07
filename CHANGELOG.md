@@ -14,6 +14,10 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 - Santé de la batterie, mois après mois : BatteryStack mesure combien de temps chaque batterie tient sur une charge complète et le note chaque mois (24 mois gardés dans `health.json`). Les réglages montrent une barre par mois, la meilleure autonomie en pointillés et un verdict (« Comme neuve », « Bonne », « Fatiguée », « Usée ») dès le deuxième mois mesuré. Au premier lancement, le registre démarre avec l'historique des 7 derniers jours.
 - Temps restant « à ton rythme » : BatteryStack apprend la consommation de chaque appareil sur son historique (les jours récents comptent le plus) et affiche combien de temps il va encore tenir, ex. « Souris : 64 % · ≈ 6 h 20 restantes ». Pendant la charge : « plein dans ≈ 40 min ». Visible dans l'infobulle du tray, sur les cartes des réglages et dans le résumé. Rien ne s'affiche tant qu'il n'y a pas assez de mesures (2 h d'usage).
 
+### Corrigé
+
+- Le widget de la barre des tâches fait maintenant partie de la barre, comme la météo de Windows 11, au lieu d'être posé par-dessus tout l'écran. Un onglet qu'on fait glisser sur la barre passe devant lui, et quand une fenêtre passe en plein écran il disparaît avec la barre, sans attendre qu'on clique dessus. En masquage automatique, il glisse avec la barre.
+
 ## [0.3.1] - 2026-12-05
 
 ### Modifié
