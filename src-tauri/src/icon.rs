@@ -250,6 +250,24 @@ pub fn good_rgb(light_taskbar: bool) -> [u8; 3] {
     .good
 }
 
+/// Orange « charge haute » : la batterie charge et dépasse
+/// `FULL_CHARGE_PERCENT`, mieux vaut débrancher pour la ménager. Distinct
+/// du jaune (batterie moyenne) et du rouge (alerte), et lisible sur la
+/// barre (contraste ≥ 3:1 : orange Fluent clair sur barre sombre, foncé
+/// sur barre claire).
+pub fn full_charge_rgb(light_taskbar: bool) -> [u8; 3] {
+    if light_taskbar {
+        [202, 80, 16]
+    } else {
+        [255, 140, 60]
+    }
+}
+
+/// Au-delà de ce pourcentage, un appareil qui charge est « assez chargé » :
+/// rester branché plus longtemps use la batterie (les lithium-ion vieillissent
+/// plus vite gardées pleines).
+pub const FULL_CHARGE_PERCENT: u8 = 85;
+
 /// Couleur d'un niveau de batterie (vert, jaune ou rouge) pour ce thème.
 pub fn level_rgb(percent: u8, low_threshold: u8, light_taskbar: bool) -> [u8; 3] {
     let style = Style {

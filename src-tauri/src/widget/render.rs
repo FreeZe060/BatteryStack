@@ -14,7 +14,10 @@
 //!
 //! Un appareil en charge reçoit un petit éclair vert juste après son
 //! pourcentage (le même que dans le tray), et la jauge s'allonge sous
-//! l'ensemble « chiffre + éclair ».
+//! l'ensemble « chiffre + éclair ». Dès qu'il dépasse
+//! `icon::FULL_CHARGE_PERCENT` en charge, l'éclair et la jauge passent en
+//! orange : il vaut mieux débrancher pour ménager la batterie. Rien d'autre
+//! (ni texte, ni notification) : juste la couleur.
 //!
 //! Les pastilles reprennent le style des boutons de la barre des tâches de
 //! Windows 11 (météo, langue, « ^ ») : au repos, ni fond ni contour, le
@@ -271,7 +274,8 @@ pub fn render(
         let block_h = mask_h as f32 + px(BAR_GAP) + bar_h;
         let text_x = (x + px(PAD_LEFT) + px(ICON) + px(ICON_GAP)) as i32;
         let text_y = ((h - block_h) / 2.0).round() as i32;
-        let level = icon::level_rgb(item.percent, low_threshold, light_taskbar);
+        let level = charge_color(item, low_threshold, light_taskbar)
+            .unwrap_or_else(|| icon::level_rgb(item.percent, low_threshold, light_taskbar));
         // Sous le seuil, le chiffre passe aussi dans la couleur d'alerte.
         let text_color = if item.percent <= low_threshold {
             level
@@ -293,13 +297,15 @@ pub fn render(
             _ => canvas.blit_mask(&full, text_x, text_y, text_color, 1.0, (0, mask_w), None),
         }
 
-        // Éclair de charge, vert, centré sur la hauteur du chiffre.
+        // Éclair de charge, centré sur la hauteur du chiffre : vert, ou
+        // orange comme la jauge une fois la charge haute atteinte.
         if item.charging {
             let bolt_h = bolt_height(mask_h, scale);
             let left = text_x as f32 + mask_w as f32 + px(BOLT_GAP);
             let top = text_y as f32 + (mask_h as f32 - bolt_h) / 2.0;
-            let good = icon::good_rgb(light_taskbar);
-            canvas.fill(good, 1.0, span, icon::bolt_coverage(left, top, bolt_h));
+            let color = charge_color(item, low_threshold, light_taskbar)
+                .unwrap_or_else(|| icon::good_rgb(light_taskbar));
+            canvas.fill(color, 1.0, span, icon::bolt_coverage(left, top, bolt_h));
         }
 
         let bar_w = text_widths[i];
@@ -343,6 +349,16 @@ pub fn render(
         bgra: canvas.into_bgra(),
         chips,
     }
+}
+
+/// Couleur « charge haute » si l'appareil charge et dépasse
+/// `icon::FULL_CHARGE_PERCENT` ; `None` sinon (couleurs habituelles). Un
+/// seuil d'alerte réglé plus haut que la charge haute garde la priorité :
+/// l'alerte reste rouge.
+fn charge_color(item: &Item, low_threshold: u8, light_taskbar: bool) -> Option<[u8; 3]> {
+    let high =
+        item.charging && item.percent >= icon::FULL_CHARGE_PERCENT && item.percent > low_threshold;
+    high.then(|| icon::full_charge_rgb(light_taskbar))
 }
 
 /// Opacité maximale du reflet de charge.
@@ -692,6 +708,33 @@ mod tests {
         let c = render(&all, &[done], 20, false, 1.0, &BlockText);
         assert_ne!(a.bgra, b.bgra);
         assert_eq!(a.bgra, c.bgra);
+    }
+
+    #[test]
+    fn la_charge_haute_passe_en_orange() {
+        // Une pastille en charge : orange dès 85 %, vert en dessous, et
+        // jamais d'orange quand elle ne charge pas.
+        let chip = |percent: u8, charging: bool| {
+            vec![Item {
+                kind: DeviceKind::Mouse,
+                percent,
+                charging,
+            }]
+        };
+        for light in [false, true] {
+            let orange = icon::full_charge_rgb(light);
+            let green = icon::good_rgb(light);
+            let at = |p, c| draw(&chip(p, c), light, 1.0, None);
+            assert!(has_color(&at(85, true), 0, orange));
+            assert!(has_color(&at(100, true), 0, orange));
+            assert!(!has_color(&at(85, true), 0, green));
+            assert!(!has_color(&at(84, true), 0, orange));
+            assert!(has_color(&at(84, true), 0, green));
+            assert!(!has_color(&at(95, false), 0, orange));
+            // Les autres couleurs du thème restent bien différentes.
+            assert_ne!(orange, icon::level_rgb(50, 20, light));
+            assert_ne!(orange, icon::level_rgb(10, 20, light));
+        }
     }
 
     #[test]
