@@ -11,6 +11,7 @@ use super::{BatterySource, Device, DeviceKind};
 use crate::health::{month_key, Month};
 use crate::history::Sample;
 use crate::known::KnownDevice;
+use crate::records::{Best, DeviceRecords, Run};
 use std::time::Duration;
 
 /// Intervalle entre deux lectures en mode démo, pour voir les changements vite.
@@ -193,6 +194,59 @@ pub fn health_seed(now: u64) -> Vec<(String, std::collections::BTreeMap<String, 
             (format!("demo:{key}"), months)
         })
         .collect()
+}
+
+/// Deux mois de records inventés pour les appareils démo, avec des badges
+/// à des paliers différents (or, argent, bronze, encore verrouillé).
+pub fn records_seed(now: u64) -> Vec<(String, DeviceRecords)> {
+    const H: u64 = 3600;
+    const D: u64 = 24 * H;
+    // Un carnet de départ : suivi depuis `since`, série en cours depuis
+    // `streak`, plus longue décharge (`span` en calendrier, `usage` en
+    // heures) terminée il y a `ago`, et une décharge en cours de 2 jours.
+    let base = |since: u64, streak: u64, span: u64, usage: u64, ago: u64| DeviceRecords {
+        since: now - since,
+        last: now,
+        streak_from: now - streak,
+        longest_span: Some(Best(span, now - ago)),
+        longest_use: Some(Best(usage, now - ago)),
+        run: Some(Run {
+            from: now - 2 * D,
+            used: 9 * H,
+            dropped: 24,
+        }),
+        ..DeviceRecords::default()
+    };
+    let mouse = DeviceRecords {
+        used: 210 * H,
+        charges: 9,
+        zen_charges: 8,
+        close_calls: 1,
+        ..base(64 * D, 41 * D, 269 * H, 52 * H, 9 * D)
+    };
+    let headset = DeviceRecords {
+        best_streak: 23 * D,
+        flats: 2,
+        used: 96 * H,
+        charges: 38,
+        zen_charges: 11,
+        close_calls: 3,
+        ..base(64 * D, 12 * D, 50 * H, 26 * H, 3 * D)
+    };
+    let controller = DeviceRecords {
+        used: 14 * H,
+        charges: 5,
+        zen_charges: 2,
+        ..base(20 * D, 20 * D, 79 * H, 11 * H, 6 * D)
+    };
+    [
+        ("souris", mouse),
+        ("casque", headset),
+        ("manette", controller),
+    ]
+    .into_iter()
+    .map(|(key, records)| (format!("demo:{key}"), records))
+    .collect()
 }
 
 impl BatterySource for DemoSource {

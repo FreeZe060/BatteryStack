@@ -13,6 +13,7 @@ use crate::history::Sample;
 use crate::i18n;
 use crate::known::{self, KnownDeviceView};
 use crate::poller;
+use crate::records::RecordsReport;
 use crate::report::DeviceWeek;
 use crate::settings::{self, Settings};
 use crate::sources::Device;
@@ -124,6 +125,12 @@ pub fn get_health(state: State<AppState>) -> BTreeMap<String, HealthView> {
     state.health()
 }
 
+/// Records d'autonomie de chaque appareil et badges (voir `records.rs`).
+#[tauri::command]
+pub fn get_records(state: State<AppState>) -> RecordsReport {
+    state.records(crate::history::now())
+}
+
 /// Temps restant de chaque appareil connecté, appris sur son historique
 /// (voir `estimate.rs`). Un appareil sans assez de mesures n'y est pas.
 #[tauri::command]
@@ -180,6 +187,10 @@ pub fn forget_device(
     state.forget_health(&id);
     if let Some(json) = state.pending_health_json(false) {
         crate::health::save(&app, &json);
+    }
+    state.forget_records(&id);
+    if let Some(json) = state.pending_records_json(false) {
+        crate::records::save(&app, &json);
     }
     let mut settings = state.settings();
     let before = settings.clone();

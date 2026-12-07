@@ -15,6 +15,7 @@ use crate::health::{HealthStore, HealthView};
 use crate::history::{HistoryStore, Sample};
 use crate::icon::Style;
 use crate::known::{KnownDeviceView, KnownStore};
+use crate::records::{RecordsReport, RecordsStore};
 use crate::report::{self, DeviceWeek};
 use crate::settings::Settings;
 use crate::sources::Device;
@@ -54,6 +55,8 @@ pub struct AppState {
     history: Mutex<HistoryStore>,
     /// Autonomie par charge, mois après mois (voir `health.rs`).
     health: Mutex<HealthStore>,
+    /// Records et badges (voir `records.rs`).
+    records: Mutex<RecordsStore>,
     /// Appareils déjà vus, même déconnectés (voir `known.rs`).
     known: Mutex<KnownStore>,
     /// Dimanche du dernier rapport de la semaine envoyé (voir `report.rs`).
@@ -135,11 +138,13 @@ impl AppState {
             .collect();
         let save = store.record(devices, now);
         let mut health = self.health.lock().unwrap();
+        let mut records = self.records.lock().unwrap();
         for (device, before) in devices.iter().zip(before) {
             let after = store.history.samples(&device.id).last().copied();
             if let (Some(a), Some(b)) = (before, after) {
                 if a != b {
                     health.observe(&device.id, a, b);
+                    records.observe(&device.id, a, b);
                 }
             }
         }
@@ -169,6 +174,26 @@ impl AppState {
     /// Oublie la santé d'un appareil.
     pub fn forget_health(&self, id: &str) {
         self.health.lock().unwrap().forget(id);
+    }
+
+    /// Remplace les carnets de records (au démarrage).
+    pub fn set_records(&self, store: RecordsStore) {
+        *self.records.lock().unwrap() = store;
+    }
+
+    /// Le JSON des records s'il est temps de l'écrire (`force` : à la fermeture).
+    pub fn pending_records_json(&self, force: bool) -> Option<String> {
+        self.records.lock().unwrap().take_pending_json(force)
+    }
+
+    /// Records de chaque appareil et badges, pour les réglages.
+    pub fn records(&self, now: u64) -> RecordsReport {
+        self.records.lock().unwrap().report(now)
+    }
+
+    /// Oublie les records d'un appareil.
+    pub fn forget_records(&self, id: &str) {
+        self.records.lock().unwrap().forget(id);
     }
 
     /// Ce qui reste à écrire (à la fermeture de l'appli).
