@@ -27,6 +27,7 @@ import Devices from "./Devices";
 import { DeviceCard } from "./components/DeviceCard";
 import { KnownDeviceRow } from "./components/KnownDeviceRow";
 import { ShortcutField } from "./components/ShortcutField";
+import { VoiceButton } from "./components/VoiceButton";
 import { HistoryChart } from "./components/HistoryChart";
 import { WeekReport } from "./components/WeekReport";
 import { BatteryHealth } from "./components/BatteryHealth";
@@ -495,6 +496,19 @@ export default function App() {
                 value={settings.summaryShortcut}
                 onChange={(shortcut) => update({ summaryShortcut: shortcut })}
               />
+            }
+          />
+          <SettingRow
+            title={t.voice.title}
+            description={t.voice.description}
+            control={
+              <div className="voice-controls">
+                <VoiceButton />
+                <ShortcutField
+                  value={settings.voiceShortcut}
+                  onChange={(shortcut) => update({ voiceShortcut: shortcut })}
+                />
+              </div>
             }
           />
           <SettingRow
