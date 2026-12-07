@@ -51,6 +51,16 @@ pub struct Settings {
     pub language: crate::i18n::LanguageChoice,
     /// Notification du dimanche soir qui résume la semaine (voir `report.rs`).
     pub weekly_report: bool,
+    /// API locale en lecture seule pour d'autres outils (voir `local_api/`).
+    pub local_api: bool,
+    /// Port de l'API locale.
+    pub local_api_port: u16,
+    /// Écouter aussi le réseau local (Home Assistant sur un autre appareil) :
+    /// le jeton devient alors obligatoire.
+    pub local_api_lan: bool,
+    /// Jeton exigé depuis le réseau local. Vide : un nouveau est tiré au
+    /// sort (bouton « Nouveau jeton » des réglages).
+    pub local_api_token: String,
 }
 
 impl Default for Settings {
@@ -67,6 +77,10 @@ impl Default for Settings {
             taskbar_widget: false,
             language: crate::i18n::LanguageChoice::Auto,
             weekly_report: true,
+            local_api: false,
+            local_api_port: crate::local_api::DEFAULT_PORT,
+            local_api_lan: false,
+            local_api_token: String::new(),
         }
     }
 }
@@ -79,6 +93,14 @@ impl Settings {
         // `values_mut` donne accès en écriture à chaque valeur du dictionnaire.
         for threshold in self.device_thresholds.values_mut() {
             *threshold = (*threshold).min(100);
+        }
+        // Les ports sous 1024 sont réservés au système.
+        if self.local_api_port < 1024 {
+            self.local_api_port = crate::local_api::DEFAULT_PORT;
+        }
+        // Jeton absent ou trop court pour être sûr : on en tire un nouveau.
+        if self.local_api_token.len() < 16 {
+            self.local_api_token = crate::local_api::new_token();
         }
         self
     }
@@ -163,5 +185,20 @@ mod tests {
         }
         .sanitized();
         assert_eq!(s.poll_interval_secs, MIN_POLL_SECS);
+    }
+
+    #[test]
+    fn l_api_locale_a_toujours_un_port_et_un_jeton_valides() {
+        let s = Settings {
+            local_api_port: 80,
+            ..Default::default()
+        }
+        .sanitized();
+        assert_eq!(s.local_api_port, crate::local_api::DEFAULT_PORT);
+        assert_eq!(s.local_api_token.len(), 32);
+        // Un jeton existant est gardé tel quel.
+        let again = s.clone().sanitized();
+        assert_eq!(again.local_api_token, s.local_api_token);
+        assert!(!Settings::default().local_api);
     }
 }
