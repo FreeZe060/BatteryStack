@@ -59,6 +59,23 @@ pub struct KnownDeviceView {
     pub connected: bool,
 }
 
+/// Une place du widget : un appareil connecté (sa lecture du moment) ou
+/// déconnecté (sa fiche).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Slot<'a> {
+    Connected(&'a Device),
+    Offline(&'a KnownDevice),
+}
+
+impl<'a> Slot<'a> {
+    pub fn id(&self) -> &'a str {
+        match self {
+            Slot::Connected(d) => &d.id,
+            Slot::Offline(k) => &k.id,
+        }
+    }
+}
+
 /// Toutes les fiches, rangées par identifiant.
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(transparent)]
@@ -147,6 +164,33 @@ impl KnownDevices {
             })
         });
         views
+    }
+
+    /// Les appareils du widget, chacun à une place fixe : dans l'ordre où
+    /// BatteryStack les a découverts. Un appareil qui s'éteint garde donc
+    /// sa place (affiché « déconnecté »), et rien ne bouge quand il revient.
+    /// Un appareil connecté pas encore enregistré (ne devrait pas arriver :
+    /// `record` passe avant) se met à la fin.
+    pub fn slots<'a>(&'a self, connected: &'a [Device]) -> Vec<Slot<'a>> {
+        let mut known: Vec<&KnownDevice> = self.devices.values().collect();
+        known.sort_by(|a, b| {
+            a.first_seen
+                .cmp(&b.first_seen)
+                .then_with(|| a.id.cmp(&b.id))
+        });
+        let mut slots: Vec<Slot> = known
+            .into_iter()
+            .map(|k| match connected.iter().find(|d| d.id == k.id) {
+                Some(d) => Slot::Connected(d),
+                None => Slot::Offline(k),
+            })
+            .collect();
+        for d in connected {
+            if !self.devices.contains_key(&d.id) {
+                slots.push(Slot::Connected(d));
+            }
+        }
+        slots
     }
 
     /// Ajoute une fiche telle quelle (appareils de démonstration).
@@ -266,6 +310,40 @@ mod tests {
         assert!(!views[0].connected);
         assert_eq!(views[0].device.percent, 64);
         assert_eq!(views[0].device.last_seen, 100);
+    }
+
+    #[test]
+    fn le_widget_garde_la_place_d_un_appareil_deconnecte() {
+        let mut k = KnownDevices::default();
+        k.record(&[device("z-casque", "Casque", 40)], 100);
+        k.record(&[device("a-souris", "Souris", 70)], 200);
+        let both = [
+            device("z-casque", "Casque", 39),
+            device("a-souris", "Souris", 69),
+        ];
+        // Ordre de découverte, pas ordre alphabétique ni ordre de lecture.
+        let ids: Vec<&str> = k.slots(&both).iter().map(|s| s.id()).collect();
+        assert_eq!(ids, ["z-casque", "a-souris"]);
+        // Le casque s'éteint : il reste en première place, déconnecté.
+        let souris = [device("a-souris", "Souris", 69)];
+        let slots = k.slots(&souris);
+        assert!(matches!(slots[0], Slot::Offline(c) if c.id == "z-casque"));
+        assert!(matches!(slots[1], Slot::Connected(s) if s.id == "a-souris"));
+    }
+
+    #[test]
+    fn un_appareil_inconnu_se_met_a_la_fin_du_widget() {
+        let mut k = KnownDevices::default();
+        k.record(&[device("souris", "Souris", 70)], 100);
+        let now = [
+            device("clavier", "Clavier", 50),
+            device("souris", "Souris", 70),
+        ];
+        let ids: Vec<&str> = k.slots(&now).iter().map(|s| s.id()).collect();
+        assert_eq!(ids, ["souris", "clavier"]);
+        // Oublié : il disparaît du widget.
+        k.forget("souris");
+        assert!(k.slots(&[]).is_empty());
     }
 
     #[test]
