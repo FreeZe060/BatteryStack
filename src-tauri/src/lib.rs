@@ -143,7 +143,8 @@ pub fn run() {
             resale::set_purchase_price,
             resale::save_resale_report,
             parts::get_parts,
-            parts::open_part_link
+            parts::open_part_link,
+            commands::open_startup_apps
         ])
         .setup(move |app| {
             // `--quit` alors qu'aucune instance ne tournait : rien à fermer,
