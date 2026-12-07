@@ -226,3 +226,40 @@ export type UnknownDevice = {
 export const scanUnknownDevices = () => invoke<UnknownDevice[]>("scan_unknown_devices");
 /** Ouvre l'issue préremplie dans le navigateur (seulement sur le dépôt). */
 export const openDeviceReport = (url: string) => invoke<void>("open_device_report", { url });
+
+/** Une appli qui a ouvert le micro (voir src-tauri/src/mic.rs). */
+export type MicApp = {
+  /** Nom de l'exécutable en minuscules : « discord ». */
+  key: string;
+  name: string;
+  /** Enregistre en ce moment. */
+  active: boolean;
+  muted: boolean;
+};
+
+export type MicStatus = {
+  available: boolean;
+  /** Micro par défaut de Windows. */
+  device: string | null;
+  /** Tous les micros coupés. */
+  muted: boolean;
+  apps: MicApp[];
+};
+
+export const getMicStatus = () => invoke<MicStatus>("mic_status");
+/** Coupe ou rétablit tous les micros ; renvoie l'état à jour. */
+export const setMicMuted = (muted: boolean) => invoke<MicStatus>("mic_set_all", { muted });
+/** Coupe ou rétablit le micro d'une seule appli. */
+export const setAppMicMuted = (key: string, muted: boolean) =>
+  invoke<MicStatus>("mic_set_app", { key, muted });
+
+/** Appareil montré par la pop-up de survol (voir src-tauri/src/peek.rs). */
+export const getPeekDevice = () => invoke<string | null>("peek_device");
+/** La pop-up survole un autre appareil. */
+export const onPeekDevice = (cb: (id: string) => void): Promise<UnlistenFn> =>
+  listen<string>("peek-device", (event) => cb(event.payload));
+/** La pop-up vient d'être cachée (la souris est partie). */
+export const onPeekHidden = (cb: () => void): Promise<UnlistenFn> =>
+  listen<null>("peek-hidden", () => cb());
+/** Hauteur du contenu, pour que Rust ajuste la fenêtre. */
+export const fitPeek = (height: number) => invoke<void>("peek_fit", { height });
