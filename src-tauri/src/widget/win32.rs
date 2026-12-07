@@ -1,6 +1,6 @@
 //! La fenêtre du widget, en Win32 pur (sans WebView) : une petite fenêtre
-//! sans bordure, posée par-dessus la barre des tâches, juste à gauche de la
-//! zone de notification.
+//! sans bordure, intégrée à la barre des tâches, juste à gauche de la zone
+//! de notification.
 //!
 //! C'est une fenêtre « en couches » (layered) : on lui donne une image avec
 //! transparence par pixel (`UpdateLayeredWindow`) et Windows s'occupe de
@@ -10,17 +10,36 @@
 //! fait tourner la boucle de messages de Windows. C'est obligatoire : une
 //! fenêtre reçoit ses messages sur le thread qui l'a créée.
 //!
-//! ## Rester au-dessus de la barre des tâches
+//! ## Faire partie de la barre des tâches
 //!
-//! La barre des tâches est elle-même « toujours au premier plan » : quand on
-//! clique dessus, elle repasse devant nous. On se remet donc devant :
-//! - à chaque changement de fenêtre active (crochet `SetWinEventHook`) ;
-//! - toutes les 5 secondes, par sécurité (un simple `SetWindowPos`).
+//! Le widget est une fenêtre *enfant* de la barre des tâches
+//! (`Shell_TrayWnd`), comme la météo de Windows 11. Il est donc dessiné
+//! dans la barre, et pas au-dessus de tout l'écran :
+//! - un onglet qu'on fait glisser, un menu ou une vidéo en plein écran
+//!   passent devant lui, exactement comme devant la météo ;
+//! - quand Windows fait passer la barre derrière une fenêtre en plein écran,
+//!   le widget la suit, sans attendre qu'on clique sur cette fenêtre ;
+//! - en masquage automatique, il glisse avec la barre.
+//!
+//! Parmi les fenêtres de la barre, on se remet au premier rang (contenu de
+//! la barre en dessous, nous au-dessus) à chaque changement de fenêtre
+//! active et à chaque tic du minuteur : ça ne concerne que la barre.
+//!
+//! Une fenêtre enfant « en couches » demande que l'exe se déclare compatible
+//! Windows 8 et plus dans son manifeste (`windows-app-manifest.xml`).
+//! Si Windows refuse quand même, on revient à l'ancienne méthode : une
+//! fenêtre « toujours au premier plan » posée par-dessus la barre.
+//!
+//! Quand l'explorateur redémarre, la barre est détruite et notre fenêtre
+//! avec elle : on la recrée dès que la nouvelle barre est là.
 //!
 //! ## Disparaître dès qu'un jeu passe en plein écran
 //!
-//! On se cache quand une appli est en plein écran (jeu, vidéo, présentation)
-//! ou quand la barre des tâches est en masquage automatique. Deux indices :
+//! Le widget suit déjà la barre des tâches, mais on se cache aussi
+//! franchement quand une appli est en plein écran (jeu, vidéo, présentation),
+//! pour ne pas réapparaître une fraction de seconde lors d'un Alt+Tab. En
+//! mode « par-dessus la barre » (repli), on se cache aussi quand la barre est
+//! en masquage automatique. Deux indices :
 //! - la fenêtre au premier plan couvre tout l'écran de la barre des tâches
 //!   (`foreground_is_fullscreen`) : immédiat, dès l'Alt+Tab ;
 //! - `SHQueryUserNotificationState`, la réponse de Windows lui-même, qui
@@ -44,6 +63,7 @@
 use super::anim::Motion;
 use super::obstacle::{self, WM_OBSTACLE_CHANGED};
 use super::render::{self, Frame, Item, TextRenderer};
+use crate::sources::DeviceKind;
 use std::cell::RefCell;
 use std::sync::OnceLock;
 use std::time::Instant;
@@ -58,7 +78,7 @@ use windows::Win32::Graphics::Gdi::{
     HGDIOBJ, OUT_DEFAULT_PRECIS, TRANSPARENT,
 };
 use windows::Win32::Graphics::Gdi::{
-    GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+    GetMonitorInfoW, MonitorFromWindow, ScreenToClient, MONITORINFO, MONITOR_DEFAULTTONEAREST,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
@@ -71,13 +91,13 @@ use windows::Win32::UI::Shell::{
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, FindWindowExW, FindWindowW, GetClassNameW,
     GetDesktopWindow, GetForegroundWindow, GetShellWindow, GetWindow, GetWindowLongW,
-    GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible, KillTimer, LoadCursorW,
-    RegisterClassExW, RegisterWindowMessageW, SetTimer, SetWindowPos, ShowWindow,
-    EVENT_SYSTEM_FOREGROUND, GWL_EXSTYLE, GW_OWNER, HWND_TOPMOST, IDC_HAND, MA_NOACTIVATE,
-    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_HIDE, ULW_ALPHA,
+    GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, KillTimer,
+    LoadCursorW, RegisterClassExW, RegisterWindowMessageW, SetTimer, SetWindowPos, ShowWindow,
+    EVENT_SYSTEM_FOREGROUND, GWL_EXSTYLE, GW_OWNER, HWND_TOP, HWND_TOPMOST, IDC_HAND,
+    MA_NOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_HIDE, ULW_ALPHA,
     WINEVENT_OUTOFCONTEXT, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_LBUTTONUP, WM_MOUSEACTIVATE,
-    WM_MOUSEMOVE, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
-    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+    WM_MOUSEMOVE, WM_NCDESTROY, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_CHILD, WS_CLIPSIBLINGS,
+    WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
 };
 
 const CLASS_NAME: PCWSTR = w!("BatteryStackTaskbarWidget");
@@ -98,6 +118,9 @@ const FAST_TIMER_MS: u32 = 100;
 const FAST_TICKS: u32 = 30;
 /// Vérifications positives d'affilée avant de se cacher (≈ 100 ms).
 const HIDE_AFTER: u32 = 2;
+/// Nouvel essai de création, toutes les secondes, après un redémarrage de
+/// l'explorateur.
+const REBUILD_MS: u32 = 1_000;
 /// Espace entre le widget et la zone de notification, à 100 %.
 const MARGIN: f32 = 8.0;
 
@@ -113,8 +136,15 @@ pub fn init(app: &AppHandle) {
 /// sans `Mutex`, puisqu'un seul thread y touche.
 struct Widget {
     hwnd: HWND,
+    /// `true` : fenêtre enfant de la barre des tâches (cas normal).
+    /// `false` : repli, fenêtre « toujours au premier plan » par-dessus.
+    child: bool,
     hook: HWINEVENTHOOK,
     items: Vec<Item>,
+    /// Identifiant de l'appareil de chaque pastille (pour la pop-up).
+    ids: Vec<String>,
+    /// Micro coupé (tous les micros) : `None` s'il n'y a aucun micro.
+    mic_muted: Option<bool>,
     low_threshold: u8,
     tracking_mouse: bool,
     frame: Option<Frame>,
@@ -149,10 +179,13 @@ struct Placement {
 
 thread_local! {
     static WIDGET: RefCell<Option<Widget>> = const { RefCell::new(None) };
+    /// Minuteur qui recrée la fenêtre après un redémarrage de l'explorateur
+    /// (0 : arrêté).
+    static REBUILD_TIMER: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 /// Applique le dernier état : crée, met à jour, cache ou détruit le widget.
-pub fn apply(enabled: bool, items: Vec<Item>, low_threshold: u8) {
+pub fn apply(enabled: bool, mut items: Vec<Item>, ids: Vec<String>, low_threshold: u8) {
     if !enabled {
         destroy();
         return;
@@ -165,12 +198,82 @@ pub fn apply(enabled: bool, items: Vec<Item>, low_threshold: u8) {
             *slot = create();
         }
         if let Some(widget) = slot.as_mut() {
+            // La fenêtre a disparu avec l'ancienne barre des tâches sans
+            // qu'on le remarque : on la fera recréer.
+            // SAFETY : `IsWindow` ne fait que vérifier un identifiant.
+            if !unsafe { IsWindow(Some(widget.hwnd)) }.as_bool() {
+                start_rebuild();
+            }
+            if has_headset(&items) && widget.mic_muted.is_none() {
+                widget.mic_muted = crate::mic::all_muted();
+            }
+            mark_mic(&mut items, widget.mic_muted);
             widget.motion.sync(&items, Instant::now());
             widget.items = items;
+            widget.ids = ids;
             widget.low_threshold = low_threshold;
             redraw(widget);
         }
     });
+}
+
+/// Un casque est-il affiché ? Sinon, inutile de lire l'état du micro.
+fn has_headset(items: &[Item]) -> bool {
+    items.iter().any(|i| i.kind == DeviceKind::Headset)
+}
+
+/// Pose le badge « micro coupé » sur les casques.
+fn mark_mic(items: &mut [Item], muted: Option<bool>) {
+    for item in items.iter_mut() {
+        item.mic_muted = item.kind == DeviceKind::Headset && muted == Some(true);
+    }
+}
+
+/// Relit l'état du micro et redessine si le badge doit changer.
+/// Appelé chaque seconde (s'il y a un casque) et après un clic dans la pop-up.
+pub fn refresh_mic() {
+    with_widget(|widget| {
+        if !has_headset(&widget.items) {
+            return;
+        }
+        let muted = crate::mic::all_muted();
+        if muted == widget.mic_muted {
+            return;
+        }
+        widget.mic_muted = muted;
+        mark_mic(&mut widget.items, muted);
+        let items = widget.items.clone();
+        widget.motion.sync(&items, Instant::now());
+        redraw(widget);
+    });
+}
+
+/// La souris arrive sur la pastille `index` (ou quitte le widget) :
+/// on prévient la pop-up de survol.
+fn hover_peek(widget: &Widget, index: Option<usize>) {
+    let Some(app) = APP.get() else {
+        return;
+    };
+    let target = index.and_then(|i| {
+        let frame = widget.frame.as_ref()?;
+        let (a, b) = *frame.chips.get(i)?;
+        // Place réelle de la fenêtre à l'écran (et non `placed`), pour
+        // rester juste si le widget devient un jour une fenêtre enfant.
+        let mut window = RECT::default();
+        // SAFETY : fenêtre à nous ; Windows remplit le RECT.
+        unsafe { GetWindowRect(widget.hwnd, &mut window) }.ok()?;
+        let rect = crate::peek::Rect {
+            left: window.left + a,
+            top: window.top,
+            right: window.left + b,
+            bottom: window.top + frame.height as i32,
+        };
+        Some((widget.ids.get(i)?.clone(), rect))
+    });
+    match target {
+        Some((id, rect)) => crate::peek::hover(app, id, rect),
+        None => crate::peek::leave(),
+    }
 }
 
 fn destroy() {
@@ -191,37 +294,10 @@ fn destroy() {
 fn create() -> Option<Widget> {
     // SAFETY : appels Win32 classiques ; les chaînes sont des constantes `w!`.
     unsafe {
-        let instance = GetModuleHandleW(None).ok()?;
-        // La classe de fenêtre n'est enregistrée qu'une fois par processus ;
-        // un second appel échoue sans conséquence.
-        let class = WNDCLASSEXW {
-            cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
-            lpfnWndProc: Some(window_proc),
-            hInstance: instance.into(),
-            hCursor: LoadCursorW(None, IDC_HAND).unwrap_or_default(),
-            lpszClassName: CLASS_NAME,
-            ..Default::default()
-        };
-        RegisterClassExW(&class);
-
-        let hwnd = CreateWindowExW(
-            // Pas de bouton dans la barre des tâches ni dans Alt+Tab, jamais
-            // actif (ne vole pas le focus), toujours devant, transparence par pixel.
-            WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST,
-            CLASS_NAME,
-            w!("BatteryStack"),
-            WS_POPUP,
-            0,
-            0,
-            0,
-            0,
-            None,
-            None,
-            Some(instance.into()),
-            None,
-        )
-        .ok()?;
-        SetTimer(Some(hwnd), TIMER_ID, TIMER_MS, None);
+        // Pas encore de barre des tâches (session qui démarre) : on
+        // réessaiera à la prochaine mise à jour des appareils.
+        let taskbar = FindWindowW(w!("Shell_TrayWnd"), None).ok()?;
+        let (hwnd, child) = create_window(taskbar)?;
         let hook = SetWinEventHook(
             EVENT_SYSTEM_FOREGROUND,
             EVENT_SYSTEM_FOREGROUND,
@@ -231,11 +307,13 @@ fn create() -> Option<Widget> {
             0,
             WINEVENT_OUTOFCONTEXT,
         );
-        obstacle::watch(hwnd);
         Some(Widget {
             hwnd,
+            child,
             hook,
             items: Vec::new(),
+            ids: Vec::new(),
+            mic_muted: None,
             low_threshold: 20,
             tracking_mouse: false,
             frame: None,
@@ -247,6 +325,126 @@ fn create() -> Option<Widget> {
             ticks: 0,
             fast_ticks_left: 0,
         })
+    }
+}
+
+/// Crée la fenêtre du widget dans `taskbar` (ou par-dessus, en repli) et
+/// lance son minuteur. Renvoie la fenêtre et `true` si c'est une enfant de
+/// la barre.
+unsafe fn create_window(taskbar: HWND) -> Option<(HWND, bool)> {
+    let instance = GetModuleHandleW(None).ok()?;
+    // La classe de fenêtre n'est enregistrée qu'une fois par processus ;
+    // un second appel échoue sans conséquence.
+    let class = WNDCLASSEXW {
+        cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
+        lpfnWndProc: Some(window_proc),
+        hInstance: instance.into(),
+        hCursor: LoadCursorW(None, IDC_HAND).unwrap_or_default(),
+        lpszClassName: CLASS_NAME,
+        ..Default::default()
+    };
+    RegisterClassExW(&class);
+
+    // Cas normal : une fenêtre enfant de la barre des tâches, avec
+    // transparence par pixel, qui ne prend jamais le focus.
+    let child = CreateWindowExW(
+        WS_EX_LAYERED | WS_EX_NOACTIVATE,
+        CLASS_NAME,
+        w!("BatteryStack"),
+        WS_CHILD | WS_CLIPSIBLINGS,
+        0,
+        0,
+        0,
+        0,
+        Some(taskbar),
+        None,
+        Some(instance.into()),
+        None,
+    );
+    let (hwnd, is_child) = match child {
+        Ok(hwnd) => (hwnd, true),
+        // Repli : pas de bouton dans la barre des tâches ni dans Alt+Tab,
+        // jamais actif, toujours devant, transparence par pixel.
+        Err(_) => (
+            CreateWindowExW(
+                WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST,
+                CLASS_NAME,
+                w!("BatteryStack"),
+                WS_POPUP,
+                0,
+                0,
+                0,
+                0,
+                None,
+                None,
+                Some(instance.into()),
+                None,
+            )
+            .ok()?,
+            false,
+        ),
+    };
+    SetTimer(Some(hwnd), TIMER_ID, TIMER_MS, None);
+    obstacle::watch(hwnd);
+    Some((hwnd, is_child))
+}
+
+/// Lance (une seule fois) le minuteur qui recrée la fenêtre du widget.
+fn start_rebuild() {
+    REBUILD_TIMER.with(|timer| {
+        if timer.get() == 0 {
+            // SAFETY : minuteur du thread (sans fenêtre), arrêté par `stop_rebuild`.
+            let id = unsafe { SetTimer(None, 0, REBUILD_MS, Some(rebuild_tick)) };
+            timer.set(id);
+        }
+    });
+}
+
+fn stop_rebuild() {
+    REBUILD_TIMER.with(|timer| {
+        let id = timer.replace(0);
+        if id != 0 {
+            // SAFETY : minuteur créé par `start_rebuild` sur ce thread.
+            unsafe {
+                let _ = KillTimer(None, id);
+            }
+        }
+    });
+}
+
+/// Toutes les secondes après la disparition de notre fenêtre : la recrée
+/// dès que la nouvelle barre des tâches existe.
+unsafe extern "system" fn rebuild_tick(_hwnd: HWND, _msg: u32, _id: usize, _time: u32) {
+    let done = WIDGET.with(|cell| {
+        let Ok(mut slot) = cell.try_borrow_mut() else {
+            return false;
+        };
+        // Widget coupé dans les réglages : plus rien à recréer.
+        let Some(widget) = slot.as_mut() else {
+            return true;
+        };
+        if IsWindow(Some(widget.hwnd)).as_bool() {
+            return true;
+        }
+        let Ok(taskbar) = FindWindowW(w!("Shell_TrayWnd"), None) else {
+            return false;
+        };
+        let Some((hwnd, child)) = create_window(taskbar) else {
+            return false;
+        };
+        widget.hwnd = hwnd;
+        widget.child = child;
+        widget.tracking_mouse = false;
+        widget.frame = None;
+        widget.placed = None;
+        widget.hidden_by_system = false;
+        widget.hide_votes = 0;
+        widget.fast_ticks_left = 0;
+        redraw(widget);
+        true
+    });
+    if done {
+        stop_rebuild();
     }
 }
 
@@ -278,8 +476,29 @@ fn redraw(widget: &mut Widget) {
     if widget.placed.is_none() {
         widget.motion.appear(now);
     }
-    upload(widget.hwnd, &frame, x, y, widget.motion.opacity(now));
-    keep_on_top(widget.hwnd);
+    let opacity = widget.motion.opacity(now);
+    if widget.child {
+        // Coordonnées dans la barre des tâches, et non plus à l'écran.
+        let mut origin = POINT { x, y };
+        // SAFETY : on passe l'adresse d'un POINT que Windows convertit, puis
+        // on déplace notre propre fenêtre.
+        unsafe {
+            let _ = ScreenToClient(taskbar, &mut origin);
+            let _ = SetWindowPos(
+                widget.hwnd,
+                Some(HWND_TOP),
+                origin.x,
+                origin.y,
+                frame.width as i32,
+                frame.height as i32,
+                SWP_NOACTIVATE | SWP_SHOWWINDOW,
+            );
+        }
+        upload(widget.hwnd, &frame, None, opacity);
+    } else {
+        upload(widget.hwnd, &frame, Some(POINT { x, y }), opacity);
+        keep_on_top(widget);
+    }
     widget.frame = Some(frame);
     widget.placed = Some(Placement { x, y, scale, light });
     schedule(widget, now);
@@ -303,13 +522,12 @@ fn animate(widget: &mut Widget) {
         redraw(widget);
         return;
     }
-    upload(
-        widget.hwnd,
-        &frame,
-        placed.x,
-        placed.y,
-        widget.motion.opacity(now),
-    );
+    // Une fenêtre enfant reste où `redraw` l'a mise : pas de position.
+    let origin = (!widget.child).then_some(POINT {
+        x: placed.x,
+        y: placed.y,
+    });
+    upload(widget.hwnd, &frame, origin, widget.motion.opacity(now));
     widget.frame = Some(frame);
     schedule(widget, now);
 }
@@ -353,6 +571,12 @@ fn stop_animation(widget: &Widget) {
 }
 
 fn hide(widget: &mut Widget) {
+    // Plein écran, plus d'appareil… : la pop-up de survol part avec nous.
+    if widget.placed.is_some() {
+        if let Some(app) = APP.get() {
+            crate::peek::dismiss(app);
+        }
+    }
     widget.placed = None;
     stop_animation(widget);
     // SAFETY : fenêtre à nous.
@@ -393,7 +617,7 @@ fn position(taskbar: HWND, frame: &Frame, scale: f32) -> Option<(i32, i32)> {
 /// vérifications positives d'affilée ; réapparaître est immédiat.
 /// Renvoie `true` si l'état a changé.
 fn update_hidden(widget: &mut Widget, taskbar: HWND) -> bool {
-    widget.hide_votes = if should_hide(taskbar) {
+    widget.hide_votes = if should_hide(taskbar, widget.child) {
         widget.hide_votes.saturating_add(1)
     } else {
         0
@@ -404,8 +628,10 @@ fn update_hidden(widget: &mut Widget, taskbar: HWND) -> bool {
     changed
 }
 
-/// Plein écran (jeu, vidéo, présentation) ou barre en masquage automatique.
-fn should_hide(taskbar: HWND) -> bool {
+/// Plein écran (jeu, vidéo, présentation) ou, pour le repli par-dessus la
+/// barre, barre en masquage automatique (une fenêtre enfant, elle, glisse
+/// avec la barre).
+fn should_hide(taskbar: HWND, child: bool) -> bool {
     if foreground_is_fullscreen(taskbar) {
         return true;
     }
@@ -423,7 +649,8 @@ fn should_hide(taskbar: HWND) -> bool {
             cbSize: std::mem::size_of::<APPBARDATA>() as u32,
             ..Default::default()
         };
-        let autohide = SHAppBarMessage(ABM_GETSTATE, &mut data) as u32 & ABS_AUTOHIDE != 0;
+        let autohide =
+            !child && SHAppBarMessage(ABM_GETSTATE, &mut data) as u32 & ABS_AUTOHIDE != 0;
         fullscreen || autohide
     }
 }
@@ -498,12 +725,16 @@ fn foreground_is_fullscreen(taskbar: HWND) -> bool {
     }
 }
 
-fn keep_on_top(hwnd: HWND) {
+/// Fenêtre enfant : premier rang parmi les fenêtres de la barre des tâches
+/// (devant son contenu, jamais devant les autres applis). Repli : devant
+/// tout l'écran, puisque la barre est elle-même « toujours au premier plan ».
+fn keep_on_top(widget: &Widget) {
+    let order = if widget.child { HWND_TOP } else { HWND_TOPMOST };
     // SAFETY : fenêtre à nous ; on ne change ni la taille ni la position.
     unsafe {
         let _ = SetWindowPos(
-            hwnd,
-            Some(HWND_TOPMOST),
+            widget.hwnd,
+            Some(order),
             0,
             0,
             0,
@@ -516,7 +747,8 @@ fn keep_on_top(hwnd: HWND) {
 /// Envoie l'image à Windows : on la copie dans un bitmap GDI, puis
 /// `UpdateLayeredWindow` l'affiche avec sa transparence.
 /// `opacity` (0 à 1) s'applique à toute l'image : c'est le fondu d'apparition.
-fn upload(hwnd: HWND, frame: &Frame, x: i32, y: i32, opacity: f32) {
+/// `origin` : nouvelle position à l'écran, ou `None` pour ne pas bouger.
+fn upload(hwnd: HWND, frame: &Frame, origin: Option<POINT>, opacity: f32) {
     // SAFETY : chaque objet GDI créé ici est libéré avant de sortir.
     unsafe {
         let screen = GetDC(None);
@@ -533,7 +765,7 @@ fn upload(hwnd: HWND, frame: &Frame, x: i32, y: i32, opacity: f32) {
             let _ = windows::Win32::UI::WindowsAndMessaging::UpdateLayeredWindow(
                 hwnd,
                 Some(screen),
-                Some(&POINT { x, y }),
+                origin.as_ref().map(|p| p as *const POINT),
                 Some(&SIZE {
                     cx: frame.width as i32,
                     cy: frame.height as i32,
@@ -763,6 +995,7 @@ unsafe extern "system" fn window_proc(
                 if hovered != widget.motion.hovered() {
                     widget.motion.set_hovered(hovered, Instant::now());
                     animate(widget);
+                    hover_peek(widget, hovered);
                 }
             });
             return LRESULT(0);
@@ -774,11 +1007,13 @@ unsafe extern "system" fn window_proc(
                     widget.motion.set_hovered(None, Instant::now());
                     animate(widget);
                 }
+                crate::peek::leave();
             });
             return LRESULT(0);
         }
         WM_LBUTTONUP => {
             if let Some(app) = APP.get() {
+                crate::peek::dismiss(app);
                 crate::window::open_settings(app);
             }
             return LRESULT(0);
@@ -802,10 +1037,25 @@ unsafe extern "system" fn window_proc(
                 let was_hidden = widget.hidden_by_system;
                 let hide_now = recheck_hidden(widget);
                 widget.ticks = widget.ticks.wrapping_add(1);
+                // Micro coupé ou rétabli ailleurs (Windows, Discord, bouton
+                // du casque) : le badge suit, à la seconde près.
+                if !hide_now && has_headset(&widget.items) {
+                    let muted = crate::mic::all_muted();
+                    if muted != widget.mic_muted {
+                        widget.mic_muted = muted;
+                        mark_mic(&mut widget.items, muted);
+                        let items = widget.items.clone();
+                        widget.motion.sync(&items, Instant::now());
+                        redraw(widget);
+                    }
+                }
                 let visible = !hide_now && widget.frame.is_some() && !widget.items.is_empty();
-                // Si on vient d'être redessiné, on est déjà devant.
-                if visible && !was_hidden && widget.ticks % KEEP_ON_TOP_EVERY == 0 {
-                    keep_on_top(widget.hwnd);
+                // Si on vient d'être redessiné, on est déjà devant. Une
+                // fenêtre enfant ne gêne personne en se remettant au premier
+                // rang de la barre : on le fait à chaque tic.
+                let due = widget.child || widget.ticks % KEEP_ON_TOP_EVERY == 0;
+                if visible && !was_hidden && due {
+                    keep_on_top(widget);
                 }
             });
             return LRESULT(0);
@@ -819,6 +1069,11 @@ unsafe extern "system" fn window_proc(
             return LRESULT(0);
         }
         m if m == taskbar_created() => with_widget(redraw),
+        // Notre fenêtre est détruite. Si ce n'est pas nous (widget coupé),
+        // c'est l'explorateur qui a redémarré en emportant la barre : on
+        // recrée la fenêtre dès que possible. Le minuteur s'arrête seul si
+        // le widget n'existe plus.
+        WM_NCDESTROY => start_rebuild(),
         _ => {}
     }
     DefWindowProcW(hwnd, msg, wparam, lparam)

@@ -12,9 +12,14 @@ import {
   getAutostart,
   getDevices,
   getHealth,
+  getWarranties,
+  type WarrantyView,
+  type Purchase,
   getEnergy,
   type EnergyView,
   getEstimates,
+  getAnomalies,
+  type Anomaly,
   getHistory,
   getKnownDevices,
   getSettings,
@@ -93,8 +98,10 @@ export default function App() {
   const [refreshing, setRefreshing] = useState(false);
   const [history, setHistory] = useState<Record<string, Sample[]>>({});
   const [health, setHealth] = useState<Record<string, HealthView>>({});
+  const [warranties, setWarranties] = useState<Record<string, WarrantyView>>({});
   const [energy, setEnergy] = useState<Record<string, EnergyView>>({});
   const [estimates, setEstimates] = useState<Record<string, Estimate>>({});
+  const [anomalies, setAnomalies] = useState<Record<string, Anomaly>>({});
   const [weeks, setWeeks] = useState<DeviceWeek[]>([]);
   const [known, setKnown] = useState<KnownDevice[]>([]);
   const [view, setView] = useState<View>(viewFromHash);
@@ -125,6 +132,10 @@ export default function App() {
       // Et donc changé le temps restant appris sur cette courbe.
       getEstimates()
         .then(setEstimates)
+        .catch(() => {});
+      // Et peut-être révélé une décharge inhabituelle.
+      getAnomalies()
+        .then(setAnomalies)
         .catch(() => {});
       // Et le bilan de la semaine, calculé sur la même courbe.
       getWeekReport()
@@ -161,6 +172,22 @@ export default function App() {
   }, [view]);
 
   // Chaque modification est enregistrée tout de suite : pas de bouton « Valider ».
+  // Garantie : recalculée par Rust quand une date d'achat change ou que la
+  // santé bouge (nouvelle lecture).
+  useEffect(() => {
+    getWarranties()
+      .then(setWarranties)
+      .catch(() => {});
+  }, [settings?.purchases, health]);
+
+  const setPurchase = (id: string, purchase: Purchase | undefined) => {
+    if (!settings) return;
+    const purchases = { ...settings.purchases };
+    if (purchase) purchases[id] = purchase;
+    else delete purchases[id];
+    update({ purchases });
+  };
+
   const update = async (patch: Partial<Settings>) => {
     if (!settings) return;
     try {
@@ -303,6 +330,7 @@ export default function App() {
                 key={d.id}
                 device={d}
                 estimate={estimates[d.id]}
+                anomaly={anomalies[d.id]}
                 defaultThreshold={threshold}
                 ownThreshold={settings.deviceThresholds[d.id]}
                 onThresholdChange={(value) => setDeviceThreshold(d.id, value)}
@@ -378,6 +406,9 @@ export default function App() {
           // Connectés d'abord, puis ceux qui ne le sont pas, sans doublon.
           devices={[...devices, ...known.filter((k) => !devices.some((d) => d.id === k.id))]}
           health={health}
+          purchases={settings.purchases}
+          warranties={warranties}
+          onPurchaseChange={setPurchase}
         />
       </Section>
 
@@ -429,6 +460,17 @@ export default function App() {
                 label={t.fullCharge.label}
                 checked={settings.notifyFullCharge}
                 onChange={(on) => update({ notifyFullCharge: on })}
+              />
+            }
+          />
+          <SettingRow
+            title={t.anomaly.title}
+            description={t.anomaly.description}
+            control={
+              <Switch
+                label={t.anomaly.label}
+                checked={settings.notifyAnomaly}
+                onChange={(on) => update({ notifyAnomaly: on })}
               />
             }
           />

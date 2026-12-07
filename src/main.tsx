@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import App from "./App";
+import Peek from "./Peek";
 import Summary from "./Summary";
 import { LanguageProvider } from "./i18n";
 import "./styles.css";
@@ -18,13 +19,17 @@ if (window.__BATTERYSTACK_MICA__) {
   document.documentElement.classList.add("mica");
 }
 
-// La même page sert deux fenêtres : les réglages, et le résumé ouvert par
-// le raccourci clavier (label « summary », voir src-tauri/src/summary.rs).
-const isSummary = getCurrentWindow().label === "summary";
+// La même page sert trois fenêtres : les réglages, le résumé ouvert par le
+// raccourci clavier (label « summary », voir src-tauri/src/summary.rs) et la
+// pop-up de survol du widget (label « peek », voir src-tauri/src/peek.rs).
+const label = getCurrentWindow().label;
+const isSummary = label === "summary";
+const isPeek = label === "peek";
 document.documentElement.classList.toggle("summary-window", isSummary);
+document.documentElement.classList.toggle("peek-window", isPeek);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <LanguageProvider>{isSummary ? <Summary /> : <App />}</LanguageProvider>
+    <LanguageProvider>{isPeek ? <Peek /> : isSummary ? <Summary /> : <App />}</LanguageProvider>
   </StrictMode>,
 );
