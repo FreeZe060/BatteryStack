@@ -39,3 +39,20 @@ export const setPurchasePrice = (id: string, price: number | null) =>
 /** Enregistre le rapport PNG dans Téléchargements ; renvoie le chemin. */
 export const saveResaleReport = (device: string, date: string, png: Uint8Array) =>
   invoke<string>("save_resale_report", { device, date, png: Array.from(png) });
+/** Batterie de rechange d'un appareil (voir src-tauri/src/parts.rs). */
+export type PartsView = {
+  replace: "removable" | "diy" | "service" | "unknown";
+  reference: string | null;
+  spec: string | null;
+  effort: string | null;
+  hasGuide: boolean;
+  hasPart: boolean;
+  note: string;
+  /** Faits du catalogue ; sinon, conseils par type d'appareil. */
+  knownModel: boolean;
+};
+
+export const getParts = (id: string) => invoke<PartsView | null>("get_parts", { id });
+/** Ouvre le guide, la pièce ou une recherche iFixit (adresse construite côté Rust). */
+export const openPartLink = (id: string, which: "guide" | "part" | "search") =>
+  invoke<void>("open_part_link", { id, which });
