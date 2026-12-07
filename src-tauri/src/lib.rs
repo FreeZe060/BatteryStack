@@ -40,6 +40,7 @@ mod alerts;
 mod anomaly;
 mod autostart;
 mod commands;
+mod compare;
 mod contribute;
 mod energy;
 mod estimate;
@@ -124,6 +125,7 @@ pub fn run() {
             commands::scan_unknown_devices,
             commands::open_device_report,
             commands::announce_batteries,
+            commands::share_autonomy,
             commands::peek_device,
             commands::peek_fit,
             commands::mic_status,
