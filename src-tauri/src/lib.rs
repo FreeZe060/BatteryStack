@@ -15,6 +15,7 @@
 //! - `journal.rs` : journal de chaque appareil (nouveau, firmware, batterie remplacée…) ;
 //! - `i18n.rs`    : langue de l'interface (français ou anglais) ;
 //! - `known.rs`   : appareils déjà vus, affichés « Non connecté » quand ils disparaissent ;
+//! - `records.rs`  : records d'autonomie et badges (« 30 jours sans tomber à 0 % ») ;
 //! - `mic.rs`     : couper le micro, en entier ou pour certaines applis ;
 //! - `peek.rs`    : pop-up qui s'ouvre au survol d'une pastille du widget ;
 //! - `resale.rs`  : valeur de revente estimée et rapport partageable ;
@@ -54,6 +55,7 @@ mod mic;
 mod parts;
 mod peek;
 mod poller;
+mod records;
 mod report;
 mod resale;
 pub mod settings;
@@ -108,6 +110,7 @@ pub fn run() {
             commands::get_history,
             commands::get_week_report,
             commands::get_health,
+            commands::get_records,
             commands::get_warranties,
             commands::get_anomalies,
             commands::get_energy,
@@ -173,6 +176,7 @@ pub fn run() {
             state.set_settings(settings);
             let history = load_history(&handle);
             state.set_health(load_health(&handle, &history.history));
+            state.set_records(load_records(&handle, &history.history));
             state.set_energy(load_energy(&handle, &history.history));
             state.set_history(history);
             state.set_known(load_known(&handle));
@@ -200,6 +204,9 @@ pub fn run() {
             }
             if let Some(json) = app.state::<AppState>().pending_health_json(true) {
                 health::save(app, &json);
+            }
+            if let Some(json) = app.state::<AppState>().pending_records_json(true) {
+                records::save(app, &json);
             }
             journal::flush(app);
             if let Some(json) = app.state::<AppState>().pending_energy_json(true) {
@@ -245,6 +252,21 @@ fn load_health(app: &tauri::AppHandle, history: &history::History) -> health::He
     }
     let health = health::load(app).unwrap_or_else(|| health::Health::from_history(history));
     health::HealthStore::new(health, false)
+}
+
+/// Records au démarrage : le fichier sur le disque ; au premier lancement de
+/// cette version, remplis avec l'historique de 7 jours ; en mode démo, deux
+/// mois inventés (jamais écrits sur le disque).
+fn load_records(app: &tauri::AppHandle, history: &history::History) -> records::RecordsStore {
+    if sources::demo::is_enabled() {
+        let mut demo = records::Records::default();
+        for (id, device) in sources::demo::records_seed(history::now()) {
+            demo.insert(&id, device);
+        }
+        return records::RecordsStore::new(demo, true);
+    }
+    let records = records::load(app).unwrap_or_else(|| records::Records::from_history(history));
+    records::RecordsStore::new(records, false)
 }
 
 /// Registre énergie au démarrage : le fichier sur le disque ; au premier
