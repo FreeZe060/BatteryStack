@@ -289,6 +289,7 @@ mod tests {
             percent,
             charging,
             connected: true,
+            mic_muted: false,
         }
     }
 

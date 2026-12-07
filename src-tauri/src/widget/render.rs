@@ -43,6 +43,8 @@ pub struct Item {
     /// Faux : appareil déjà vu mais absent de la dernière lecture. On
     /// montre le logo de déconnexion, sans pourcentage.
     pub connected: bool,
+    /// Casque dont le micro est coupé : petit badge rouge sur le pictogramme.
+    pub mic_muted: bool,
 }
 
 /// Apparence d'une pastille à un instant donné (voir `anim.rs`).
@@ -297,6 +299,16 @@ pub fn render(
             x += w + px(SPACING);
             continue;
         }
+        if item.mic_muted {
+            draw_mic_off(
+                &mut canvas,
+                span,
+                icon_x as f32 + icon_size as f32,
+                icon_y as f32 + icon_size as f32,
+                scale,
+                light_taskbar,
+            );
+        }
 
         // Pourcentage, puis la jauge en dessous ; le bloc est centré verticalement.
         let (mask, mask_w, mask_h) = text.rasterize(&labels[i]);
@@ -408,6 +420,38 @@ fn unplugged_coverage(left: f32, top: f32, size: f32) -> impl Fn(f32, f32) -> f3
         // Distance ramenée en pixels pour un bord net d'un pixel.
         icon::coverage(d * k, 0.0)
     }
+}
+
+/// Badge « micro coupé » : une pastille rouge posée sur le coin bas droit
+/// du pictogramme, avec un micro barré en blanc. `(right, bottom)` : coin
+/// du pictogramme.
+fn draw_mic_off(
+    canvas: &mut Premultiplied,
+    span: (i32, i32),
+    right: f32,
+    bottom: f32,
+    scale: f32,
+    light_taskbar: bool,
+) {
+    let s = scale.max(1.0);
+    let radius = 5.0 * s;
+    let (cx, cy) = (right - radius * 0.55, bottom - radius * 0.55);
+    canvas.fill(icon::critical_rgb(light_taskbar), 1.0, span, move |x, y| {
+        let d = ((x - cx).powi(2) + (y - cy).powi(2)).sqrt() - radius;
+        icon::coverage(d, 0.0)
+    });
+    let white = [255, 255, 255];
+    // Le micro : une gélule verticale.
+    canvas.fill(white, 1.0, span, move |x, y| {
+        let d = icon::segment_distance(x, y, cx, cy - 1.9 * s, cx, cy + 0.6 * s);
+        icon::coverage(d, 1.25 * s)
+    });
+    // La barre en travers.
+    canvas.fill(white, 1.0, span, move |x, y| {
+        let d =
+            icon::segment_distance(x, y, cx - 2.7 * s, cy - 2.7 * s, cx + 2.7 * s, cy + 2.7 * s);
+        icon::coverage(d, 0.55 * s)
+    });
 }
 
 /// Opacité maximale du reflet de charge.
@@ -591,12 +635,14 @@ mod tests {
                 percent: 45,
                 charging: false,
                 connected: true,
+                mic_muted: false,
             },
             Item {
                 kind: DeviceKind::Mouse,
                 percent: 100,
                 charging: false,
                 connected: true,
+                mic_muted: false,
             },
         ]
     }
@@ -721,6 +767,21 @@ mod tests {
     }
 
     #[test]
+    fn le_micro_coupe_ajoute_un_badge_rouge() {
+        let mut muted = items();
+        muted[0].mic_muted = true;
+        for light in [false, true] {
+            let red = icon::critical_rgb(light);
+            let idle = draw(&items(), light, 1.0, None);
+            let busy = draw(&muted, light, 1.0, None);
+            // 45 % au-dessus du seuil : pas de rouge sans le badge.
+            assert!(!has_color(&idle, 0, red));
+            assert!(has_color(&busy, 0, red));
+            assert_eq!(idle.width, busy.width);
+        }
+    }
+
+    #[test]
     fn le_pictogramme_d_un_appareil_deconnecte_est_estompe() {
         let mut offline = items();
         offline[0].connected = false;
@@ -778,6 +839,7 @@ mod tests {
             percent: 38,
             charging: false,
             connected: true,
+            mic_muted: false,
         }];
         let still = ChipLook::still(&all[0], false);
         let rolling = ChipLook {
@@ -808,6 +870,7 @@ mod tests {
             percent: 80,
             charging: true,
             connected: true,
+            mic_muted: false,
         }];
         let still = ChipLook::still(&all[0], false);
         let shine = ChipLook {

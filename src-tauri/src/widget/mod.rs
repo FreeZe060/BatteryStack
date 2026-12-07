@@ -12,7 +12,9 @@
 //!   sans Windows elles aussi ;
 //! - `obstacle.rs` : repère la météo de Windows 11 pour ne pas la couvrir ;
 //! - `win32.rs`  : la fenêtre native (pas de WebView : quelques centaines
-//!   de Ko de mémoire, aucun CPU tant que rien ne change).
+//!   de Ko de mémoire, aucun CPU tant que rien ne change). Au survol d'une
+//!   pastille, elle demande à `peek.rs` d'ouvrir la pop-up de l'appareil ;
+//!   un casque dont le micro est coupé porte un petit badge rouge (`mic.rs`).
 
 #[cfg_attr(not(windows), allow(dead_code))]
 pub mod anim;
@@ -37,23 +39,30 @@ pub fn init(app: &AppHandle) {
 /// Les pastilles du widget : une par place (voir `KnownDevices::slots`),
 /// sauf les appareils masqués dans les réglages. Un appareil déconnecté
 /// garde sa place, sans pourcentage ni charge.
-pub fn items(slots: &[Slot], settings: &Settings) -> Vec<render::Item> {
+/// Chaque pastille vient avec l'identifiant de son appareil.
+pub fn items(slots: &[Slot], settings: &Settings) -> Vec<(String, render::Item)> {
     slots
         .iter()
         .filter(|s| !settings.is_hidden(s.id()))
-        .map(|slot| match slot {
-            Slot::Connected(d) => render::Item {
-                kind: d.kind,
-                percent: d.percent,
-                charging: d.is_charging(),
-                connected: true,
-            },
-            Slot::Offline(k) => render::Item {
-                kind: k.kind,
-                percent: k.percent,
-                charging: false,
-                connected: false,
-            },
+        .map(|slot| {
+            let item = match slot {
+                Slot::Connected(d) => render::Item {
+                    kind: d.kind,
+                    percent: d.percent,
+                    charging: d.is_charging(),
+                    connected: true,
+                    // Rempli par `win32.rs`, qui lit l'état du micro.
+                    mic_muted: false,
+                },
+                Slot::Offline(k) => render::Item {
+                    kind: k.kind,
+                    percent: k.percent,
+                    charging: false,
+                    connected: false,
+                    mic_muted: false,
+                },
+            };
+            (slot.id().to_string(), item)
         })
         .collect()
 }
@@ -61,15 +70,26 @@ pub fn items(slots: &[Slot], settings: &Settings) -> Vec<render::Item> {
 /// Met à jour le widget avec ses pastilles (voir `items`). Peut être appelé
 /// depuis n'importe quel thread : le travail est confié au thread principal,
 /// le seul qui ait le droit de toucher aux fenêtres.
-pub fn update(app: &AppHandle, items: Vec<render::Item>, settings: &Settings) {
+pub fn update(app: &AppHandle, items: Vec<(String, render::Item)>, settings: &Settings) {
     let enabled = settings.taskbar_widget;
+    // Identifiants dans le même ordre, pour la pop-up de survol.
+    let (ids, items): (Vec<String>, Vec<render::Item>) = items.into_iter().unzip();
     let threshold = settings.low_battery_threshold;
     // `move` : la fermeture emporte `items` avec elle vers l'autre thread.
     let _ = app.run_on_main_thread(move || {
         #[cfg(windows)]
-        win32::apply(enabled, items, threshold);
+        win32::apply(enabled, items, ids, threshold);
         #[cfg(not(windows))]
-        let _ = (enabled, items, threshold);
+        let _ = (enabled, items, ids, threshold);
+    });
+}
+
+/// Relit tout de suite l'état du micro (après un clic dans la pop-up),
+/// sans attendre la vérification de chaque seconde.
+pub fn refresh_mic(app: &AppHandle) {
+    let _ = app.run_on_main_thread(|| {
+        #[cfg(windows)]
+        win32::refresh_mic();
     });
 }
 
