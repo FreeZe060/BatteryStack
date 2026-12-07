@@ -52,6 +52,8 @@ pub fn start(app: AppHandle) -> Sender<()> {
             if let Some(json) = state.pending_health_json(false) {
                 health::save(&app, &json);
             }
+            // Journal de chaque appareil : nouveau, firmware, retour…
+            crate::journal::observe(&app, &devices);
             // Bilan énergie : registre mensuel, même rythme d'écriture.
             if let Some(json) = state.pending_energy_json(false) {
                 energy::save(&app, &json);
