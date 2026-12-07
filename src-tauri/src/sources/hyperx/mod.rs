@@ -136,6 +136,46 @@ pub mod hid {
         }
     }
 
+    /// Écrit des réglages sur chaque casque HyperX branché qui les
+    /// comprend. `Err` si aucun casque n'a pu les recevoir.
+    pub fn write_settings(settings: &[protocol::Setting]) -> Result<(), String> {
+        let mut api = HidApi::new().map_err(|e| e.to_string())?;
+        api.reset_devices().map_err(|e| e.to_string())?;
+        api.add_devices(HP_VID, 0).map_err(|e| e.to_string())?;
+        let paths: Vec<CString> = api
+            .device_list()
+            .filter(|info| info.usage_page() >= VENDOR_USAGE_PAGE)
+            .filter(|info| model_for(info.product_id()).is_some())
+            .map(|info| info.path().to_owned())
+            .collect();
+        let mut written = false;
+        for path in paths {
+            let Ok(handle) = api.open_path(&path) else {
+                continue;
+            };
+            // Casque éteint : le dongle accepterait l'écriture, mais elle
+            // serait perdue. On le dit plutôt que de faire semblant.
+            if query(&handle, Command::Connection) == Some(protocol::NOT_CONNECTED) {
+                continue;
+            }
+            let ok = settings
+                .iter()
+                .all(|s| handle.write(&protocol::build_setting(*s)).is_ok());
+            written |= ok;
+            if ok {
+                break;
+            }
+        }
+        if written {
+            Ok(())
+        } else {
+            Err(
+                crate::i18n::tr("casque éteint ou introuvable", "headset off or not found")
+                    .to_string(),
+            )
+        }
+    }
+
     /// Envoie une commande et renvoie la valeur de la réponse.
     pub fn query(handle: &HidDevice, command: Command) -> Option<u8> {
         query_raw(handle, command).and_then(|report| protocol::parse_reply(&report, command))

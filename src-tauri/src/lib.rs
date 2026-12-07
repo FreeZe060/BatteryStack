@@ -7,6 +7,7 @@
 //! - `estimate.rs` : temps restant « à ton rythme », appris sur l'historique ;
 //! - `firmware.rs` : version du firmware de chaque appareil, notée par les sources ;
 //! - `game_mode.rs` : retenir les notifications pendant le plein écran ;
+//! - `headset.rs` : réglages du casque (retour de voix, extinction, annonces) ;
 //! - `health.rs`  : santé de la batterie, autonomie par charge mois après mois ;
 //! - `energy.rs`  : bilan énergie, recharges, kWh et habitudes de charge ;
 //! - `history.rs` : historique de 7 jours pour les courbes des réglages ;
@@ -38,6 +39,7 @@ mod energy;
 mod estimate;
 mod firmware;
 mod game_mode;
+mod headset;
 mod health;
 mod history;
 mod i18n;
@@ -109,7 +111,8 @@ pub fn run() {
             commands::peek_fit,
             commands::mic_status,
             commands::mic_set_all,
-            commands::mic_set_app
+            commands::mic_set_app,
+            commands::set_headset
         ])
         .setup(move |app| {
             // `--quit` alors qu'aucune instance ne tournait : rien à fermer,

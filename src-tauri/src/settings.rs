@@ -51,6 +51,8 @@ pub struct Settings {
     pub language: crate::i18n::LanguageChoice,
     /// Notification du dimanche soir qui résume la semaine (voir `report.rs`).
     pub weekly_report: bool,
+    /// Derniers réglages envoyés au casque (voir `headset.rs`).
+    pub headset: crate::headset::HeadsetPrefs,
 }
 
 impl Default for Settings {
@@ -67,6 +69,7 @@ impl Default for Settings {
             taskbar_widget: false,
             language: crate::i18n::LanguageChoice::Auto,
             weekly_report: true,
+            headset: crate::headset::HeadsetPrefs::default(),
         }
     }
 }
@@ -76,6 +79,7 @@ impl Settings {
     pub fn sanitized(mut self) -> Self {
         self.poll_interval_secs = self.poll_interval_secs.clamp(MIN_POLL_SECS, 3600);
         self.low_battery_threshold = self.low_battery_threshold.min(100);
+        self.headset = self.headset.sanitized();
         // `values_mut` donne accès en écriture à chaque valeur du dictionnaire.
         for threshold in self.device_thresholds.values_mut() {
             *threshold = (*threshold).min(100);
