@@ -10,6 +10,8 @@
 //! - `history.rs` : historique de 7 jours pour les courbes des réglages ;
 //! - `i18n.rs`    : langue de l'interface (français ou anglais) ;
 //! - `known.rs`   : appareils déjà vus, affichés « Non connecté » quand ils disparaissent ;
+//! - `mic.rs`     : couper le micro, en entier ou pour certaines applis ;
+//! - `peek.rs`    : pop-up qui s'ouvre au survol d'une pastille du widget ;
 //! - `report.rs`   : rapport de fin de semaine (réglages et notification du dimanche soir) ;
 //! - `poller.rs`   : boucle qui lit les batteries toutes les N secondes ;
 //! - `tray.rs`     : icône de la zone de notification, infobulle, menu ;
@@ -37,6 +39,8 @@ mod history;
 mod i18n;
 mod icon;
 mod known;
+mod mic;
+mod peek;
 mod poller;
 mod report;
 pub mod settings;
@@ -95,7 +99,12 @@ pub fn run() {
             commands::get_autostart,
             commands::set_autostart,
             commands::scan_unknown_devices,
-            commands::open_device_report
+            commands::open_device_report,
+            commands::peek_device,
+            commands::peek_fit,
+            commands::mic_status,
+            commands::mic_set_all,
+            commands::mic_set_app
         ])
         .setup(move |app| {
             // `--quit` alors qu'aucune instance ne tournait : rien à fermer,

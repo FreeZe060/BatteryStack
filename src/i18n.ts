@@ -318,6 +318,28 @@ const fr = {
     openSettings: "Ouvrir les réglages",
     escToClose: "Échap pour fermer",
   },
+
+  /** Pop-up qui s'ouvre au survol d'une pastille du widget. */
+  peek: {
+    lastHours: "6 dernières heures",
+    now: "maintenant",
+    noCurve: "La courbe apparaîtra après quelques lectures.",
+    micTitle: "Micro",
+    micOn: "Activé",
+    micOff: "Coupé partout",
+    muteAll: "Couper",
+    unmuteAll: "Réactiver",
+    noMic: "Aucun micro détecté",
+    apps: "Applis qui ont le micro",
+    noApps: "Aucune appli n'utilise le micro.",
+    listening: "Écoute",
+    open: "Micro ouvert",
+    mutedApp: "Coupé",
+    silenced: "Silence",
+    muteApp: (name: string) => `Couper le micro pour ${name}`,
+    unmuteApp: (name: string) => `Réactiver le micro pour ${name}`,
+    mutedHint: "Les applis reçoivent du silence.",
+  },
 };
 
 export type Messages = typeof fr;
@@ -583,6 +605,27 @@ const en: Messages = {
     statusLow: "Needs charging",
     openSettings: "Open settings",
     escToClose: "Esc to close",
+  },
+
+  peek: {
+    lastHours: "Last 6 hours",
+    now: "now",
+    noCurve: "The curve shows up after a few readings.",
+    micTitle: "Microphone",
+    micOn: "On",
+    micOff: "Muted everywhere",
+    muteAll: "Mute",
+    unmuteAll: "Unmute",
+    noMic: "No microphone found",
+    apps: "Apps using the mic",
+    noApps: "No app is using the mic.",
+    listening: "Listening",
+    open: "Mic open",
+    mutedApp: "Muted",
+    silenced: "Silenced",
+    muteApp: (name) => `Mute the mic for ${name}`,
+    unmuteApp: (name) => `Unmute the mic for ${name}`,
+    mutedHint: "Apps receive silence.",
   },
 };
 
