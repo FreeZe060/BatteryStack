@@ -54,6 +54,9 @@ pub struct Settings {
     /// Date d'achat et durée de garantie de certains appareils
     /// (identifiant → achat), voir `warranty.rs`.
     pub purchases: BTreeMap<String, crate::warranty::Purchase>,
+    /// Prévenir quand un appareil se vide bien plus vite que d'habitude
+    /// (voir `anomaly.rs`).
+    pub notify_anomaly: bool,
 }
 
 impl Default for Settings {
@@ -71,6 +74,7 @@ impl Default for Settings {
             language: crate::i18n::LanguageChoice::Auto,
             weekly_report: true,
             purchases: BTreeMap::new(),
+            notify_anomaly: true,
         }
     }
 }
