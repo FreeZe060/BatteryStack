@@ -1,0 +1,444 @@
+/* ------------------------------------------------------------------------ */
+/* Fiche d'un appareil (src/life/) : ligne de vie et journal                */
+/* ------------------------------------------------------------------------ */
+
+.life .page-title h1 {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* En-tête : l'appareil, ses repères, et sa ligne de vie. */
+.life-hero {
+  padding: var(--space-4);
+}
+.life-id {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.life-tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-raised);
+  background: var(--subtle);
+  color: var(--text);
+}
+.life-hero.online .life-tile {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+}
+.life-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--text-secondary);
+}
+.life-facts span:first-child {
+  color: var(--text);
+  font-weight: 600;
+}
+.life-facts .muted {
+  color: var(--text-tertiary);
+}
+
+/* La ligne de vie : une piste de l'arrivée à aujourd'hui, un point par
+   moment du journal. La piste se remplit de gauche à droite à l'ouverture,
+   puis les points s'allument du plus ancien au plus récent. */
+.lifeline {
+  margin-top: var(--space-4);
+}
+.lifeline-track {
+  position: relative;
+  height: 18px;
+}
+.lifeline-track::before,
+.lifeline-track::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+}
+.lifeline-track::before {
+  background: var(--subtle);
+  box-shadow: inset 0 0 0 1px var(--divider);
+}
+.lifeline-track::after {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent) 25%, transparent),
+    var(--accent)
+  );
+  transform-origin: left;
+  animation: lifeline-grow 900ms var(--ease) both;
+}
+@keyframes lifeline-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.lifeline-dot {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: var(--x);
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--tone-fill);
+  box-shadow: 0 0 0 2px var(--layer-raised);
+  animation: lifeline-dot 420ms var(--ease) both;
+  animation-delay: calc(500ms + var(--i) * 70ms);
+}
+@keyframes lifeline-dot {
+  from {
+    transform: scale(0);
+  }
+}
+
+/* Aujourd'hui : un anneau au bout de la piste. */
+.lifeline-now {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  right: -6px;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--layer-raised);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.lifeline-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-1);
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+/* Tons partagés par les points et le journal. */
+.lifeline-dot.accent,
+.journal-entry.accent {
+  --tone: var(--accent);
+  --tone-fill: var(--accent);
+}
+.lifeline-dot.good,
+.journal-entry.good {
+  --tone: var(--good);
+  --tone-fill: var(--good-fill);
+}
+.lifeline-dot.neutral,
+.journal-entry.neutral {
+  --tone: var(--text-secondary);
+  --tone-fill: var(--text-tertiary);
+}
+
+/* Le journal : une colonne de nœuds reliés par un fil. */
+.journal {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2) 0;
+}
+.journal-entry {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+}
+/* Le fil passe derrière les nœuds, d'une entrée à la suivante. */
+.journal-entry + .journal-entry::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--space-4) + 13px);
+  top: calc(var(--space-2) * -1 - 4px);
+  height: calc(var(--space-2) * 2 + 8px);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--divider);
+}
+.journal-node {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone-fill) 14%, var(--layer-raised));
+  color: var(--tone);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-fill) 30%, transparent);
+}
+.journal-node svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.journal-text {
+  flex: 1;
+  min-width: 0;
+  padding-top: 3px;
+}
+.journal-title {
+  font-weight: 600;
+}
+.journal-detail {
+  color: var(--text-secondary);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.journal-date {
+  flex: none;
+  padding-top: 4px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ligne cliquable de « Tous les appareils » : ouvre la fiche. */
+.known-open {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1;
+  min-width: 0;
+  margin: calc(var(--space-2) * -1) 0 calc(var(--space-2) * -1) calc(var(--space-4) * -1);
+  padding: var(--space-2) 0 var(--space-2) var(--space-4);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--radius-card);
+}
+.known-open:hover .known-name {
+  color: var(--accent);
+}
+.known-open:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.known-chevron {
+  flex: none;
+  color: var(--text-tertiary);
+  transition: transform 200ms var(--ease);
+}
+.known-open:hover .known-chevron {
+  transform: translateX(2px);
+}
+.known-chevron path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Le journal sous l'en-tête : même respiration qu'entre deux sections. */
+.life-hero + .section {
+  margin-top: var(--space-6);
+}
+
+.life .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.life-hero + .section ~ .section {
+  margin-top: var(--space-6);
+}
+
+/* ------------------------------------------------------------------------ */
+/* Valeur de revente : l'étiquette, la jauge, le pourquoi                   */
+/* ------------------------------------------------------------------------ */
+
+.resale,
+.resale-ask {
+  padding: var(--space-4);
+}
+.resale-value {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.resale-range {
+  color: var(--text-secondary);
+}
+
+/* La jauge : de 0 € au prix payé. La bande claire est la fourchette, le
+   remplissage s'arrête sur l'estimation, marquée d'un trait. */
+.resale-gauge {
+  position: relative;
+  height: 10px;
+  margin-top: var(--space-4);
+  border-radius: 5px;
+  background: var(--subtle);
+  box-shadow: inset 0 0 0 1px var(--divider);
+  overflow: hidden;
+}
+.resale-band,
+.resale-fill,
+.resale-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.resale-band {
+  left: var(--low);
+  width: calc(var(--high) - var(--low));
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.resale-fill {
+  left: 0;
+  width: var(--value);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent) 55%, transparent),
+    var(--accent)
+  );
+  transform-origin: left;
+  animation: lifeline-grow 900ms var(--ease) both;
+}
+.resale-mark {
+  left: var(--value);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text);
+}
+.resale-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-1);
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.resale-why {
+  margin: var(--space-4) 0 0;
+  border-top: 1px solid var(--divider);
+}
+.resale-why > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--divider);
+}
+.resale-why dt {
+  flex: none;
+  width: 104px;
+  color: var(--text-secondary);
+}
+.resale-why dd {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.resale-why .link-button {
+  flex: none;
+  margin: 0;
+}
+.resale-source {
+  display: block;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.resale-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.resale-why .resale-form {
+  margin-top: 0;
+}
+.resale-input {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 32px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--control-stroke);
+  border-bottom: 2px solid var(--accent);
+  background: var(--control);
+  color: var(--text-secondary);
+}
+.resale-input input {
+  width: 72px;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.resale-error {
+  margin: var(--space-2) 0 0;
+  color: var(--critical);
+  font-size: 12px;
+}
+
+.resale-report {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.resale-report .setting-description {
+  margin: 0;
+}
+.resale-preview {
+  margin-top: var(--space-4);
+}
+.resale-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-raised);
+  animation: resale-pop 360ms var(--ease) both;
+}
+@keyframes resale-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+.resale-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.resale-status {
+  margin: var(--space-2) 0 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}

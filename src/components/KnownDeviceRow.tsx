@@ -37,6 +37,9 @@ export function KnownDeviceRow(props: {
   onForget?: () => void;
   /** Heure de référence pour « vu il y a… », pour que toute la liste soit cohérente. */
   now: Date;
+  /** Présent : la tuile et le nom ouvrent la fiche de l'appareil. */
+  onOpen?: () => void;
+  openLabel?: string;
 }) {
   const { device, threshold, now } = props;
   const [confirming, setConfirming] = useState(false);
@@ -48,21 +51,59 @@ export function KnownDeviceRow(props: {
 
   return (
     <li className={classes.join(" ")}>
-      <div className="known-tile">
-        <Pictogram kind={device.kind} size={20} />
-        {device.connected && device.charging && (
-          <span className="charge-badge" title={t.device.charging}>
-            <BoltIcon />
-          </span>
-        )}
-        <span className="presence" aria-hidden="true" />
-      </div>
-      <div className="known-text">
-        <div className="known-name" title={device.name}>
-          {device.name}
-        </div>
-        <div className="known-meta">{meta(t, device, now)}</div>
-      </div>
+      {props.onOpen ? (
+        <button
+          type="button"
+          className="known-open"
+          onClick={props.onOpen}
+          aria-label={props.openLabel}
+          title={props.openLabel}
+        >
+          <div className="known-tile">
+            <Pictogram kind={device.kind} size={20} />
+            {device.connected && device.charging && (
+              <span className="charge-badge" title={t.device.charging}>
+                <BoltIcon />
+              </span>
+            )}
+            <span className="presence" aria-hidden="true" />
+          </div>
+          <div className="known-text">
+            <div className="known-name" title={device.name}>
+              {device.name}
+            </div>
+            <div className="known-meta">{meta(t, device, now)}</div>
+          </div>
+          <svg
+            className="known-chevron"
+            viewBox="0 0 16 16"
+            width="14"
+            height="14"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M6 3.5 10.5 8 6 12.5" />
+          </svg>
+        </button>
+      ) : (
+        <>
+          <div className="known-tile">
+            <Pictogram kind={device.kind} size={20} />
+            {device.connected && device.charging && (
+              <span className="charge-badge" title={t.device.charging}>
+                <BoltIcon />
+              </span>
+            )}
+            <span className="presence" aria-hidden="true" />
+          </div>
+          <div className="known-text">
+            <div className="known-name" title={device.name}>
+              {device.name}
+            </div>
+            <div className="known-meta">{meta(t, device, now)}</div>
+          </div>
+        </>
+      )}
 
       {confirming ? (
         <div className="known-confirm" role="group" aria-label={t.known.forgetGroup(device.name)}>
