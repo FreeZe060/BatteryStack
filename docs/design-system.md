@@ -176,6 +176,23 @@ se remplissent l'une après l'autre à l'ouverture.
 - `healthGrade(health)` : `"new" | "good" | "tired" | "worn"` (95, 85, 75 %),
   colorés avec les niveaux de batterie (vert, vert, orange, rouge).
 
+### `src/components/Records.tsx`
+
+- `Records` : section « Records et badges ». En haut, l'**étagère des
+  badges** (`.badge-shelf`) : les deux records (« Jamais à plat »,
+  « Marathon ») en grand sur la première ligne, les trois habitudes plus
+  compactes dessous. Chaque badge prend la couleur de son palier (jetons
+  `--bronze`, `--silver`, `--gold` et leurs `-fill`, clair et sombre) et
+  porte une **petite pile** à trois cellules qui se remplit palier après
+  palier, la cellule en cours à hauteur de la progression. À l'ouverture, les
+  cellules se chargent l'une après l'autre (`cell-charge`), le seul
+  mouvement de la section. Un badge verrouillé est au trait, en pointillés.
+  Dessous, une ligne par appareil (`.records-device`) : plus longue charge,
+  série sans 0 %, utilisation, en trois colonnes (`.records-facts`) ; une
+  pastille verte « en cours » (`.record-live`) quand la charge actuelle bat
+  déjà le record.
+- `cellFills(badge)` : remplissage (0 à 1) de chaque cellule.
+
 ### `src/components/Pictogram.tsx`
 
 Pictogrammes au trait des types d'appareil, sur la même grille 24 × 24 que les
