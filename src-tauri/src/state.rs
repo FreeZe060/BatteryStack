@@ -205,6 +205,20 @@ impl AppState {
         self.health.lock().unwrap().health.views()
     }
 
+    /// Mesure d'autonomie d'un appareil déjà vu, prête à partager avec le
+    /// comparateur (voir `compare.rs`). `None` tant qu'aucun mois n'est mesuré.
+    pub fn autonomy_share(&self, id: &str) -> Option<crate::compare::Share> {
+        let device = self
+            .known_devices()
+            .into_iter()
+            .find(|d| d.device.id == id)?
+            .device;
+        let store = self.health.lock().unwrap();
+        let months = store.health.months(id)?;
+        let health = store.health.views().get(id).and_then(|v| v.health);
+        crate::compare::share_for(&device.name, device.kind, &device.source, months, health)
+    }
+
     /// Oublie la santé d'un appareil.
     pub fn forget_health(&self, id: &str) {
         self.health.lock().unwrap().forget(id);

@@ -220,3 +220,23 @@ icônes du tray. Ils prennent la couleur du texte (`currentColor`).
   d'information (le pourcentage et « Batterie faible » sont écrits).
 - Mode Contraste élevé de Windows (`forced-colors`) et réduction des animations
   pris en charge.
+
+### `src/Compare.tsx` (écran « Comparer », `#comparer`)
+
+Autonomie réelle des autres utilisateurs. Ouvert par une `.nav-row` sous la
+santé de la batterie. Styles dans `src/Compare.css`.
+
+- `.spectrum` : la plage d'un modèle sur une échelle en heures. Moustache
+  min-max, bande p25-p75 en dégradé d'accent qui se déploie à l'ouverture,
+  trait de la médiane, et repère « toi » (pastille cerclée + étiquette) sur
+  les cartes de tes appareils. Bande hachurée quand il y a moins de 3 mesures.
+- `.compare-card` : carte surélevée d'un de tes appareils (valeur en grand à
+  droite, plage avec graduations, bouton d'accent « Partager ma mesure »).
+- `.compare-row` : ligne du classement (rang, podium en accent, plage sans
+  graduations). Une échelle par type d'appareil, pour que les casques ne
+  tassent pas les souris.
+- `.search-field` (champ de recherche WinUI, liseré d'accent au focus) et
+  `.chips` (filtres en pastilles avec compteur) : réutilisables ailleurs.
+- États : squelette pendant le chargement, base vide, base injoignable avec
+  « Réessayer », bandeau « hors ligne » quand on affiche le cache.
+

@@ -1,0 +1,439 @@
+/* Écran « Comparer » (src/Compare.tsx) : autonomie réelle des utilisateurs.
+ *
+ * Réutilise les jetons de src/styles.css (voir docs/design-system.md).
+ * L'élément phare est la « plage » (.spectrum) : moustache min-max, bande
+ * p25-p75 en accent, trait de la médiane et, sur tes cartes, ton repère.
+ * La fenêtre fait 440 px de large : tout est pensé pour cette largeur. */
+
+/* ------------------------------------------------------------------------ */
+/* Tes appareils                                                             */
+/* ------------------------------------------------------------------------ */
+
+.compare-mine {
+  grid-template-columns: minmax(0, 1fr);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.compare-card {
+  padding: var(--space-4);
+  background: var(--layer-raised);
+  border: 1px solid var(--layer-stroke);
+  border-radius: var(--radius-raised);
+  box-shadow: inset 0 1px 0 var(--layer-highlight), var(--shadow-raised);
+  animation: compare-in 0.45s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+  transition: border-color 0.3s var(--ease);
+}
+.compare-card:hover {
+  border-color: color-mix(in srgb, var(--text) 16%, var(--layer-stroke));
+}
+
+.compare-value {
+  flex: none;
+  display: grid;
+  justify-items: end;
+}
+.compare-unit {
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.compare-card .spectrum {
+  margin-top: var(--space-5);
+}
+
+.compare-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.compare-status {
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+.compare-status.error {
+  color: var(--critical);
+}
+
+/* ------------------------------------------------------------------------ */
+/* La plage d'un modèle                                                      */
+/* ------------------------------------------------------------------------ */
+
+.spectrum-track {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--subtle);
+}
+
+/* Du plus mal loti au mieux loti des utilisateurs. */
+.spectrum-whisker {
+  position: absolute;
+  top: 50%;
+  left: var(--from);
+  width: calc(var(--to) - var(--from));
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+/* La moitié des utilisateurs : la bande qui se remplit à l'ouverture. */
+.spectrum-band {
+  position: absolute;
+  inset: 0 auto 0 var(--from);
+  width: max(6px, calc(var(--to) - var(--from)));
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent) 55%, transparent),
+    var(--accent)
+  );
+  transform-origin: left center;
+  animation: band-grow 0.6s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 50ms + 120ms);
+}
+
+.spectrum-median {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: var(--at);
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--text);
+  box-shadow: 0 0 0 1.5px var(--layer-raised);
+}
+
+/* Toi : une pastille cerclée et son étiquette au-dessus. */
+.spectrum-you {
+  position: absolute;
+  top: 50%;
+  left: var(--at);
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: var(--on-accent);
+  border: 3px solid var(--accent);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  animation: you-in 0.5s var(--ease) both 0.35s;
+}
+.spectrum-you-label {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 6px;
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.spectrum-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-2);
+  color: var(--text-tertiary);
+  font-size: 11px;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Trouver un appareil                                                       */
+/* ------------------------------------------------------------------------ */
+
+.compare-tools {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 32px;
+  border-radius: var(--radius-control);
+  background: var(--control);
+  border: 1px solid var(--control-stroke);
+  border-bottom-color: var(--control-stroke-bottom);
+  color: var(--text-secondary);
+  transition: background-color 0.2s;
+}
+.search-field:hover {
+  background: var(--control-hover);
+}
+/* Le liseré d'accent en bas du champ actif, comme les TextBox de WinUI. */
+.search-field:focus-within {
+  background: var(--layer-raised);
+  border-bottom: 2px solid var(--accent);
+}
+.search-field svg {
+  flex: none;
+  margin-left: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.search-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--space-3) 0 var(--space-2);
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+.search-field input::placeholder {
+  color: var(--text-tertiary);
+}
+.search-field input::-webkit-search-cancel-button {
+  filter: grayscale(1);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  border: 1px solid var(--control-stroke);
+  background: var(--control);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+.chip:hover {
+  background: var(--control-hover);
+}
+.chip.on {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+}
+.chip-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--subtle);
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.chip.on .chip-count {
+  background: color-mix(in srgb, var(--on-accent) 18%, transparent);
+}
+.chip:focus-visible,
+.search-field input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.search-field input:focus-visible {
+  outline: none;
+}
+
+/* Le classement. */
+.compare-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.compare-row {
+  display: grid;
+  grid-template-columns: 20px 40px 1fr;
+  align-items: start;
+  column-gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  animation: compare-in 0.4s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+.compare-row + .compare-row {
+  border-top: 1px solid var(--divider);
+}
+
+.compare-rank {
+  align-self: center;
+  color: var(--text-tertiary);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+/* Le podium : les trois premiers en accent. */
+.compare-row:nth-child(-n + 3) .compare-rank {
+  color: var(--accent);
+}
+
+.compare-body {
+  min-width: 0;
+}
+.compare-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.compare-line .device-name {
+  min-width: 0;
+}
+.compare-median {
+  flex: none;
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.compare-line.meta {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+.compare-line.meta > :last-child {
+  flex: none;
+  color: var(--text-tertiary);
+}
+.compare-row .spectrum {
+  margin-top: var(--space-2);
+}
+.compare-row .spectrum-track {
+  height: 6px;
+}
+
+.tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: var(--radius-control);
+  background: var(--subtle);
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 16px;
+}
+.tag.yours {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--text);
+  font-weight: 600;
+}
+.compare-row.yours .device-tile {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+/* Peu de mesures : la plage est encore fragile, on l'adoucit. */
+.compare-row.few .spectrum-band {
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--accent) 60%, transparent) 0 4px,
+    color-mix(in srgb, var(--accent) 30%, transparent) 4px 7px
+  );
+}
+
+.compare-more {
+  margin-top: var(--space-3);
+  width: 100%;
+  justify-content: center;
+}
+
+/* ------------------------------------------------------------------------ */
+/* États : chargement, base vide, erreur                                     */
+/* ------------------------------------------------------------------------ */
+
+.compare-state .device-tile svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.compare-state .device-tile.accent {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+.compare-retry {
+  margin-top: var(--space-3);
+}
+
+.compare-row.skeleton {
+  align-items: center;
+}
+.compare-row.skeleton .compare-rank,
+.compare-row.skeleton .skeleton-lines > span {
+  display: block;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--subtle);
+}
+.compare-row.skeleton .skeleton-lines {
+  display: grid;
+  gap: var(--space-2);
+}
+.compare-row.skeleton .skeleton-lines > span:first-child {
+  width: 60%;
+}
+.compare-row.skeleton .skeleton-lines > span:last-child {
+  height: 6px;
+}
+.compare-row.skeleton > * {
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * 120ms);
+}
+
+@keyframes compare-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes band-grow {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+}
+@keyframes you-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* L'entrée de l'écran, sous la santé de la batterie (src/App.tsx). */
+.compare-nav {
+  margin-top: var(--space-2);
+}
