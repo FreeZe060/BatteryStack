@@ -52,6 +52,10 @@ jobs:
       - name: Compiler le front
         run: npm run build
 
+      # Scripts Node du dépôt (synthèse du comparateur d'autonomie).
+      - name: Tests des scripts
+        run: npm run test:scripts
+
       - name: Format Rust
         working-directory: src-tauri
         run: cargo fmt --check
