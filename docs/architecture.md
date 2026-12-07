@@ -114,8 +114,10 @@ Optionnel (`taskbarWidget` dans les réglages). C'est une fenêtre Win32 sans We
 
 - Tout se passe sur le thread principal (celui de la boucle de messages) : `widget::update` y envoie les données avec `run_on_main_thread`.
 - Position : à gauche de `TrayNotifyWnd` (la zone de notification), centré dans `Shell_TrayWnd` (la barre des tâches). Écran principal seulement.
-- La barre des tâches repasse devant nous quand on clique dessus : on se remet au premier plan à chaque changement de fenêtre active (`SetWinEventHook`) et toutes les 5 secondes.
-- Caché en plein écran (`SHQueryUserNotificationState`) et en masquage automatique (`SHAppBarMessage`).
+- Fenêtre **enfant** de `Shell_TrayWnd` (`WS_CHILD`, comme la météo de Windows 11) : elle fait partie de la barre, donc tout ce qui passe devant la barre (onglet qu'on fait glisser, menu, vidéo en plein écran) passe aussi devant le widget. Parmi les fenêtres de la barre, on se remet au premier rang à chaque changement de fenêtre active (`SetWinEventHook`) et chaque seconde.
+- Une fenêtre enfant « en couches » exige un exe déclaré compatible Windows 8+ : d'où `src-tauri/windows-app-manifest.xml` (manifeste de Tauri + `supportedOS`), branché dans `build.rs`. Si la création échoue quand même, repli sur l'ancienne fenêtre `WS_EX_TOPMOST` par-dessus la barre.
+- Redémarrage de l'explorateur : la barre emporte notre fenêtre (`WM_NCDESTROY`) ; un minuteur la recrée chaque seconde jusqu'au retour de la barre.
+- Caché en plein écran (`SHQueryUserNotificationState` et test de la fenêtre au premier plan). En masquage automatique, il glisse avec la barre (le repli, lui, se cache).
 - Quand il est actif, `tray.rs` masque les icônes par appareil et garde l'icône principale pour le menu.
 
 ## Pourquoi c'est sobre
