@@ -12,6 +12,10 @@
 //!  ╰──────────────╯ ╰──────────────╯
 //! ```
 //!
+//! Un appareil déconnecté (éteint, dongle débranché) garde sa place : son
+//! pictogramme est estompé et un petit logo rouge « prise débranchée »
+//! remplace le pourcentage et la jauge.
+//!
 //! Un appareil en charge reçoit un petit éclair vert juste après son
 //! pourcentage (le même que dans le tray), et la jauge s'allonge sous
 //! l'ensemble « chiffre + éclair ».
@@ -37,6 +41,9 @@ pub struct Item {
     pub percent: u8,
     /// La source affirme qu'il charge : on ajoute l'éclair.
     pub charging: bool,
+    /// Faux : appareil déjà vu mais absent de la dernière lecture. On
+    /// montre le logo de déconnexion, sans pourcentage.
+    pub connected: bool,
     /// Casque dont le micro est coupé : petit badge rouge sur le pictogramme.
     pub mic_muted: bool,
 }
@@ -117,7 +124,12 @@ mod metrics {
     pub const BOLT_GAP: f32 = 3.0;
     /// Hauteur de l'éclair, en part de la hauteur du texte.
     pub const BOLT_SHARE: f32 = 0.95;
+    /// Côté du logo de déconnexion.
+    pub const OFFLINE_ICON: f32 = 18.0;
 }
+
+/// Opacité du pictogramme d'un appareil déconnecté.
+const OFFLINE_DIM: f32 = 0.45;
 
 /// Taille de police du pourcentage à 100 %, en pixels.
 pub const FONT_PX: f32 = 13.0;
@@ -162,6 +174,9 @@ pub fn render(
         .iter()
         .zip(items)
         .map(|(l, item)| {
+            if !item.connected {
+                return px(OFFLINE_ICON);
+            }
             let (w, h) = text.measure(l);
             let bolt = if item.charging {
                 px(BOLT_GAP) + icon::bolt_width(bolt_height(h, scale))
@@ -235,7 +250,8 @@ pub fn render(
         let icon_y = ((h - icon_size as f32) / 2.0).round() as i32;
         let picto_rgb = palette.picto.unwrap_or(level);
         let picto = icon::pictogram_image_rgb(item.kind, icon_size, picto_rgb);
-        if palette.glow > 0.0 {
+        let dim = if item.connected { 1.0 } else { OFFLINE_DIM };
+        if palette.glow > 0.0 && item.connected {
             // Halo : la silhouette du pictogramme, floutée, sous le trait.
             let alpha: Vec<u8> = picto.chunks_exact(4).map(|p| p[3]).collect();
             let shape = Mask {
@@ -245,7 +261,23 @@ pub fn render(
             };
             canvas.glow(&shape, icon_x, icon_y, picto_rgb, palette.glow, px(GLOW));
         }
-        canvas.blit_rgba(&picto, icon_size, icon_x, icon_y);
+        canvas.blit_rgba(&picto, icon_size, icon_x, icon_y, dim);
+        let text_x = (x + px(PAD_LEFT) + px(ICON) + px(ICON_GAP)) as i32;
+
+        // Déconnecté : le logo rouge, centré verticalement, et rien d'autre.
+        if !item.connected {
+            let size = px(OFFLINE_ICON);
+            let top = ((h - size) / 2.0).round();
+            canvas.fill(
+                palette.offline,
+                1.0,
+                span,
+                unplugged_coverage(text_x as f32, top, size),
+            );
+            chips.push((x as i32, (x + w) as i32));
+            x += w + px(SPACING);
+            continue;
+        }
         if item.mic_muted {
             draw_mic_off(
                 &mut canvas,
@@ -266,7 +298,6 @@ pub fn render(
         };
         let bar_h = px(BAR_HEIGHT).max(2.0);
         let block_h = mask_h as f32 + px(BAR_GAP) + bar_h;
-        let text_x = (x + px(PAD_LEFT) + px(ICON) + px(ICON_GAP)) as i32;
         let text_y = ((h - block_h) / 2.0).round() as i32;
         // Sous le seuil, le chiffre passe aussi dans la couleur d'alerte.
         let text_color = palette.text_for(item.percent, low_threshold);
@@ -378,6 +409,34 @@ pub fn render(
         height,
         bgra: canvas.into_bgra(),
         chips,
+    }
+}
+
+/// Couverture (0 à 1) du logo « prise débranchée », dans un carré de côté
+/// `size` posé en (`left`, `top`) : une fiche et une prise sur la
+/// diagonale, séparées par un petit vide, chacune avec son bout de câble.
+fn unplugged_coverage(left: f32, top: f32, size: f32) -> impl Fn(f32, f32) -> f32 {
+    let (cx, cy) = (left + size / 2.0, top + size / 2.0);
+    let k = size / 2.0;
+    move |x, y| {
+        // Repère tourné de 45° : `u` monte vers le coin haut droit, `v` est
+        // perpendiculaire. Tout est exprimé en demi-côtés.
+        let (dx, dy) = ((x - cx) / k, (y - cy) / k);
+        let u = (dx - dy) * std::f32::consts::FRAC_1_SQRT_2;
+        let v = (dx + dy) * std::f32::consts::FRAC_1_SQRT_2;
+        let body = |c: f32| icon::round_rect_sdf(u - c, v, 0.22, 0.44, 0.12);
+        let capsule = |u0: f32, u1: f32, v0: f32, r: f32| {
+            let t = u.clamp(u0, u1);
+            ((u - t).powi(2) + (v - v0).powi(2)).sqrt() - r
+        };
+        let d = body(-0.40)
+            .min(body(0.50))
+            .min(capsule(-0.20, -0.04, 0.19, 0.085))
+            .min(capsule(-0.20, -0.04, -0.19, 0.085))
+            .min(capsule(-1.10, -0.60, 0.0, 0.12))
+            .min(capsule(0.70, 1.15, 0.0, 0.12));
+        // Distance ramenée en pixels pour un bord net d'un pixel.
+        icon::coverage(d * k, 0.0)
     }
 }
 
@@ -523,15 +582,16 @@ impl Premultiplied {
         }
     }
 
-    /// Copie une image RGBA (non prémultipliée) carrée de côté `size`.
-    fn blit_rgba(&mut self, rgba: &[u8], size: u32, left: i32, top: i32) {
+    /// Copie une image RGBA (non prémultipliée) carrée de côté `size`, à
+    /// l'opacité `alpha`.
+    fn blit_rgba(&mut self, rgba: &[u8], size: u32, left: i32, top: i32, alpha: f32) {
         for (i, px) in rgba.chunks_exact(4).enumerate() {
             let (x, y) = ((i as u32 % size) as i32, (i as u32 / size) as i32);
             self.over(
                 left + x,
                 top + y,
                 [px[0], px[1], px[2]],
-                px[3] as f32 / 255.0,
+                px[3] as f32 / 255.0 * alpha,
             );
         }
     }
@@ -659,12 +719,14 @@ mod tests {
                 kind: DeviceKind::Headset,
                 percent: 45,
                 charging: false,
+                connected: true,
                 mic_muted: false,
             },
             Item {
                 kind: DeviceKind::Mouse,
                 percent: 100,
                 charging: false,
+                connected: true,
                 mic_muted: false,
             },
         ]
@@ -769,6 +831,27 @@ mod tests {
     }
 
     #[test]
+    fn un_appareil_deconnecte_a_un_logo_rouge_sans_pourcentage() {
+        let mut offline = items();
+        offline[0].connected = false;
+        for light in [false, true] {
+            let on = draw(&items(), light, 1.0, None);
+            let off = draw(&offline, light, 1.0, None);
+            // Le logo rouge est là, la pastille est plus étroite (pas de
+            // texte de 30 px minimum) et sa voisine n'a pas bougé de forme.
+            assert!(has_color(&off, 0, pal(light).offline));
+            assert!(!has_color(&on, 0, pal(light).offline));
+            let width = |f: &Frame, i: usize| f.chips[i].1 - f.chips[i].0;
+            assert!(width(&off, 0) < width(&on, 0));
+            assert_eq!(width(&off, 1), width(&on, 1));
+            // Ni jauge ni texte : aucune couleur de niveau (45 % = jaune).
+            let level = icon::level_rgb(45, 20, light);
+            assert!(has_color(&on, 0, level));
+            assert!(!has_color(&off, 0, level));
+        }
+    }
+
+    #[test]
     fn le_micro_coupe_ajoute_un_badge_rouge() {
         let mut muted = items();
         muted[0].mic_muted = true;
@@ -781,6 +864,23 @@ mod tests {
             assert!(has_color(&busy, 0, red));
             assert_eq!(idle.width, busy.width);
         }
+    }
+
+    #[test]
+    fn le_pictogramme_d_un_appareil_deconnecte_est_estompe() {
+        let mut offline = items();
+        offline[0].connected = false;
+        let on = draw(&items(), false, 1.0, None);
+        let off = draw(&offline, false, 1.0, None);
+        // Pixel le plus opaque de la zone du pictogramme (8 à 28 px).
+        let max_alpha = |f: &Frame| {
+            (0..f.height)
+                .flat_map(|y| (8..28).map(move |x| (x, y)))
+                .map(|(x, y)| f.bgra[((y * f.width + x) * 4 + 3) as usize])
+                .max()
+                .unwrap()
+        };
+        assert!(max_alpha(&off) < max_alpha(&on) / 2 + 10);
     }
 
     #[test]
@@ -823,6 +923,7 @@ mod tests {
             kind: DeviceKind::Mouse,
             percent: 38,
             charging: false,
+            connected: true,
             mic_muted: false,
         }];
         let still = ChipLook::still(&all[0], false);
@@ -853,6 +954,7 @@ mod tests {
             kind: DeviceKind::Mouse,
             percent: 80,
             charging: true,
+            connected: true,
             mic_muted: false,
         }];
         let still = ChipLook::still(&all[0], false);

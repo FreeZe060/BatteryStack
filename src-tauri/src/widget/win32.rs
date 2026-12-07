@@ -232,13 +232,16 @@ pub fn apply(
 
 /// Un casque est-il affiché ? Sinon, inutile de lire l'état du micro.
 fn has_headset(items: &[Item]) -> bool {
-    items.iter().any(|i| i.kind == DeviceKind::Headset)
+    items
+        .iter()
+        .any(|i| i.connected && i.kind == DeviceKind::Headset)
 }
 
 /// Pose le badge « micro coupé » sur les casques.
 fn mark_mic(items: &mut [Item], muted: Option<bool>) {
     for item in items.iter_mut() {
-        item.mic_muted = item.kind == DeviceKind::Headset && muted == Some(true);
+        // Un casque déconnecté n'a pas de micro à montrer.
+        item.mic_muted = item.connected && item.kind == DeviceKind::Headset && muted == Some(true);
     }
 }
 
@@ -267,6 +270,8 @@ fn hover_peek(widget: &Widget, index: Option<usize>) {
     let Some(app) = APP.get() else {
         return;
     };
+    // Pas de pop-up sur un appareil déconnecté : rien de vivant à montrer.
+    let index = index.filter(|&i| widget.items.get(i).is_some_and(|it| it.connected));
     let target = index.and_then(|i| {
         let frame = widget.frame.as_ref()?;
         let (a, b) = *frame.chips.get(i)?;

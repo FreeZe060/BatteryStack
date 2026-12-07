@@ -26,6 +26,10 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 - Temps restant « à ton rythme » : BatteryStack apprend la consommation de chaque appareil sur son historique (les jours récents comptent le plus) et affiche combien de temps il va encore tenir, ex. « Souris : 64 % · ≈ 6 h 20 restantes ». Pendant la charge : « plein dans ≈ 40 min ». Visible dans l'infobulle du tray, sur les cartes des réglages et dans le résumé. Rien ne s'affiche tant qu'il n'y a pas assez de mesures (2 h d'usage).
 - Annonce vocale : Ctrl+Alt+V (modifiable dans Réglages > Général > Annonce vocale) fait dire à Windows le niveau de chaque batterie, ex. « Casque, 40 pour cent. Souris, 15 pour cent, à recharger. », pratique en jeu sans quitter l'écran. La voix est celle de Windows, dans la langue de l'appli (une voix française si elle est installée, sinon la voix par défaut). Réappuyer coupe l'annonce. Aussi depuis le menu du tray (« Annoncer les batteries ») et le bouton « Écouter » des réglages, qui s'anime pendant l'annonce.
 
+### Modifié
+
+- Widget : un appareil qui s'éteint ou dont le dongle est débranché ne disparaît plus de la barre des tâches. Il garde sa place, avec son pictogramme estompé et un petit logo rouge « prise débranchée » à la place du pourcentage et de la jauge. Les pastilles suivent l'ordre dans lequel BatteryStack a découvert les appareils, pour que rien ne bouge quand l'un se déconnecte. « Oublier » ou « Masquer » retire la pastille.
+
 ### Corrigé
 
 - Le widget de la barre des tâches fait maintenant partie de la barre, comme la météo de Windows 11, au lieu d'être posé par-dessus tout l'écran. Un onglet qu'on fait glisser sur la barre passe devant lui, et quand une fenêtre passe en plein écran il disparaît avec la barre, sans attendre qu'on clique dessus. En masquage automatique, il glisse avec la barre.

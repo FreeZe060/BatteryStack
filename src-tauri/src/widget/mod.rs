@@ -1,6 +1,7 @@
 //! Le widget de la barre des tâches : une rangée de pastilles « verre »
 //! (pictogramme, pourcentage, éclair s'il charge, jauge), posée à gauche de la zone de
-//! notification, comme le widget météo de Windows 11.
+//! notification, comme le widget météo de Windows 11. Un appareil déconnecté
+//! garde sa pastille : pictogramme estompé et logo rouge, sans pourcentage.
 //!
 //! Il est optionnel (réglage « Widget dans la barre des tâches »). Quand il
 //! est actif, les icônes par appareil du tray sont masquées : seule l'icône
@@ -29,8 +30,8 @@ pub mod theme;
 #[cfg(windows)]
 mod win32;
 
+use crate::known::Slot;
 use crate::settings::Settings;
-use crate::sources::Device;
 use tauri::AppHandle;
 
 /// À appeler une fois au démarrage.
@@ -41,23 +42,44 @@ pub fn init(app: &AppHandle) {
     let _ = app;
 }
 
-/// Met à jour le widget avec les appareils visibles. Peut être appelé
+/// Les pastilles du widget : une par place (voir `KnownDevices::slots`),
+/// sauf les appareils masqués dans les réglages. Un appareil déconnecté
+/// garde sa place, sans pourcentage ni charge.
+/// Chaque pastille vient avec l'identifiant de son appareil.
+pub fn items(slots: &[Slot], settings: &Settings) -> Vec<(String, render::Item)> {
+    slots
+        .iter()
+        .filter(|s| !settings.is_hidden(s.id()))
+        .map(|slot| {
+            let item = match slot {
+                Slot::Connected(d) => render::Item {
+                    kind: d.kind,
+                    percent: d.percent,
+                    charging: d.is_charging(),
+                    connected: true,
+                    // Rempli par `win32.rs`, qui lit l'état du micro.
+                    mic_muted: false,
+                },
+                Slot::Offline(k) => render::Item {
+                    kind: k.kind,
+                    percent: k.percent,
+                    charging: false,
+                    connected: false,
+                    mic_muted: false,
+                },
+            };
+            (slot.id().to_string(), item)
+        })
+        .collect()
+}
+
+/// Met à jour le widget avec ses pastilles (voir `items`). Peut être appelé
 /// depuis n'importe quel thread : le travail est confié au thread principal,
 /// le seul qui ait le droit de toucher aux fenêtres.
-pub fn update(app: &AppHandle, devices: &[Device], settings: &Settings) {
+pub fn update(app: &AppHandle, items: Vec<(String, render::Item)>, settings: &Settings) {
     let enabled = settings.taskbar_widget;
-    let items: Vec<render::Item> = devices
-        .iter()
-        .map(|d| render::Item {
-            kind: d.kind,
-            percent: d.percent,
-            charging: d.is_charging(),
-            // Rempli par `win32.rs`, qui lit l'état du micro.
-            mic_muted: false,
-        })
-        .collect();
     // Identifiants dans le même ordre, pour la pop-up de survol.
-    let ids: Vec<String> = devices.iter().map(|d| d.id.clone()).collect();
+    let (ids, items): (Vec<String>, Vec<render::Item>) = items.into_iter().unzip();
     let threshold = settings.low_battery_threshold;
     let theme = settings.widget_theme;
     // `move` : la fermeture emporte `items` avec elle vers l'autre thread.
