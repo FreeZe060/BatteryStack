@@ -12,10 +12,12 @@
 //! - `anomaly.rs` : décharge inhabituelle et sa cause probable ;
 //! - `energy.rs`  : bilan énergie, recharges, kWh et habitudes de charge ;
 //! - `history.rs` : historique de 7 jours pour les courbes des réglages ;
+//! - `journal.rs` : journal de chaque appareil (nouveau, firmware, batterie remplacée…) ;
 //! - `i18n.rs`    : langue de l'interface (français ou anglais) ;
 //! - `known.rs`   : appareils déjà vus, affichés « Non connecté » quand ils disparaissent ;
 //! - `mic.rs`     : couper le micro, en entier ou pour certaines applis ;
 //! - `peek.rs`    : pop-up qui s'ouvre au survol d'une pastille du widget ;
+//! - `resale.rs`  : valeur de revente estimée et rapport partageable ;
 //! - `report.rs`   : rapport de fin de semaine (réglages et notification du dimanche soir) ;
 //! - `poller.rs`   : boucle qui lit les batteries toutes les N secondes ;
 //! - `tray.rs`     : icône de la zone de notification, infobulle, menu ;
@@ -45,11 +47,13 @@ mod health;
 mod history;
 mod i18n;
 mod icon;
+mod journal;
 mod known;
 mod mic;
 mod peek;
 mod poller;
 mod report;
+mod resale;
 pub mod settings;
 pub mod sources;
 mod state;
@@ -91,6 +95,8 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(summary::plugin())
         .manage(AppState::default())
+        .manage(journal::JournalState::default())
+        .manage(resale::ResaleState::default())
         .invoke_handler(tauri::generate_handler![
             commands::get_settings,
             commands::save_settings,
@@ -117,7 +123,11 @@ pub fn run() {
             commands::peek_fit,
             commands::mic_status,
             commands::mic_set_all,
-            commands::mic_set_app
+            commands::mic_set_app,
+            journal::get_journal,
+            resale::get_resale,
+            resale::set_purchase_price,
+            resale::save_resale_report
         ])
         .setup(move |app| {
             // `--quit` alors qu'aucune instance ne tournait : rien à fermer,
@@ -164,6 +174,8 @@ pub fn run() {
             state.set_energy(load_energy(&handle, &history.history));
             state.set_history(history);
             state.set_known(load_known(&handle));
+            journal::init(&handle, &state.known_devices());
+            resale::init(&handle);
             state.set_last_report(report::load_last(&handle));
             state.set_warranty_sent(warranty::load(&handle));
             tray::create(&handle)?;
@@ -187,6 +199,7 @@ pub fn run() {
             if let Some(json) = app.state::<AppState>().pending_health_json(true) {
                 health::save(app, &json);
             }
+            journal::flush(app);
             if let Some(json) = app.state::<AppState>().pending_energy_json(true) {
                 energy::save(app, &json);
             }
