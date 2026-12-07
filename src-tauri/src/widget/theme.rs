@@ -56,6 +56,8 @@ pub struct Palette {
     pub critical: Rgb,
     /// Éclair de charge.
     pub bolt: Rgb,
+    /// Logo « débranché » d'un appareil déconnecté.
+    pub offline: Rgb,
     /// Fond au survol (couleur, opacité). Couleur `None` : celle du niveau.
     pub hover: (Option<Rgb>, f32),
     /// Liseré au survol : couleur (`None` : celle du niveau), opacité en
@@ -132,6 +134,7 @@ fn classic(light: bool) -> Palette {
         warning: icon::level_rgb(50, 0, light),
         critical: icon::critical_rgb(light),
         bolt: icon::good_rgb(light),
+        offline: if light { [196, 43, 28] } else { [255, 92, 92] },
         hover: (Some([255, 255, 255]), 0.06),
         border: Some([255, 255, 255]),
         border_top: 0.09,
@@ -195,6 +198,7 @@ fn neon(light: bool) -> Palette {
         warning,
         critical,
         bolt,
+        offline: critical,
         hover: (None, if light { 0.12 } else { 0.10 }),
         border: None,
         border_top: if light { 0.45 } else { 0.60 },
