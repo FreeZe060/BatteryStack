@@ -246,6 +246,35 @@ const fr = {
     },
   },
 
+  /** Garantie (voir src-tauri/src/warranty.rs et components/Warranty.tsx). */
+  warranty: {
+    title: "Garantie",
+    add: "Ajouter la date d'achat",
+    addHint: "pour être prévenu avant la fin si la batterie s'use trop vite",
+    bought: "Date d'achat",
+    duration: "Durée",
+    months: (n: number) => (n % 12 === 0 ? (n === 12 ? "1 an" : `${n / 12} ans`) : `${n} mois`),
+    legal: "2 ans, la garantie légale en Europe",
+    save: "Enregistrer",
+    cancel: "Annuler",
+    remove: "Retirer",
+    edit: "Modifier",
+    until: (date: string) => `Garantie jusqu'au ${date}`,
+    ended: (date: string) => `Garantie terminée le ${date}`,
+    daysLeft: (days: number) => (days <= 1 ? "dernier jour" : `${days} j restants`),
+    monthsLeft: (months: number) => `${months} mois restants`,
+    unknown: "Usure évaluée dès que la santé est mesurée",
+    normal: (health: number, expected: number) =>
+      `Usure normale pour son âge : ${health} % de santé, ${expected} % attendus`,
+    abnormal: (health: number, expected: number) =>
+      `Usure anormale : ${health} % de santé, ${expected} % attendus à cet âge`,
+    actNow: (date: string) => `Contacte le fabricant avant le ${date}, la batterie est couverte.`,
+    willWarn: "Tu seras prévenu 60 jours avant la fin de la garantie.",
+    invalid: "Date invalide",
+    future: "La date d'achat est dans le futur",
+    progressLabel: (percent: number) => `${percent} % de la garantie écoulés`,
+  },
+
   energy: {
     empty:
       "Le bilan se remplit à chaque recharge : combien de fois tu branches tes appareils, l'électricité que ça représente et ce que tes habitudes font à leur batterie.",
@@ -412,6 +441,28 @@ const fr = {
     statusLow: "À recharger",
     openSettings: "Ouvrir les réglages",
     escToClose: "Échap pour fermer",
+  },
+
+  /** Pop-up qui s'ouvre au survol d'une pastille du widget. */
+  peek: {
+    lastHours: "6 dernières heures",
+    now: "maintenant",
+    noCurve: "La courbe apparaîtra après quelques lectures.",
+    micTitle: "Micro",
+    micOn: "Activé",
+    micOff: "Coupé partout",
+    muteAll: "Couper",
+    unmuteAll: "Réactiver",
+    noMic: "Aucun micro détecté",
+    apps: "Applis qui ont le micro",
+    noApps: "Aucune appli n'utilise le micro.",
+    listening: "Écoute",
+    open: "Micro ouvert",
+    mutedApp: "Coupé",
+    silenced: "Silence",
+    muteApp: (name: string) => `Couper le micro pour ${name}`,
+    unmuteApp: (name: string) => `Réactiver le micro pour ${name}`,
+    mutedHint: "Les applis reçoivent du silence.",
   },
 };
 
@@ -620,6 +671,33 @@ const en: Messages = {
     },
   },
 
+  warranty: {
+    title: "Warranty",
+    add: "Add purchase date",
+    addHint: "to be warned before it ends if the battery wears out too fast",
+    bought: "Purchase date",
+    duration: "Length",
+    months: (n) => (n % 12 === 0 ? (n === 12 ? "1 year" : `${n / 12} years`) : `${n} months`),
+    legal: "2 years, the legal warranty in Europe",
+    save: "Save",
+    cancel: "Cancel",
+    remove: "Remove",
+    edit: "Edit",
+    until: (date) => `Warranty until ${date}`,
+    ended: (date) => `Warranty ended on ${date}`,
+    daysLeft: (days) => (days <= 1 ? "last day" : `${days} days left`),
+    monthsLeft: (months) => `${months} months left`,
+    unknown: "Wear is assessed once health is measured",
+    normal: (health, expected) => `Normal wear for its age: ${health}% health, ${expected}% expected`,
+    abnormal: (health, expected) =>
+      `Abnormal wear: ${health}% health, ${expected}% expected at this age`,
+    actNow: (date) => `Contact the manufacturer before ${date}, the battery is covered.`,
+    willWarn: "You'll be warned 60 days before the warranty ends.",
+    invalid: "Invalid date",
+    future: "The purchase date is in the future",
+    progressLabel: (percent) => `${percent}% of the warranty elapsed`,
+  },
+
   energy: {
     empty:
       "The report fills in with every charge: how often you plug your devices in, the electricity it takes and what your habits do to their battery.",
@@ -766,6 +844,27 @@ const en: Messages = {
     statusLow: "Needs charging",
     openSettings: "Open settings",
     escToClose: "Esc to close",
+  },
+
+  peek: {
+    lastHours: "Last 6 hours",
+    now: "now",
+    noCurve: "The curve shows up after a few readings.",
+    micTitle: "Microphone",
+    micOn: "On",
+    micOff: "Muted everywhere",
+    muteAll: "Mute",
+    unmuteAll: "Unmute",
+    noMic: "No microphone found",
+    apps: "Apps using the mic",
+    noApps: "No app is using the mic.",
+    listening: "Listening",
+    open: "Mic open",
+    mutedApp: "Muted",
+    silenced: "Silenced",
+    muteApp: (name) => `Mute the mic for ${name}`,
+    unmuteApp: (name) => `Unmute the mic for ${name}`,
+    mutedHint: "Apps receive silence.",
   },
 };
 
