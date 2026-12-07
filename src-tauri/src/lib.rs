@@ -112,7 +112,9 @@ pub fn run() {
             commands::peek_fit,
             commands::mic_status,
             commands::mic_set_all,
-            commands::mic_set_app
+            commands::mic_set_app,
+            commands::mouse_dpi,
+            commands::set_mouse_dpi
         ])
         .setup(move |app| {
             // `--quit` alors qu'aucune instance ne tournait : rien à fermer,

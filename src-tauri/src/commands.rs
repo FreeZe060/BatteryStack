@@ -285,3 +285,36 @@ pub async fn mic_set_all(app: AppHandle, muted: bool) -> Result<crate::mic::MicS
 pub async fn mic_set_app(key: String, muted: bool) -> Result<crate::mic::MicStatus, String> {
     crate::mic::set_app_muted(&key, muted)
 }
+
+/// Sensibilité de la souris Razer `id`, en DPI (`None` : autre marque,
+/// souris endormie ou éteinte). `async` : dialogue HID hors du thread principal.
+#[tauri::command]
+pub async fn mouse_dpi(id: String) -> Option<u16> {
+    #[cfg(windows)]
+    {
+        if id.starts_with("razer:") {
+            return crate::sources::razer::hid::get_dpi(&id);
+        }
+    }
+    let _ = id;
+    None
+}
+
+/// Change la sensibilité de la souris Razer `id` ; renvoie la valeur relue.
+#[tauri::command]
+pub async fn set_mouse_dpi(id: String, dpi: u16) -> Result<u16, String> {
+    #[cfg(windows)]
+    {
+        if id.starts_with("razer:") {
+            if let Some(dpi) = crate::sources::razer::hid::set_dpi(&id, dpi) {
+                return Ok(dpi);
+            }
+        }
+    }
+    let _ = (id, dpi);
+    Err(crate::i18n::tr(
+        "souris éteinte ou non prise en charge",
+        "mouse off or not supported",
+    )
+    .to_string())
+}
