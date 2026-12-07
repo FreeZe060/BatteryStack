@@ -1,11 +1,3 @@
-<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<!--
-  Manifeste Windows de BatteryStack : celui de Tauri (contrôles communs v6)
-  plus la liste des versions de Windows prises en charge. Sans cette liste,
-  Windows traite l'appli comme une appli Vista : il refuse alors les
-  fenêtres enfants « en couches », dont le widget de la barre des tâches a
-  besoin pour être dessiné dans la barre (et non par-dessus).
--->
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
   <dependency>
     <dependentAssembly>
@@ -21,7 +13,7 @@
   </dependency>
   <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
     <application>
-      <!-- Windows 10 et 11 -->
+      <!-- Windows 10 and 11 -->
       <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"/>
       <!-- Windows 8.1 -->
       <supportedOS Id="{1f676c76-80e1-4239-95bb-83d0f6d0da78}"/>
