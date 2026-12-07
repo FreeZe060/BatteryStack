@@ -4,8 +4,12 @@
 // santé en grand, et une barre par mois pour son autonomie par charge,
 // avec la meilleure en pointillés. Une batterie qui s'use se lit d'un coup
 // d'œil : les barres descendent sous la ligne.
+//
+// Dessous, la prévision de fin de vie : la tendance des barres prolongée
+// jusqu'à 70 % de la meilleure autonomie (« Sous 70 % vers mars 2028 »),
+// avec une petite frise qui va d'aujourd'hui à cette date.
 import type { CSSProperties } from "react";
-import type { DeviceKind, HealthView } from "../api";
+import type { DeviceKind, HealthForecast, HealthView } from "../api";
 import { type Messages, useT } from "../i18n";
 import { Pictogram } from "./Pictogram";
 
@@ -148,6 +152,93 @@ function HealthRow(props: { device: Named; view: HealthView }) {
           );
         })}
       </div>
+
+      {view.health !== null && (
+        <ForecastLine forecast={view.forecast} health={view.health} name={device.name} />
+      )}
     </section>
+  );
+}
+
+/** Mois écoulés entre aujourd'hui et « AAAA-MM ». */
+function monthsUntil(month: string, now = new Date()): number {
+  const [y, m] = month.split("-").map(Number);
+  return (y - now.getUTCFullYear()) * 12 + (m - 1 - now.getUTCMonth());
+}
+
+/** Points par an : entier au-delà de 3, sinon une décimale (« 1,5 »). */
+function formatPoints(t: Messages, points: number) {
+  return new Intl.NumberFormat(t.locale, {
+    maximumFractionDigits: points >= 3 ? 0 : 1,
+  }).format(points);
+}
+
+/**
+ * Prévision de fin de vie. Trois cas : une date (avec la frise et le compte
+ * à rebours), pas de date (usure nulle ou trop lente), ou déjà en fin de vie.
+ */
+function ForecastLine(props: { forecast: HealthForecast | null; health: number; name: string }) {
+  const t = useT();
+  const f = props.forecast;
+  const text = t.health.forecast;
+
+  if (!f) {
+    return <p className="forecast forecast-quiet">{text.waiting}</p>;
+  }
+
+  if (f.alreadyBelow) {
+    return (
+      <div className="forecast forecast-end" title={text.belowHint}>
+        <ForecastIcon />
+        <span className="forecast-main">{text.below}</span>
+      </div>
+    );
+  }
+
+  if (!f.belowMonth) {
+    return (
+      <div className="forecast forecast-calm">
+        <ForecastIcon flat />
+        <span className="forecast-main">{f.lossPerYear < 0.5 ? text.stable : text.far}</span>
+      </div>
+    );
+  }
+
+  const when = new Intl.DateTimeFormat(t.locale, {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${f.belowMonth}-01T00:00:00Z`));
+  const left = Math.max(0, monthsUntil(f.belowMonth));
+  // Frise : de la santé actuelle (à gauche) jusqu'à 70 % (à droite). Le
+  // curseur avance à mesure que la batterie s'en approche.
+  const progress = Math.min(100, Math.max(0, ((100 - props.health) / 30) * 100));
+  const main = text.date(when);
+
+  return (
+    <div className="forecast" role="group" aria-label={text.label(props.name, main)}>
+      <ForecastIcon />
+      <span className="forecast-main">{main}</span>
+      <span className="forecast-chip">{text.within(left)}</span>
+      <span className="forecast-sub">{text.loss(formatPoints(t, f.lossPerYear))}</span>
+      <span
+        className="forecast-track"
+        aria-hidden="true"
+        style={{ "--p": `${progress}%` } as CSSProperties}
+      >
+        <span className="forecast-knob" />
+      </span>
+    </div>
+  );
+}
+
+/** Courbe qui descend vers une ligne pointillée (à plat : pas d'usure). */
+function ForecastIcon(props: { flat?: boolean }) {
+  return (
+    <svg className="forecast-icon" viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M2 16.5h16" strokeDasharray="2 2" />
+      <path d={props.flat ? "M2 7c4 0 5 0 8 0s4 0 8 0" : "M2 4c4 0 6 1.5 8 4.5S14 14 18 15"} />
+      {!props.flat && <circle cx="18" cy="15" r="1.6" />}
+    </svg>
   );
 }
