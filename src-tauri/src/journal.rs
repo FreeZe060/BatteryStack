@@ -660,6 +660,7 @@ mod tests {
             health: None,
             best_hours: None,
             latest_hours: None,
+            forecast: None,
         }
     }
 
