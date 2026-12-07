@@ -11,7 +11,7 @@
 import { createContext, createElement, type ReactNode, useContext, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { DeviceKind } from "./api";
+import type { DeviceKind, WidgetTheme } from "./api";
 
 export type Lang = "fr" | "en";
 /** Valeur enregistrée dans les réglages : « auto » suit Windows. */
@@ -97,6 +97,27 @@ const fr = {
     title: "Widget dans la barre des tâches",
     description:
       "Une pastille par appareil, à gauche de l'horloge, au lieu d'une icône par appareil dans la zone de notification.",
+  },
+  widgetTheme: {
+    title: "Thème du widget",
+    description:
+      "Les couleurs des pastilles. Sous le seuil d'alerte, le chiffre reste rouge, quel que soit le thème.",
+    names: {
+      classic: "Classique",
+      accent: "Accent Windows",
+      neon: "Néon",
+      mono: "Mono",
+      wallpaper: "Fond d'écran",
+    } as Record<WidgetTheme, string>,
+    hints: {
+      classic: "Vert, jaune ou rouge selon le niveau",
+      accent: "La couleur choisie dans Windows",
+      neon: "Couleurs vives qui brillent",
+      mono: "Une seule couleur, tout en sobriété",
+      wallpaper: "La teinte dominante de ton fond d'écran",
+    } as Record<WidgetTheme, string>,
+    /** Fond d'écran illisible (format inconnu, diaporama…). */
+    wallpaperFallback: "Fond d'écran illisible : on prend l'accent",
   },
   language: {
     title: "Langue",
@@ -391,6 +412,26 @@ const en: Messages = {
     title: "Taskbar widget",
     description:
       "One pill per device, left of the clock, instead of one icon per device in the notification area.",
+  },
+  widgetTheme: {
+    title: "Widget theme",
+    description:
+      "The colors of the pills. Below the alert threshold, the number stays red whatever the theme.",
+    names: {
+      classic: "Classic",
+      accent: "Windows accent",
+      neon: "Neon",
+      mono: "Mono",
+      wallpaper: "Wallpaper",
+    },
+    hints: {
+      classic: "Green, yellow or red by level",
+      accent: "The color picked in Windows",
+      neon: "Bright colors that glow",
+      mono: "One color, nothing more",
+      wallpaper: "The main color of your wallpaper",
+    },
+    wallpaperFallback: "Wallpaper unreadable: using the accent",
   },
   language: {
     title: "Language",

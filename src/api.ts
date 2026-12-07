@@ -45,6 +45,8 @@ export type Settings = {
   /** Raccourci global du résumé, ex. « Ctrl+Alt+B ». Vide : désactivé. */
   summaryShortcut: string;
   taskbarWidget: boolean;
+  /** Couleurs du widget (voir src-tauri/src/widget/theme.rs). */
+  widgetTheme: WidgetTheme;
   /** Langue de l'interface : « auto » suit Windows (voir src/i18n.ts). */
   language: LanguageChoice;
   /** Notification du dimanche soir qui résume la semaine. */
@@ -140,6 +142,37 @@ export type UnknownDevice = {
 };
 
 /** Liste les appareils branchés non reconnus. Rien n'est envoyé. */
+/** Thèmes du widget de la barre des tâches. */
+export type WidgetTheme = "classic" | "accent" | "neon" | "mono" | "wallpaper";
+
+/** Couleurs d'un thème telles que le widget les dessine (« #rrggbb »). */
+export type ThemePreview = {
+  text: string;
+  /** null : le pictogramme prend la couleur du niveau. */
+  picto: string | null;
+  good: string;
+  warning: string;
+  critical: string;
+  bolt: string;
+  /** null : la piste prend la couleur du niveau. */
+  track: string | null;
+  trackAlpha: number;
+  /** Intensité du halo (néon), 0 sinon. */
+  glow: number;
+  /** Le pourcentage prend la couleur du niveau. */
+  tintedText: boolean;
+};
+
+export type WidgetPreviews = Record<WidgetTheme, ThemePreview> & {
+  /** Barre des tâches claire. */
+  light: boolean;
+  hasAccent: boolean;
+  hasWallpaper: boolean;
+};
+
+/** Couleurs de chaque thème, calculées par Rust avec l'accent et le fond d'écran actuels. */
+export const getWidgetPreviews = () => invoke<WidgetPreviews>("get_widget_previews");
+
 export const scanUnknownDevices = () => invoke<UnknownDevice[]>("scan_unknown_devices");
 /** Ouvre l'issue préremplie dans le navigateur (seulement sur le dépôt). */
 export const openDeviceReport = (url: string) => invoke<void>("open_device_report", { url });
