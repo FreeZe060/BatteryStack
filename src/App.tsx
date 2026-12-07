@@ -23,6 +23,7 @@ import {
   saveSettings,
   setAutostart as setAutostartEnabled,
 } from "./api";
+import Compare from "./Compare";
 import Devices from "./Devices";
 import { DeviceCard } from "./components/DeviceCard";
 import { KnownDeviceRow } from "./components/KnownDeviceRow";
@@ -58,7 +59,12 @@ function WindowsIcon() {
 const AWAY_PREVIEW = 3;
 
 /** Écran demandé par l'adresse (`index.html#appareils`, voir window.rs). */
-const viewFromHash = (): View => (window.location.hash === "#appareils" ? "appareils" : "reglages");
+const viewFromHash = (): View =>
+  window.location.hash === "#appareils"
+    ? "appareils"
+    : window.location.hash === "#comparer"
+      ? "comparer"
+      : "reglages";
 
 function ChevronIcon() {
   return (
@@ -147,7 +153,7 @@ export default function App() {
   // Chaque changement d'écran repart du haut, et l'adresse suit : un
   // rechargement de la page (F5) garde le même écran.
   useEffect(() => {
-    window.history.replaceState(null, "", view === "appareils" ? "#appareils" : "#");
+    window.history.replaceState(null, "", view === "reglages" ? "#" : `#${view}`);
     // Sauf si l'écran doit s'ouvrir sur « Contribuer » (Devices s'en charge).
     if (!(view === "appareils" && focusReport)) window.scrollTo(0, 0);
   }, [view]);
@@ -235,6 +241,10 @@ export default function App() {
         focusReport={focusReport}
       />
     );
+  }
+
+  if (view === "comparer") {
+    return <Compare known={known} health={health} onBack={() => setView("reglages")} />;
   }
 
   const away = known.filter((d) => !d.connected);
@@ -371,6 +381,13 @@ export default function App() {
           devices={[...devices, ...known.filter((k) => !devices.some((d) => d.id === k.id))]}
           health={health}
         />
+        <button type="button" className="card nav-row compare-nav" onClick={() => setView("comparer")}>
+          <span>
+            <span className="setting-title">{t.compare.navTitle}</span>
+            <span className="setting-description">{t.compare.navDescription}</span>
+          </span>
+          <ChevronIcon />
+        </button>
       </Section>
 
       <Section title={t.sections.alerts}>
