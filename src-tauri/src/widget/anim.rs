@@ -285,6 +285,7 @@ mod tests {
             kind,
             percent,
             charging,
+            mic_muted: false,
         }
     }
 
