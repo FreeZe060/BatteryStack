@@ -5,6 +5,7 @@
 //! - `autostart.rs` : lancement au démarrage de Windows (registre) ;
 //! - `sources/`    : lecture des batteries (Bluetooth aujourd'hui, marques plus tard) ;
 //! - `estimate.rs` : temps restant « à ton rythme », appris sur l'historique ;
+//! - `firmware.rs` : version du firmware de chaque appareil, notée par les sources ;
 //! - `game_mode.rs` : retenir les notifications pendant le plein écran ;
 //! - `health.rs`  : santé de la batterie, autonomie par charge mois après mois ;
 //! - `energy.rs`  : bilan énergie, recharges, kWh et habitudes de charge ;
@@ -33,6 +34,7 @@ mod commands;
 mod contribute;
 mod energy;
 mod estimate;
+mod firmware;
 mod game_mode;
 mod health;
 mod history;
