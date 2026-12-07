@@ -939,6 +939,176 @@ h1 {
   background-color: var(--backdrop);
 }
 
+/* --- Thème du widget ----------------------------------------------------- */
+/* Une tuile par thème : un bout de barre des tâches (sombre ou claire, comme
+   la vraie) avec deux pastilles dans les couleurs du thème, puis son nom. */
+
+.theme-picker {
+  --bar: #202020;
+  --bar-edge: rgb(255 255 255 / 0.06);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-2);
+}
+.theme-picker.light-bar {
+  --bar: #eeeeee;
+  --bar-edge: rgb(0 0 0 / 0.06);
+}
+.theme-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-1) var(--space-1) var(--space-2);
+  border-radius: var(--radius-card);
+  background: var(--control);
+  border: 1px solid var(--control-stroke);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.theme-option:hover {
+  background: var(--control-hover);
+}
+.theme-option:has(input:checked) {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.theme-option:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.theme-option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Le bout de barre des tâches. */
+.theme-stage {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  height: 40px;
+  margin-bottom: var(--space-1);
+  padding: 0 var(--space-1);
+  border-radius: calc(var(--radius-card) - 3px);
+  background: var(--bar);
+  box-shadow: inset 0 1px 0 var(--bar-edge);
+  overflow: hidden;
+}
+.theme-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 5px;
+}
+.theme-chip-picto {
+  display: flex;
+  color: var(--picto);
+}
+.theme-chip-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.theme-chip-number {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  line-height: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.theme-chip-bolt {
+  width: 6px;
+  height: 10px;
+  fill: var(--bolt);
+}
+.theme-chip-gauge {
+  position: relative;
+  height: 2px;
+  border-radius: 1px;
+  overflow: hidden;
+}
+/* La piste : la couleur du thème à faible opacité. */
+.theme-chip-gauge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--track);
+  opacity: var(--track-alpha);
+}
+.theme-chip-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--percent);
+  border-radius: 1px;
+  background: var(--level);
+}
+/* Néon : le même halo que le widget, flou autour du trait et des chiffres. */
+.theme-chip.glow .theme-chip-picto,
+.theme-chip.glow .theme-chip-number {
+  filter: drop-shadow(0 0 calc(3px * var(--glow)) var(--level));
+}
+.theme-chip.glow .theme-chip-gauge {
+  overflow: visible;
+}
+.theme-chip.glow .theme-chip-fill {
+  box-shadow: 0 0 calc(5px * var(--glow)) var(--level);
+}
+/* Thème choisi : ses jauges se remplissent, comme un widget qui s'allume. */
+.theme-option:has(input:checked) .theme-chip-fill {
+  animation: theme-fill 0.7s var(--ease);
+}
+@keyframes theme-fill {
+  from {
+    width: 0;
+  }
+}
+
+.theme-name {
+  padding: 0 var(--space-1);
+  font-weight: 600;
+}
+.theme-hint {
+  padding: 0 var(--space-1);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.theme-check {
+  position: absolute;
+  top: calc(var(--space-1) + 50px);
+  right: var(--space-2);
+  width: 16px;
+  height: 16px;
+  padding: 1px;
+  border-radius: 50%;
+  background: var(--accent);
+  fill: none;
+  stroke: var(--on-accent);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 0.15s,
+    transform 0.3s var(--ease);
+}
+.theme-option:has(input:checked) .theme-check {
+  opacity: 1;
+  transform: none;
+}
+
 /* ------------------------------------------------------------------------ */
 /* Micro-animations                                                         */
 /* ------------------------------------------------------------------------ */
