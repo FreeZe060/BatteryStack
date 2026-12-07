@@ -33,6 +33,7 @@ BatteryStack lit la batterie directement sur le dongle USB ou auprès de Windows
 - **Indicateur de charge** : un petit éclair sur l'icône pendant la charge.
 - **Mode jeu** : aucune notification pendant un jeu, une vidéo ou une présentation en plein écran. Elles arrivent regroupées à la sortie.
 - **Ctrl+Alt+B** (modifiable) ouvre un panneau en verre avec toutes les batteries d'un coup.
+- **Ctrl+Alt+V** (modifiable) fait dire à Windows « Casque, 40 pour cent. Souris, 15 pour cent. », pratique en jeu sans quitter l'écran.
 - **Historique sur 7 jours** : courbe de batterie par appareil, autonomie réelle, nombre de recharges et tendance d'usure.
 - **Signaler un appareil manquant en un clic** : « Tous les appareils » > Contribuer liste les appareils branchés que BatteryStack ne sait pas encore lire et ouvre une issue GitHub préremplie avec leurs identifiants USB. Tu la relis et l'envoies toi-même ; ni numéro de série, ni nom d'utilisateur.
 - **Fenêtre de réglages** au style de Windows 11 : fond Mica natif, thèmes clair et sombre, utilisable au clavier, contraste élevé pris en charge.
