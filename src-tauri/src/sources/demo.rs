@@ -85,8 +85,11 @@ fn demo_device(
     percent: u8,
     charging: Option<bool>,
 ) -> Device {
+    let id = format!("demo:{key}");
+    // Une version de firmware factice, pour le journal des appareils.
+    crate::firmware::note(&id, "v1.04");
     Device {
-        id: format!("demo:{key}"),
+        id,
         name: name.to_string(),
         percent,
         source: "demo",
