@@ -4597,3 +4597,115 @@ html.mica .diag-dot {
   line-height: 16px;
   color: var(--text-secondary);
 }
+
+/* Emplacement des dongles : le chemin PC → hub → dongle, maillon fautif en
+   orange, puis les voisins du hub en puces (gourmands en orange). */
+.diag-place {
+  --diag: var(--accent);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  animation: page-in 0.3s var(--ease) both;
+  animation-delay: calc(var(--i) * 50ms + 120ms);
+}
+.diag-place + .diag-place {
+  border-top: 1px solid var(--divider);
+}
+.diag-place-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.diag-place-head .known-text {
+  flex: 1;
+}
+.diag-path {
+  display: flex;
+  align-items: center;
+  margin-top: var(--space-3);
+}
+.diag-node {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  background: var(--subtle);
+  border: 1px solid var(--layer-stroke);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+.diag-node small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+.diag-node.warn {
+  background: color-mix(in srgb, var(--warning-fill) 16%, transparent);
+  border-color: color-mix(in srgb, var(--warning-fill) 45%, transparent);
+  color: var(--warning);
+}
+.diag-node.warn small {
+  color: var(--warning);
+}
+.diag-node.dongle {
+  padding: 0 6px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.diag-node svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.diag-node .wave {
+  animation: beacon 2.4s var(--ease) infinite;
+}
+.diag-link {
+  flex: 1;
+  min-width: 16px;
+  max-width: 72px;
+  height: 2px;
+  margin: 0 4px;
+  border-radius: 1px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--control-strong) 0 4px,
+    transparent 4px 7px
+  );
+  background-size: 14px 2px;
+  animation: diag-flow 1.2s linear infinite;
+}
+@keyframes diag-flow {
+  to {
+    background-position: 14px 0;
+  }
+}
+.diag-neighbors {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+}
+.diag-neighbors li {
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--subtle);
+  font-size: 11px;
+  line-height: 20px;
+  color: var(--text-secondary);
+}
+.diag-neighbors li.heavy {
+  background: color-mix(in srgb, var(--warning-fill) 14%, transparent);
+  color: var(--warning);
+}
+.diag-none.muted {
+  color: var(--text-secondary);
+}
