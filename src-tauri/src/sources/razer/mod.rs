@@ -196,6 +196,18 @@ pub mod hid {
                     continue;
                 };
                 if let Some(percent) = read_battery(&handle, model.transaction_id) {
+                    // Version du firmware : demandée une seule fois par
+                    // session (une question de plus à la radio), sinon le
+                    // numéro de révision USB du dongle.
+                    let id = device_id(model);
+                    if crate::firmware::get(&id).is_none() {
+                        match query(&handle, model.transaction_id, protocol::GET_FIRMWARE)
+                            .and_then(|args| protocol::firmware_version(&args))
+                        {
+                            Some(version) => crate::firmware::note(&id, version),
+                            None => crate::firmware::note_hid(api, &id, &path),
+                        }
+                    }
                     self.working_path.insert(model.key, path);
                     devices.push(Device {
                         id: device_id(model),
