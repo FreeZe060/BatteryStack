@@ -8,7 +8,7 @@
     "dev:demo": "tauri dev -- -- --demo",
     "build": "tsc && vite build",
     "tauri": "tauri",
-    "test:scripts": "node --test scripts/autonomy.test.mjs"
+    "test:scripts": "node --test scripts/autonomy.test.mjs scripts/firmware.test.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

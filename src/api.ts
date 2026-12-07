@@ -53,6 +53,8 @@ export type Settings = {
   notifyAnomaly: boolean;
   /** Date d'achat et garantie de certains appareils : identifiant → achat. */
   purchases: Record<string, Purchase>;
+  /** Alertes collectives de firmware (télécharge un fichier public par jour). */
+  communityAlerts: boolean;
 };
 
 /** Achat d'un appareil (voir src-tauri/src/warranty.rs). */
@@ -313,3 +315,44 @@ export const onPeekHidden = (cb: () => void): Promise<UnlistenFn> =>
   listen<null>("peek-hidden", () => cb());
 /** Hauteur du contenu, pour que Rust ajuste la fenêtre. */
 export const fitPeek = (height: number) => invoke<void>("peek_fit", { height });
+/**
+ * Alerte collective de firmware qui concerne un de tes appareils (voir
+ * src-tauri/src/fw_alerts.rs et scripts/firmware.mjs).
+ * - `upcoming` : la version signalée est plus récente que la tienne ;
+ * - `installed` : c'est ta version.
+ */
+export type FirmwareAlert = {
+  deviceId: string;
+  deviceName: string;
+  kind: DeviceKind;
+  connected: boolean;
+  /** Version installée sur ton appareil. */
+  installed: string;
+  stance: "upcoming" | "installed";
+  key: string;
+  name: string;
+  /** Version signalée. */
+  firmware: string;
+  /** Version précédente mesurée. */
+  before: string;
+  /** Baisse de l'autonomie médiane, en %. */
+  drop: number;
+  /** Utilisateurs mesurés sur la version signalée, et avant. */
+  reports: number;
+  beforeReports: number;
+  /** Heures par charge : médiane sur la version signalée, et avant. */
+  median: number;
+  beforeMedian: number;
+  /** Utilisateurs mesurés avant et après leur mise à jour. */
+  pairs: number;
+  severity: string;
+};
+
+export type FirmwareAlerts = {
+  enabled: boolean;
+  /** Date ISO du fichier public, `null` s'il n'a jamais été téléchargé. */
+  updated: string | null;
+  alerts: FirmwareAlert[];
+};
+
+export const getFirmwareAlerts = () => invoke<FirmwareAlerts>("get_firmware_alerts");

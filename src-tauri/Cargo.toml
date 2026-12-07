@@ -64,6 +64,8 @@ windows = { version = "0.61", features = [
   "Win32_UI_Shell",
   "Win32_UI_Shell_PropertiesSystem",
   "Win32_UI_WindowsAndMessaging",
+  # Téléchargement du fichier public des alertes de firmware (fw_alerts.rs).
+  "Web_Http",
 ] }
 # Lecture et écriture du registre, pour le lancement au démarrage
 # (voir `src/autostart.rs`). Déjà utilisé par Tauri : rien de plus à compiler.

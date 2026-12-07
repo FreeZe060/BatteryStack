@@ -41,6 +41,7 @@ Si tu viens de Node : `src-tauri/` joue le rôle d'un back qui tourne en continu
 | `settings.rs` | réglages lus et écrits en JSON (testé) | non |
 | `i18n.rs` | langue de l'interface : celle de Windows (`GetUserDefaultUILanguage`) ou celle forcée dans les réglages ; `tr("…", "…")` choisit le texte (choix testé) | non |
 | `commands.rs` | fonctions appelées par React avec `invoke()` | non |
+| `fw_alerts.rs` | alertes collectives de firmware : autonomie comptée version par version (`firmware-alerts.json`), lignes ajoutées au partage du comparateur, téléchargement quotidien de `data/firmware.json` (client HTTP WinRT), alertes « attends avant la mise à jour » / « ta version écourte l'autonomie », une notification par modèle et version (logique testée) | en partie |
 | `contribute.rs` | base participative : liste les appareils HID branchés qu'aucune source ne lit (hors Bluetooth), prépare le rapport et l'adresse d'issue GitHub préremplie, et n'ouvre que cette adresse (`ShellExecuteW`) ; tout est testé sauf l'énumération HID | en partie |
 | `widget/render.rs` | dessin du widget : pastilles en verre, pictogramme, pourcentage, jauge (testé sans Windows) | non |
 | `widget/win32.rs` | fenêtre native du widget : position, premier plan, plein écran, souris | oui |

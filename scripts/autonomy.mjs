@@ -19,8 +19,9 @@
 //
 // Tout est pur et testé (scripts/autonomy.test.mjs) sauf `fetchIssues` et `main`.
 import { mkdir, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { firmwareReport } from "./firmware.mjs";
 
 export const FORMAT = 1;
 export const LABEL = "autonomy";
@@ -215,6 +216,11 @@ async function main() {
   console.log(
     `${issues.length} issues, ${measurements.length} mesures valides, ${data.models.length} modèles → ${out}`,
   );
+  // Alertes collectives de firmware (scripts/firmware.mjs), à côté.
+  const firmwareOut = join(dirname(out), "firmware.json");
+  const firmware = firmwareReport(measurements);
+  await writeFile(firmwareOut, `${JSON.stringify(firmware)}\n`);
+  console.log(`${firmware.alerts.length} alertes de firmware → ${firmwareOut}`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

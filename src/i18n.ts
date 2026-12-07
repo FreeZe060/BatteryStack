@@ -600,6 +600,34 @@ const fr = {
     unmuteApp: (name: string) => `Réactiver le micro pour ${name}`,
     mutedHint: "Les applis reçoivent du silence.",
   },
+  /** Alertes collectives de firmware (écran « Comparer » et réglages). */
+  firmware: {
+    sectionTitle: "Alertes firmware",
+    settingTitle: "Alertes de la communauté",
+    settingDescription:
+      "Préviens-moi quand une version de firmware écourte l'autonomie de mes appareils chez les autres utilisateurs. Un fichier public est téléchargé une fois par jour, rien n'est envoyé.",
+    upcomingTitle: (v: string) => `Attends avant la ${v}`,
+    installedTitle: (v: string) => `Ta version ${v} écourte l'autonomie`,
+    upcomingAdvice: (mine: string) =>
+      `Reste sur la ${mine} pour l'instant : coupe la mise à jour automatique dans le logiciel de la marque. L'alerte disparaîtra quand une version corrigera le tir.`,
+    installedAdvice: (before: string) =>
+      before
+        ? `Ta batterie n'y est pour rien. Une version plus récente, ou un retour à la ${before} si le logiciel de la marque le permet, devrait te rendre l'autonomie.`
+        : "Ta batterie n'y est pour rien. Une version plus récente devrait te rendre l'autonomie.",
+    drop: (p: number) => `−${p} %`,
+    dropLabel: (p: number, from: string, to: string) =>
+      `L'autonomie médiane passe de ${from} à ${to}, soit ${p} % de moins.`,
+    versionLabel: (v: string) => `Version ${v}`,
+    yours: "toi",
+    evidence: (after: number, before: number) =>
+      `${after} utilisateurs mesurés sur cette version, ${before} avant`,
+    pairs: (n: number) =>
+      n === 1 ? "1 a mesuré avant et après sa mise à jour" : `${n} ont mesuré avant et après leur mise à jour`,
+    clear: "Aucune alerte de firmware pour tes appareils.",
+    clearNever: "Les alertes de firmware arrivent au prochain téléchargement de la base.",
+    off: "Alertes de firmware coupées dans les réglages.",
+    disconnected: "non connecté",
+  },
 };
 
 export type Messages = typeof fr;
@@ -1125,6 +1153,31 @@ const en: Messages = {
     muteApp: (name) => `Mute the mic for ${name}`,
     unmuteApp: (name) => `Unmute the mic for ${name}`,
     mutedHint: "Apps receive silence.",
+  },
+  firmware: {
+    sectionTitle: "Firmware alerts",
+    settingTitle: "Community alerts",
+    settingDescription:
+      "Warn me when a firmware version shortens my devices' battery life for other users. A public file is downloaded once a day, nothing is sent.",
+    upcomingTitle: (v) => `Hold off on ${v}`,
+    installedTitle: (v) => `Your version ${v} shortens battery life`,
+    upcomingAdvice: (mine) =>
+      `Stay on ${mine} for now: turn off automatic updates in the brand's software. This alert goes away once a version fixes it.`,
+    installedAdvice: (before) =>
+      before
+        ? `It's not your battery. A newer version, or going back to ${before} if the brand's software allows it, should bring the battery life back.`
+        : "It's not your battery. A newer version should bring the battery life back.",
+    drop: (p) => `−${p}%`,
+    dropLabel: (p, from, to) => `Median battery life goes from ${from} to ${to}, ${p}% less.`,
+    versionLabel: (v) => `Version ${v}`,
+    yours: "you",
+    evidence: (after, before) => `${after} users measured on this version, ${before} before`,
+    pairs: (n) =>
+      n === 1 ? "1 measured before and after updating" : `${n} measured before and after updating`,
+    clear: "No firmware alerts for your devices.",
+    clearNever: "Firmware alerts arrive with the next database download.",
+    off: "Firmware alerts are off in the settings.",
+    disconnected: "not connected",
   },
 };
 

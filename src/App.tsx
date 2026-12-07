@@ -519,6 +519,17 @@ export default function App() {
               />
             }
           />
+          <SettingRow
+            title={t.firmware.settingTitle}
+            description={t.firmware.settingDescription}
+            control={
+              <Switch
+                label={t.firmware.settingTitle}
+                checked={settings.communityAlerts}
+                onChange={(on) => update({ communityAlerts: on })}
+              />
+            }
+          />
         </div>
       </Section>
 

@@ -26,6 +26,7 @@ import {
   sharedOn,
 } from "./autonomy";
 import { BackIcon } from "./Devices";
+import FirmwareAlertsSection, { useFirmwareAlerts } from "./FirmwareAlerts";
 import { Pictogram } from "./components/Pictogram";
 import { Section } from "./components/controls";
 import { useT } from "./i18n";
@@ -77,6 +78,8 @@ export default function Compare(props: {
   const [shown, setShown] = useState(PAGE);
   const [shared, setShared] = useState(sharedOn);
   const [notice, setNotice] = useState<{ id: string; text: string; error?: boolean } | null>(null);
+
+  const firmware = useFirmwareAlerts();
 
   const load = (force: boolean) => {
     setLoading(true);
@@ -144,6 +147,8 @@ export default function Compare(props: {
           </p>
         </div>
       </header>
+
+      <FirmwareAlertsSection data={firmware} />
 
       <Section title={t.compare.mineTitle}>
         {mine.length === 0 ? (
