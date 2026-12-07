@@ -82,6 +82,17 @@ export type HealthView = {
   health: number | null;
   bestHours: number | null;
   latestHours: number | null;
+  /** Prévision de fin de vie ; null avant trois mois mesurés. */
+  forecast: HealthForecast | null;
+};
+
+/** Tendance de l'autonomie prolongée jusqu'à 70 % de la meilleure. */
+export type HealthForecast = {
+  /** Points de santé perdus par an à ce rythme (0 : elle ne s'use pas). */
+  lossPerYear: number;
+  /** « 2028-03 » : mois du passage sous 70 % ; null si pas d'usure ou pas avant 10 ans. */
+  belowMonth: string | null;
+  alreadyBelow: boolean;
 };
 
 export const getHealth = () => invoke<Record<string, HealthView>>("get_health");
