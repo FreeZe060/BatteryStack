@@ -227,6 +227,23 @@ const fr = {
     barTitle: (month: string, h: string, used: number) =>
       `${month} : ${h} par charge (${used} h d'usage mesurées)`,
     barPending: (month: string) => `${month} : pas encore assez d'usage`,
+    forecast: {
+      /** « mars 2028 » est déjà formaté. */
+      date: (month: string) => `Sous 70 % vers ${month}`,
+      /** Compte à rebours court : « dans 15 mois », puis « dans 3 ans ». */
+      within: (months: number) => {
+        if (months <= 1) return "le mois prochain";
+        if (months < 24) return `dans ${months} mois`;
+        return `dans ${Math.round(months / 12)} ans`;
+      },
+      loss: (points: string) => `à ce rythme, −${points} points de santé par an`,
+      far: "Pas sous 70 % avant 10 ans à ce rythme",
+      stable: "Aucune usure mesurable pour l'instant",
+      below: "Déjà sous 70 % de sa meilleure autonomie : fin de vie",
+      belowHint: "Une batterie sous 70 % est dite en fin de vie par les fabricants.",
+      waiting: "Prévision de fin de vie dès 3 mois mesurés",
+      label: (name: string, text: string) => `Prévision pour ${name} : ${text}`,
+    },
   },
 
   energy: {
@@ -586,6 +603,21 @@ const en: Messages = {
     chartLabel: (name) => `${name} runtime per charge, month by month`,
     barTitle: (month, h, used) => `${month}: ${h} per charge (${used} h of use measured)`,
     barPending: (month) => `${month}: not enough use yet`,
+    forecast: {
+      date: (month) => `Below 70% around ${month}`,
+      within: (months) => {
+        if (months <= 1) return "next month";
+        if (months < 24) return `in ${months} months`;
+        return `in ${Math.round(months / 12)} years`;
+      },
+      loss: (points) => `at this pace, −${points} health points a year`,
+      far: "Not below 70% within 10 years at this pace",
+      stable: "No measurable wear so far",
+      below: "Already below 70% of its best runtime: end of life",
+      belowHint: "Manufacturers consider a battery below 70% to be at end of life.",
+      waiting: "End-of-life forecast after 3 measured months",
+      label: (name, text) => `Forecast for ${name}: ${text}`,
+    },
   },
 
   energy: {
