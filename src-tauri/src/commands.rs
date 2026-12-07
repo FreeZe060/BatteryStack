@@ -227,3 +227,19 @@ pub async fn open_device_report(url: String) -> Result<(), String> {
     }
     contribute::open_url(&url)
 }
+
+/// Partage la mesure d'autonomie d'un appareil avec le comparateur : ouvre
+/// l'issue préremplie dans le navigateur (voir `compare.rs`). L'adresse est
+/// fabriquée ici à partir du registre de santé, la page ne choisit que
+/// l'appareil.
+#[tauri::command]
+pub async fn share_autonomy(state: State<'_, AppState>, id: String) -> Result<(), String> {
+    let share = state
+        .autonomy_share(&id)
+        .ok_or_else(|| "pas encore de mesure".to_string())?;
+    let env = contribute::Env {
+        app_version: env!("CARGO_PKG_VERSION").to_string(),
+        windows: String::new(),
+    };
+    contribute::open_url(&crate::compare::issue_url(&share, &env))
+}

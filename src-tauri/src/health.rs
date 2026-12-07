@@ -108,6 +108,11 @@ impl Health {
         self.devices.insert(id.to_string(), months);
     }
 
+    /// Les mois d'un appareil (partage vers le comparateur, `compare.rs`).
+    pub fn months(&self, id: &str) -> Option<&BTreeMap<String, Month>> {
+        self.devices.get(id)
+    }
+
     /// Oublie un appareil (bouton « Oublier »).
     pub fn forget(&mut self, id: &str) -> bool {
         self.devices.remove(id).is_some()

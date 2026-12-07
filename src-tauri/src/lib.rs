@@ -29,6 +29,7 @@
 mod alerts;
 mod autostart;
 mod commands;
+mod compare;
 mod contribute;
 mod estimate;
 mod game_mode;
@@ -95,7 +96,8 @@ pub fn run() {
             commands::get_autostart,
             commands::set_autostart,
             commands::scan_unknown_devices,
-            commands::open_device_report
+            commands::open_device_report,
+            commands::share_autonomy
         ])
         .setup(move |app| {
             // `--quit` alors qu'aucune instance ne tournait : rien à fermer,
