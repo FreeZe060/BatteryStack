@@ -190,6 +190,7 @@ pub mod hid {
                     Status::Unknown => None,
                 };
                 if let Some(percent) = percent {
+                    crate::firmware::note_hid(api, &id, &path);
                     devices.push(Device {
                         id,
                         name: model.name.to_string(),
