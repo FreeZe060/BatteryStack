@@ -35,7 +35,7 @@ BatteryStack reads the battery straight from the USB dongle or from Windows, and
 - **Ctrl+Alt+B** (configurable) opens a glass panel with every battery at once.
 - **7-day history**: battery curve per device, real-world battery life, number of charges and a wear trend.
 - **Report a missing device in one click**: "All devices" > Contribute lists the plugged-in devices BatteryStack can't read yet and opens a prefilled GitHub issue with their USB IDs. You review it and send it yourself; no serial number, no user name.
-- **Local API for your other tools**: Rainmeter, Stream Deck, Home Assistant or a script can read your batteries over a small read-only HTTP API (off by default, localhost only unless you allow your network). The settings write ready-to-copy examples with your own devices. See [docs/local-api.md](docs/local-api.md).
+- **Local API for your other tools**: Rainmeter, Stream Deck, Home Assistant or a script can read your batteries over a small read-only HTTP API (off by default, localhost only unless you allow your network). The settings write ready-to-copy examples with your own devices, and a [Stream Deck plugin](integrations/streamdeck/README.md) puts a battery on a key. See [docs/local-api.md](docs/local-api.md).
 - **Settings window** in the Windows 11 style: native Mica background, light and dark themes, keyboard accessible, high contrast supported.
 
 <table>
