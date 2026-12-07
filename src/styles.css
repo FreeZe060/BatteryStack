@@ -2592,3 +2592,261 @@ html.summary-window:not(.mica) {
     background: Highlight;
   }
 }
+
+/* ------------------------------------------------------------------------ */
+/* Bilan énergie (components/EnergyReport.tsx)                              */
+/* ------------------------------------------------------------------------ */
+
+/* En haut, l'électricité en kWh (dégradé vert « énergie », pour ne pas se
+   confondre avec le bilan de la semaine en accent) et une barre par mois
+   pour les recharges. Puis une ligne par appareil : deux habitudes et la
+   jauge de durée de vie, pleine jusqu'à « à ce rythme », en pointillés
+   jusqu'à « habitudes idéales ». */
+.energy-empty {
+  margin: 0;
+  padding: var(--space-4);
+}
+.energy-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-4) var(--space-3);
+}
+.energy-total {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.energy-number {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  background: linear-gradient(180deg, var(--text) 10%, var(--good-fill));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.energy-label {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.energy-phones {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: var(--space-2);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text);
+}
+.energy-phones svg {
+  flex: none;
+  color: var(--good);
+}
+.energy-months {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 76px;
+  flex: none;
+}
+.energy-month {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  width: 20px;
+  height: 100%;
+}
+.energy-count {
+  font-size: 10px;
+  line-height: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+}
+.energy-bar {
+  width: 100%;
+  height: max(3px, calc((100% - 32px) * var(--h) / 100%));
+  border-radius: 4px 4px 2px 2px;
+  background: var(--good-fill);
+  opacity: 0.35;
+  transform-origin: bottom;
+  animation: energy-grow 0.5s var(--ease) both;
+  animation-delay: calc(var(--i) * 30ms);
+  transition: opacity 0.15s var(--ease);
+}
+@keyframes energy-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.energy-month.idle .energy-bar {
+  background: var(--subtle);
+  opacity: 1;
+}
+.energy-month.current .energy-bar,
+.energy-month:hover .energy-bar {
+  opacity: 1;
+}
+.energy-month.current .energy-count {
+  color: var(--text);
+  font-weight: 600;
+}
+.energy-month-name {
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--text-tertiary);
+}
+.energy-month.current .energy-month-name {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.energy-devices {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-4);
+}
+.energy-device {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--divider);
+}
+.energy-device.good {
+  --tone: var(--good);
+  --tone-fill: var(--good-fill);
+}
+.energy-device.warning {
+  --tone: var(--warning);
+  --tone-fill: var(--warning-fill);
+}
+.energy-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.energy-head .device-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Deux habitudes côte à côte, avec une pastille de la couleur du verdict. */
+.energy-habits {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+}
+.energy-habits > div {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--subtle);
+}
+.energy-habits dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.energy-habits dt::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--good-fill);
+}
+.energy-habits .warning dt::before {
+  background: var(--warning-fill);
+}
+.energy-habits dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.energy-habits .warning dd {
+  color: var(--warning);
+}
+
+/* Jauge de durée de vie : la piste entière = habitudes idéales. */
+.energy-life {
+  margin-top: var(--space-3);
+}
+.energy-life-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.energy-life-head strong {
+  font-size: 14px;
+  color: var(--tone);
+}
+.energy-life-track {
+  position: relative;
+  height: 8px;
+  margin: 6px 0 0;
+  border-radius: 4px;
+  border: 1px dashed var(--text-tertiary);
+  background: transparent;
+}
+.energy-life-fill {
+  position: absolute;
+  inset: -1px auto -1px -1px;
+  width: calc(var(--life) + 1px);
+  border-radius: 4px;
+  background: var(--tone-fill);
+  transform-origin: left;
+  animation: energy-fill 0.7s var(--ease) both;
+}
+@keyframes energy-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+.energy-life-ideal {
+  position: absolute;
+  right: 0;
+  top: 12px;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+.energy-life-lost {
+  margin: 4px 0 0;
+  padding-right: 88px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.energy-tip {
+  margin: var(--space-2) 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.energy-note {
+  margin: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-top: 1px solid var(--divider);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-tertiary);
+}
+@media (forced-colors: active) {
+  .energy-bar,
+  .energy-life-fill {
+    background: Highlight;
+  }
+}
