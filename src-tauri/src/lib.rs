@@ -10,6 +10,7 @@
 //! - `history.rs` : historique de 7 jours pour les courbes des réglages ;
 //! - `i18n.rs`    : langue de l'interface (français ou anglais) ;
 //! - `known.rs`   : appareils déjà vus, affichés « Non connecté » quand ils disparaissent ;
+//! - `local_api/` : API HTTP locale en lecture seule (Rainmeter, Stream Deck, Home Assistant) ;
 //! - `report.rs`   : rapport de fin de semaine (réglages et notification du dimanche soir) ;
 //! - `poller.rs`   : boucle qui lit les batteries toutes les N secondes ;
 //! - `tray.rs`     : icône de la zone de notification, infobulle, menu ;
@@ -37,6 +38,7 @@ mod history;
 mod i18n;
 mod icon;
 mod known;
+mod local_api;
 mod poller;
 mod report;
 pub mod settings;
@@ -95,7 +97,8 @@ pub fn run() {
             commands::get_autostart,
             commands::set_autostart,
             commands::scan_unknown_devices,
-            commands::open_device_report
+            commands::open_device_report,
+            commands::get_api_status
         ])
         .setup(move |app| {
             // `--quit` alors qu'aucune instance ne tournait : rien à fermer,
@@ -135,6 +138,9 @@ pub fn run() {
                     ))
                     .show();
             }
+            // API locale (si elle est activée) : elle lit l'état à chaque
+            // requête, elle peut donc démarrer avant la première lecture.
+            local_api::apply(&handle, &settings);
             state.set_settings(settings);
             let history = load_history(&handle);
             state.set_health(load_health(&handle, &history.history));
