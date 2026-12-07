@@ -51,6 +51,8 @@ export type Settings = {
   language: LanguageChoice;
   /** Notification du dimanche soir qui résume la semaine. */
   weeklyReport: boolean;
+  /** Prévenir quand un appareil se vide bien plus vite que d'habitude. */
+  notifyAnomaly: boolean;
 };
 
 /** Un point d'historique : `[horodatage Unix en s, pourcentage, 1 si en charge]`. */
@@ -137,6 +139,22 @@ export type Estimate = {
 
 /** Temps restant des appareils connectés ; un appareil sans estimation n'y est pas. */
 export const getEstimates = () => invoke<Record<string, Estimate>>("get_estimates");
+
+/** Cause probable d'une décharge inhabituelle (voir src-tauri/src/anomaly.rs). */
+export type AnomalyCause = "usage" | "software" | "battery";
+
+/** Un appareil qui se vide bien plus vite que d'habitude. */
+export type Anomaly = {
+  /** Combien de fois plus vite que d'habitude (« 2,5 »). */
+  ratio: number;
+  /** Vitesses en % par heure. */
+  recentRate: number;
+  usualRate: number;
+  cause: AnomalyCause;
+};
+
+/** Décharges inhabituelles des appareils connectés, par identifiant. */
+export const getAnomalies = () => invoke<Record<string, Anomaly>>("get_anomalies");
 
 /** La semaine d'un appareil (voir src-tauri/src/report.rs). */
 export type DeviceWeek = {

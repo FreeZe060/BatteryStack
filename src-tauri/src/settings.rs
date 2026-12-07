@@ -54,6 +54,9 @@ pub struct Settings {
     pub language: crate::i18n::LanguageChoice,
     /// Notification du dimanche soir qui résume la semaine (voir `report.rs`).
     pub weekly_report: bool,
+    /// Prévenir quand un appareil se vide bien plus vite que d'habitude
+    /// (voir `anomaly.rs`).
+    pub notify_anomaly: bool,
 }
 
 impl Default for Settings {
@@ -71,6 +74,7 @@ impl Default for Settings {
             taskbar_widget: false,
             language: crate::i18n::LanguageChoice::Auto,
             weekly_report: true,
+            notify_anomaly: true,
         }
     }
 }
