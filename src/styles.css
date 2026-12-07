@@ -2264,6 +2264,135 @@ html.summary-window:not(.mica) {
   color: var(--text-secondary);
   font-weight: 600;
 }
+/* Prévision de fin de vie, sous les barres : une ligne en verre dépoli,
+   avec le compte à rebours dans une pastille et une frise qui va de la
+   santé actuelle (vert) à 70 % (rouge). */
+.forecast {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  align-items: center;
+  column-gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: 10px var(--space-3) 14px;
+  border-radius: var(--radius-card);
+  background: var(--subtle);
+  border: 1px solid var(--layer-stroke);
+  overflow: hidden;
+  animation: forecast-in 0.45s var(--ease) both;
+  animation-delay: 0.25s;
+}
+.forecast-quiet {
+  display: block;
+  padding: 0;
+  background: none;
+  border: none;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-tertiary);
+}
+.forecast-calm,
+.forecast-end {
+  grid-template-columns: 20px 1fr;
+  padding-bottom: 10px;
+}
+.forecast-icon {
+  grid-row: span 2;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.forecast-icon circle {
+  fill: var(--critical-fill);
+  stroke: none;
+}
+.forecast-calm .forecast-icon,
+.forecast-end .forecast-icon {
+  grid-row: auto;
+}
+.forecast-end .forecast-icon {
+  stroke: var(--critical);
+}
+.forecast-main {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--text);
+}
+.forecast-calm .forecast-main,
+.forecast-end .forecast-main {
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+.forecast-end .forecast-main {
+  color: var(--critical);
+}
+.forecast-sub {
+  grid-column: 2 / -1;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.forecast-chip {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--tone);
+  background: var(--layer-raised);
+  border: 1px solid var(--layer-stroke);
+  white-space: nowrap;
+}
+.forecast-track {
+  position: absolute;
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: 5px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--good-fill),
+    var(--warning-fill) 60%,
+    var(--critical-fill)
+  );
+  opacity: 0.55;
+}
+.forecast-knob {
+  position: absolute;
+  top: 50%;
+  left: var(--p);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--layer-raised);
+  border: 2px solid var(--tone-fill);
+  transform: translate(-50%, -50%);
+  animation: forecast-knob 0.8s var(--ease) both;
+  animation-delay: 0.35s;
+}
+@keyframes forecast-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes forecast-knob {
+  from {
+    left: 0;
+  }
+}
+@media (forced-colors: active) {
+  .forecast-track {
+    background: CanvasText;
+  }
+}
 .health-note {
   margin: var(--space-4) 0 0;
   font-size: 12px;
@@ -2682,6 +2811,137 @@ html.summary-window:not(.mica) {
 }
 
 /* ------------------------------------------------------------------------ */
+/* Décharge inhabituelle (DeviceCard.tsx, AnomalyNote)                      */
+/* ------------------------------------------------------------------------ */
+
+/* Encart en verre teinté sous la jauge : la courbe « pouls » et le titre
+   dans la couleur d'alerte, deux barres qui comparent l'habitude (grise)
+   et maintenant (pleine, qui pulse doucement), puis la cause probable. */
+.anomaly {
+  --tone: var(--warning);
+  --tone-fill: var(--warning-fill);
+  margin-top: var(--space-3);
+  padding: 10px var(--space-3);
+  border-radius: var(--radius-card);
+  border: 1px solid color-mix(in srgb, var(--tone-fill) 35%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--tone-fill) 14%, transparent),
+    color-mix(in srgb, var(--tone-fill) 4%, transparent)
+  );
+  animation: anomaly-in 0.4s var(--ease) both;
+}
+.anomaly.battery {
+  --tone: var(--critical);
+  --tone-fill: var(--critical-fill);
+}
+.anomaly-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.anomaly-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 40;
+  animation: anomaly-trace 1.2s var(--ease) both;
+}
+.anomaly-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.anomaly-title {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--tone);
+}
+.anomaly-rates {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.anomaly-compare {
+  display: grid;
+  gap: 3px;
+  margin: var(--space-2) 0 var(--space-2) 32px;
+}
+.anomaly-bar {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+}
+.anomaly-bar.usual {
+  width: var(--w);
+  background: var(--text-tertiary);
+  opacity: 0.5;
+}
+.anomaly-bar.now {
+  width: 100%;
+  background: var(--tone-fill);
+  transform-origin: left;
+  animation:
+    anomaly-grow 0.7s var(--ease) both 0.15s,
+    anomaly-pulse 2.4s ease-in-out infinite 1s;
+}
+.anomaly-cause {
+  margin: 0 0 0 32px;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--text-secondary);
+}
+.anomaly-cause strong {
+  font-weight: 600;
+  color: var(--text);
+}
+.anomaly-likely {
+  display: block;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+@keyframes anomaly-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes anomaly-trace {
+  from {
+    stroke-dashoffset: 40;
+  }
+}
+@keyframes anomaly-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes anomaly-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (forced-colors: active) {
+  .anomaly {
+    border-color: CanvasText;
+  }
+  .anomaly-bar.now {
+    background: Highlight;
+  }
+}
+
+/* ------------------------------------------------------------------------ */
 /* Garantie (components/Warranty.tsx)                                       */
 /* ------------------------------------------------------------------------ */
 
@@ -2729,6 +2989,10 @@ html.summary-window:not(.mica) {
 }
 .warranty-empty .warranty-icon {
   stroke: var(--text-tertiary);
+}
+.warranty-empty .warranty-body {
+  align-items: flex-start;
+  text-align: left;
 }
 .warranty-empty .link-button {
   margin: 0;
