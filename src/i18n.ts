@@ -89,6 +89,32 @@ const fr = {
     label: "Notification de charge terminée",
     description: "Prévient quand un appareil en charge atteint 100 %, pour le débrancher.",
   },
+  anomaly: {
+    title: "Décharge inhabituelle",
+    label: "Notification de décharge inhabituelle",
+    description:
+      "Prévient quand un appareil se vide bien plus vite que d'habitude, avec la cause probable. Une fois par jour au plus.",
+    /** Titre de l'encart sur la carte de l'appareil. */
+    headline: (ratio: string) => `Se vide ${ratio}× plus vite que d'habitude`,
+    rates: (now: string, usual: string) => `${now} %/h depuis 3 h, ${usual} %/h d'habitude`,
+    likely: "Cause probable",
+    causes: {
+      battery: {
+        title: "La batterie fatigue",
+        body: "La jauge chute par à-coups ou l'autonomie a nettement baissé ces derniers mois.",
+      },
+      software: {
+        title: "Firmware ou logiciel",
+        body: "La hausse dure depuis plus d'un jour : une mise à jour (Synapse, NGENUITY…) a peut-être réactivé l'éclairage ou coupé la mise en veille.",
+      },
+      usage: {
+        mouse: "Éclairage RGB à fond ou fréquence d'interrogation élevée (4000 Hz et plus).",
+        headset: "Éclairage RGB, volume très fort ou réduction de bruit active.",
+        other: "Éclairage RGB à fond ou usage plus intense que d'habitude.",
+        title: "Usage plus intense",
+      },
+    },
+  },
   gameMode: {
     title: "Mode jeu",
     description:
@@ -473,6 +499,31 @@ const en: Messages = {
     title: "Fully charged",
     label: "Fully charged notification",
     description: "Lets you know when a charging device reaches 100%, so you can unplug it.",
+  },
+  anomaly: {
+    title: "Unusual drain",
+    label: "Unusual drain notification",
+    description:
+      "Lets you know when a device drains much faster than usual, with the likely cause. At most once a day.",
+    headline: (ratio) => `Draining ${ratio}× faster than usual`,
+    rates: (now, usual) => `${now}%/h for the last 3 h, ${usual}%/h usually`,
+    likely: "Likely cause",
+    causes: {
+      battery: {
+        title: "The battery is wearing out",
+        body: "The gauge drops in jumps, or runtime has clearly gone down over the last months.",
+      },
+      software: {
+        title: "Firmware or software",
+        body: "It has lasted more than a day: an update (Synapse, NGENUITY…) may have turned lighting back on or disabled sleep mode.",
+      },
+      usage: {
+        mouse: "RGB lighting at full or a high polling rate (4000 Hz and up).",
+        headset: "RGB lighting, very loud volume or active noise cancelling.",
+        other: "RGB lighting at full or heavier use than usual.",
+        title: "Heavier use",
+      },
+    },
   },
   gameMode: {
     title: "Game mode",
