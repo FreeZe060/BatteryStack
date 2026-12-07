@@ -19,6 +19,7 @@
 //! - `peek.rs`    : pop-up qui s'ouvre au survol d'une pastille du widget ;
 //! - `resale.rs`  : valeur de revente estimée et rapport partageable ;
 //! - `report.rs`   : rapport de fin de semaine (réglages et notification du dimanche soir) ;
+//! - `parts.rs`   : batterie de rechange de chaque appareil (remplaçable ?, guide, référence) ;
 //! - `poller.rs`   : boucle qui lit les batteries toutes les N secondes ;
 //! - `tray.rs`     : icône de la zone de notification, infobulle, menu ;
 //! - `icon.rs`     : dessin des icônes (pictogramme + pourcentage) ;
@@ -50,6 +51,7 @@ mod icon;
 mod journal;
 mod known;
 mod mic;
+mod parts;
 mod peek;
 mod poller;
 mod report;
@@ -125,7 +127,9 @@ pub fn run() {
             journal::get_journal,
             resale::get_resale,
             resale::set_purchase_price,
-            resale::save_resale_report
+            resale::save_resale_report,
+            parts::get_parts,
+            parts::open_part_link
         ])
         .setup(move |app| {
             // `--quit` alors qu'aucune instance ne tournait : rien à fermer,
