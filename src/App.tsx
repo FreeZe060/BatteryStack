@@ -12,6 +12,9 @@ import {
   getAutostart,
   getDevices,
   getHealth,
+  getWarranties,
+  type WarrantyView,
+  type Purchase,
   getEstimates,
   getHistory,
   getKnownDevices,
@@ -90,6 +93,7 @@ export default function App() {
   const [refreshing, setRefreshing] = useState(false);
   const [history, setHistory] = useState<Record<string, Sample[]>>({});
   const [health, setHealth] = useState<Record<string, HealthView>>({});
+  const [warranties, setWarranties] = useState<Record<string, WarrantyView>>({});
   const [estimates, setEstimates] = useState<Record<string, Estimate>>({});
   const [weeks, setWeeks] = useState<DeviceWeek[]>([]);
   const [known, setKnown] = useState<KnownDevice[]>([]);
@@ -153,6 +157,22 @@ export default function App() {
   }, [view]);
 
   // Chaque modification est enregistrée tout de suite : pas de bouton « Valider ».
+  // Garantie : recalculée par Rust quand une date d'achat change ou que la
+  // santé bouge (nouvelle lecture).
+  useEffect(() => {
+    getWarranties()
+      .then(setWarranties)
+      .catch(() => {});
+  }, [settings?.purchases, health]);
+
+  const setPurchase = (id: string, purchase: Purchase | undefined) => {
+    if (!settings) return;
+    const purchases = { ...settings.purchases };
+    if (purchase) purchases[id] = purchase;
+    else delete purchases[id];
+    update({ purchases });
+  };
+
   const update = async (patch: Partial<Settings>) => {
     if (!settings) return;
     try {
@@ -370,6 +390,9 @@ export default function App() {
           // Connectés d'abord, puis ceux qui ne le sont pas, sans doublon.
           devices={[...devices, ...known.filter((k) => !devices.some((d) => d.id === k.id))]}
           health={health}
+          purchases={settings.purchases}
+          warranties={warranties}
+          onPurchaseChange={setPurchase}
         />
       </Section>
 

@@ -7,6 +7,7 @@
 //! - `estimate.rs` : temps restant « à ton rythme », appris sur l'historique ;
 //! - `game_mode.rs` : retenir les notifications pendant le plein écran ;
 //! - `health.rs`  : santé de la batterie, autonomie par charge mois après mois ;
+//! - `warranty.rs` : date d'achat, fin de garantie et usure anormale ;
 //! - `history.rs` : historique de 7 jours pour les courbes des réglages ;
 //! - `i18n.rs`    : langue de l'interface (français ou anglais) ;
 //! - `known.rs`   : appareils déjà vus, affichés « Non connecté » quand ils disparaissent ;
@@ -45,6 +46,7 @@ mod state;
 mod summary;
 mod taskbar;
 mod tray;
+mod warranty;
 mod widget;
 mod window;
 
@@ -88,6 +90,7 @@ pub fn run() {
             commands::get_history,
             commands::get_week_report,
             commands::get_health,
+            commands::get_warranties,
             commands::get_estimates,
             commands::get_language,
             commands::get_known_devices,
@@ -141,6 +144,7 @@ pub fn run() {
             state.set_history(history);
             state.set_known(load_known(&handle));
             state.set_last_report(report::load_last(&handle));
+            state.set_warranty_sent(warranty::load(&handle));
             tray::create(&handle)?;
             widget::init(&handle);
             state.set_waker(poller::start(handle));

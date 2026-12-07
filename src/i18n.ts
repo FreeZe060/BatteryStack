@@ -202,6 +202,35 @@ const fr = {
     barPending: (month: string) => `${month} : pas encore assez d'usage`,
   },
 
+  /** Garantie (voir src-tauri/src/warranty.rs et components/Warranty.tsx). */
+  warranty: {
+    title: "Garantie",
+    add: "Ajouter la date d'achat",
+    addHint: "pour être prévenu avant la fin si la batterie s'use trop vite",
+    bought: "Date d'achat",
+    duration: "Durée",
+    months: (n: number) => (n % 12 === 0 ? (n === 12 ? "1 an" : `${n / 12} ans`) : `${n} mois`),
+    legal: "2 ans, la garantie légale en Europe",
+    save: "Enregistrer",
+    cancel: "Annuler",
+    remove: "Retirer",
+    edit: "Modifier",
+    until: (date: string) => `Garantie jusqu'au ${date}`,
+    ended: (date: string) => `Garantie terminée le ${date}`,
+    daysLeft: (days: number) => (days <= 1 ? "dernier jour" : `${days} j restants`),
+    monthsLeft: (months: number) => `${months} mois restants`,
+    unknown: "Usure évaluée dès que la santé est mesurée",
+    normal: (health: number, expected: number) =>
+      `Usure normale pour son âge : ${health} % de santé, ${expected} % attendus`,
+    abnormal: (health: number, expected: number) =>
+      `Usure anormale : ${health} % de santé, ${expected} % attendus à cet âge`,
+    actNow: (date: string) => `Contacte le fabricant avant le ${date}, la batterie est couverte.`,
+    willWarn: "Tu seras prévenu 60 jours avant la fin de la garantie.",
+    invalid: "Date invalide",
+    future: "La date d'achat est dans le futur",
+    progressLabel: (percent: number) => `${percent} % de la garantie écoulés`,
+  },
+
   week: {
     empty:
       "Ton premier bilan arrive après quelques heures d'utilisation : temps de jeu, autonomie par charge et recharges de la semaine.",
@@ -482,6 +511,33 @@ const en: Messages = {
     chartLabel: (name) => `${name} runtime per charge, month by month`,
     barTitle: (month, h, used) => `${month}: ${h} per charge (${used} h of use measured)`,
     barPending: (month) => `${month}: not enough use yet`,
+  },
+
+  warranty: {
+    title: "Warranty",
+    add: "Add purchase date",
+    addHint: "to be warned before it ends if the battery wears out too fast",
+    bought: "Purchase date",
+    duration: "Length",
+    months: (n) => (n % 12 === 0 ? (n === 12 ? "1 year" : `${n / 12} years`) : `${n} months`),
+    legal: "2 years, the legal warranty in Europe",
+    save: "Save",
+    cancel: "Cancel",
+    remove: "Remove",
+    edit: "Edit",
+    until: (date) => `Warranty until ${date}`,
+    ended: (date) => `Warranty ended on ${date}`,
+    daysLeft: (days) => (days <= 1 ? "last day" : `${days} days left`),
+    monthsLeft: (months) => `${months} months left`,
+    unknown: "Wear is assessed once health is measured",
+    normal: (health, expected) => `Normal wear for its age: ${health}% health, ${expected}% expected`,
+    abnormal: (health, expected) =>
+      `Abnormal wear: ${health}% health, ${expected}% expected at this age`,
+    actNow: (date) => `Contact the manufacturer before ${date}, the battery is covered.`,
+    willWarn: "You'll be warned 60 days before the warranty ends.",
+    invalid: "Invalid date",
+    future: "The purchase date is in the future",
+    progressLabel: (percent) => `${percent}% of the warranty elapsed`,
   },
 
   week: {
