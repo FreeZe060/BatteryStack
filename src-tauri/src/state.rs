@@ -14,7 +14,7 @@ use crate::game_mode::{Pending, PendingQueue};
 use crate::health::{HealthStore, HealthView};
 use crate::history::{HistoryStore, Sample};
 use crate::icon::Style;
-use crate::known::{KnownDeviceView, KnownStore};
+use crate::known::{KnownDeviceView, KnownStore, Slot};
 use crate::report::{self, DeviceWeek};
 use crate::settings::Settings;
 use crate::sources::Device;
@@ -33,6 +33,8 @@ pub struct Shown {
     pub estimates: Vec<Estimate>,
     pub style: Style,
     pub widget: bool,
+    /// Pastilles du widget, appareils déconnectés compris.
+    pub widget_items: Vec<crate::widget::render::Item>,
     /// Langue des infobulles : une nouvelle langue les fait réécrire.
     pub lang: crate::i18n::Lang,
 }
@@ -222,6 +224,13 @@ impl AppState {
     /// Ce qui reste à écrire (à la fermeture de l'appli).
     pub fn pending_known_json(&self) -> Option<String> {
         self.known.lock().unwrap().take_pending_json()
+    }
+
+    /// Les places du widget (voir `KnownDevices::slots`), passées à `f`
+    /// sans recopier les fiches.
+    pub fn with_widget_slots<R>(&self, connected: &[Device], f: impl FnOnce(&[Slot]) -> R) -> R {
+        let store = self.known.lock().unwrap();
+        f(&store.known.slots(connected))
     }
 
     /// Tous les appareils déjà vus, connectés ou non.

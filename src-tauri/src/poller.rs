@@ -106,6 +106,14 @@ pub fn refresh_display(app: &AppHandle) {
     // qu'avec un nouveau point d'historique : l'arrondi (10 min, 1 h) évite
     // de redessiner à chaque lecture.
     let estimates = state.estimates(&visible, history::now());
+    // Le widget montre aussi les appareils déconnectés, à leur place, avec
+    // un logo rouge au lieu du pourcentage.
+    let widget_items = if settings.taskbar_widget {
+        let connected = state.devices();
+        state.with_widget_slots(&connected, |slots| widget::items(slots, &settings))
+    } else {
+        Vec::new()
+    };
     let shown = Shown {
         devices: visible.clone(),
         estimates: estimates.clone(),
@@ -115,11 +123,12 @@ pub fn refresh_display(app: &AppHandle) {
             .collect(),
         style,
         widget: settings.taskbar_widget,
+        widget_items: widget_items.clone(),
         lang: crate::i18n::current(),
     };
     if state.set_shown(shown) {
         tray::update(app, &visible, &estimates, &settings, style);
-        widget::update(app, &visible, &settings);
+        widget::update(app, widget_items, &settings);
     }
 
     // Mode jeu : tant qu'une appli est en plein écran, les notifications
