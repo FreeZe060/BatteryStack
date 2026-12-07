@@ -49,6 +49,17 @@ export type Settings = {
   language: LanguageChoice;
   /** Notification du dimanche soir qui résume la semaine. */
   weeklyReport: boolean;
+  /** Prévenir quand un appareil se vide bien plus vite que d'habitude. */
+  notifyAnomaly: boolean;
+  /** Date d'achat et garantie de certains appareils : identifiant → achat. */
+  purchases: Record<string, Purchase>;
+};
+
+/** Achat d'un appareil (voir src-tauri/src/warranty.rs). */
+export type Purchase = {
+  /** « 2025-11-28 ». */
+  date: string;
+  warrantyMonths: number;
 };
 
 /** Un point d'historique : `[horodatage Unix en s, pourcentage, 1 si en charge]`. */
@@ -82,9 +93,36 @@ export type HealthView = {
   health: number | null;
   bestHours: number | null;
   latestHours: number | null;
+  /** Prévision de fin de vie ; null avant trois mois mesurés. */
+  forecast: HealthForecast | null;
+};
+
+/** Tendance de l'autonomie prolongée jusqu'à 70 % de la meilleure. */
+export type HealthForecast = {
+  /** Points de santé perdus par an à ce rythme (0 : elle ne s'use pas). */
+  lossPerYear: number;
+  /** « 2028-03 » : mois du passage sous 70 % ; null si pas d'usure ou pas avant 10 ans. */
+  belowMonth: string | null;
+  alreadyBelow: boolean;
 };
 
 export const getHealth = () => invoke<Record<string, HealthView>>("get_health");
+
+/** État de la garantie d'un appareil dont on connaît la date d'achat. */
+export type WarrantyView = {
+  /** Dernier jour de garantie, « 2027-11-28 ». */
+  endDate: string;
+  /** Jours restants ; négatif quand elle est terminée. */
+  daysLeft: number;
+  expectedHealth: number;
+  health: number | null;
+  /** Usure anormale pour l'âge ; null tant que la santé est inconnue. */
+  abnormal: boolean | null;
+  /** Dans les 60 derniers jours avec une usure anormale. */
+  actNow: boolean;
+};
+
+export const getWarranties = () => invoke<Record<string, WarrantyView>>("get_warranties");
 /** Un mois du bilan énergie (voir src-tauri/src/energy.rs). */
 export type EnergyMonth = {
   /** « 2026-12 ». */
@@ -124,6 +162,22 @@ export type Estimate = {
 
 /** Temps restant des appareils connectés ; un appareil sans estimation n'y est pas. */
 export const getEstimates = () => invoke<Record<string, Estimate>>("get_estimates");
+
+/** Cause probable d'une décharge inhabituelle (voir src-tauri/src/anomaly.rs). */
+export type AnomalyCause = "usage" | "software" | "battery";
+
+/** Un appareil qui se vide bien plus vite que d'habitude. */
+export type Anomaly = {
+  /** Combien de fois plus vite que d'habitude (« 2,5 »). */
+  ratio: number;
+  /** Vitesses en % par heure. */
+  recentRate: number;
+  usualRate: number;
+  cause: AnomalyCause;
+};
+
+/** Décharges inhabituelles des appareils connectés, par identifiant. */
+export const getAnomalies = () => invoke<Record<string, Anomaly>>("get_anomalies");
 
 /** La semaine d'un appareil (voir src-tauri/src/report.rs). */
 export type DeviceWeek = {
