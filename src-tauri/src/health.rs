@@ -24,6 +24,15 @@
 //! parler. L'usage compte aussi (éclairage, fréquence de la souris) : c'est
 //! une estimation, et c'est écrit comme tel dans l'interface.
 //!
+//! ## La prévision de fin de vie
+//!
+//! Avec au moins trois mois mesurés, on trace la droite qui passe au mieux
+//! par les autonomies mensuelles (moindres carrés, 12 derniers mois mesurés)
+//! et on la prolonge : le mois où elle croise 70 % de la meilleure autonomie
+//! est la date annoncée (« sous 70 % vers mars 2028 »). 70 % est le seuil que
+//! les fabricants utilisent pour dire qu'une batterie est en fin de vie.
+//! Une pente nulle ou montante, ou une date à plus de 10 ans : pas de date.
+//!
 //! La logique est pure et testée ; seuls `load` et `save` touchent au disque.
 
 use crate::history::{History, Sample};
@@ -40,6 +49,13 @@ const MAX_GAP_SECS: u64 = 2 * 3600;
 /// Minimum pour qu'un mois compte : 5 h d'usage et 20 % perdus.
 const MIN_SECS: u64 = 5 * 3600;
 const MIN_PERCENT: u32 = 20;
+/// Santé sous laquelle une batterie est dite en fin de vie.
+pub const END_OF_LIFE: f64 = 0.70;
+/// Mois mesurés nécessaires pour une prévision, et mois pris en compte.
+const FORECAST_MIN_MONTHS: usize = 3;
+const FORECAST_MAX_MONTHS: usize = 12;
+/// Au-delà, la prévision ne veut plus rien dire : on ne donne pas de date.
+const FORECAST_HORIZON_MONTHS: f64 = 120.0;
 /// Écart minimal entre deux écritures du fichier.
 const SAVE_EVERY: Duration = Duration::from_secs(15 * 60);
 
@@ -148,6 +164,21 @@ pub struct HealthView {
     pub best_hours: Option<f64>,
     /// Autonomie du dernier mois mesuré, en heures.
     pub latest_hours: Option<f64>,
+    /// Prévision de fin de vie ; `None` avant trois mois mesurés.
+    pub forecast: Option<Forecast>,
+}
+
+/// Prévision de fin de vie, envoyée au front avec la santé.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Forecast {
+    /// Points de santé perdus par an, à ce rythme (0 si elle ne s'use pas).
+    pub loss_per_year: f64,
+    /// Mois `"AAAA-MM"` où la santé passera sous 70 %. `None` : pas d'usure
+    /// mesurable, ou pas avant 10 ans.
+    pub below_month: Option<String>,
+    /// Déjà sous 70 % (selon la tendance, pas un seul mois bas).
+    pub already_below: bool,
 }
 
 impl HealthView {
@@ -171,13 +202,75 @@ impl HealthView {
             }
             _ => None,
         };
+        let forecast = best.and_then(|best| forecast(&months, best));
         HealthView {
             months,
             health,
             best_hours: best,
             latest_hours: latest,
+            forecast,
         }
     }
+}
+
+/// Numéro du mois depuis l'an 0 (`"2026-12"` → 2026 × 12 + 11), pour
+/// compter des écarts en mois. `None` si la clé est mal formée.
+fn month_index(key: &str) -> Option<i64> {
+    let (year, month) = key.split_once('-')?;
+    let (year, month): (i64, i64) = (year.parse().ok()?, month.parse().ok()?);
+    (1..=12).contains(&month).then_some(year * 12 + month - 1)
+}
+
+fn month_from_index(index: i64) -> String {
+    format!(
+        "{:04}-{:02}",
+        index.div_euclid(12),
+        index.rem_euclid(12) + 1
+    )
+}
+
+/// Prolonge la tendance des autonomies mensuelles jusqu'à 70 % de la
+/// meilleure. Droite des moindres carrés : `heures = a + pente × mois`.
+fn forecast(months: &[MonthView], best: f64) -> Option<Forecast> {
+    let points: Vec<(f64, f64)> = months
+        .iter()
+        .filter_map(|m| Some((month_index(&m.month)? as f64, m.hours_per_charge?)))
+        .collect();
+    let points = &points[points.len().saturating_sub(FORECAST_MAX_MONTHS)..];
+    if points.len() < FORECAST_MIN_MONTHS || best <= 0.0 {
+        return None;
+    }
+    let n = points.len() as f64;
+    let mean_x = points.iter().map(|p| p.0).sum::<f64>() / n;
+    let mean_y = points.iter().map(|p| p.1).sum::<f64>() / n;
+    let sxx: f64 = points.iter().map(|p| (p.0 - mean_x).powi(2)).sum();
+    if sxx == 0.0 {
+        return None;
+    }
+    let slope = points
+        .iter()
+        .map(|p| (p.0 - mean_x) * (p.1 - mean_y))
+        .sum::<f64>()
+        / sxx;
+    let last_x = points[points.len() - 1].0;
+    // Valeur de la droite au dernier mois mesuré (plus stable que la mesure
+    // brute, qui dépend des habitudes du mois).
+    let now_hours = mean_y + slope * (last_x - mean_x);
+    let target = best * END_OF_LIFE;
+    let loss_per_year = (-slope * 12.0 / best * 100.0).max(0.0);
+    let mut forecast = Forecast {
+        loss_per_year: (loss_per_year * 10.0).round() / 10.0,
+        below_month: None,
+        already_below: now_hours <= target,
+    };
+    if forecast.already_below || slope >= 0.0 {
+        return Some(forecast);
+    }
+    let months_left = (now_hours - target) / -slope;
+    if months_left <= FORECAST_HORIZON_MONTHS {
+        forecast.below_month = Some(month_from_index(last_x as i64 + months_left.ceil() as i64));
+    }
+    Some(forecast)
 }
 
 /// `"AAAA-MM"` du mois d'un horodatage Unix (UTC : à quelques heures près
@@ -391,6 +484,73 @@ mod tests {
         h.observe("s", Sample(DEC_2026, 80, 0), Sample(DEC_2026 + 600, 79, 0));
         let json = serde_json::to_string(&h).unwrap();
         assert_eq!(json, r#"{"s":{"2026-12":[1,600]}}"#);
+    }
+
+    fn months_of(hours: &[f64]) -> BTreeMap<String, Month> {
+        hours
+            .iter()
+            .enumerate()
+            .map(|(i, h)| {
+                // Une charge complète vidée en `h` heures.
+                let secs = (h * 3600.0).round() as u64;
+                (month_from_index(2026 * 12 + i as i64), Month(100, secs))
+            })
+            .collect()
+    }
+
+    #[test]
+    fn numero_de_mois_aller_retour() {
+        assert_eq!(month_index("2026-12"), Some(2026 * 12 + 11));
+        assert_eq!(month_from_index(2026 * 12 + 11), "2026-12");
+        assert_eq!(month_from_index(2027 * 12), "2027-01");
+        assert_eq!(month_index("2026-13"), None);
+        assert_eq!(month_index("abc"), None);
+    }
+
+    #[test]
+    fn prevision_d_une_batterie_qui_s_use() {
+        // 40 h puis 1 h de moins par mois : 70 % de 40 h = 28 h, atteint
+        // 12 mois après janvier 2026, en janvier 2027.
+        let mut h = Health::default();
+        h.insert("s", months_of(&[40.0, 39.0, 38.0, 37.0]));
+        let f = h.views()["s"].forecast.clone().unwrap();
+        assert_eq!(f.below_month.as_deref(), Some("2027-01"));
+        assert!(!f.already_below);
+        // 1 h sur 40 par mois : 30 points par an.
+        assert!((f.loss_per_year - 30.0).abs() < 0.5);
+    }
+
+    #[test]
+    fn pas_de_prevision_avant_trois_mois() {
+        let mut h = Health::default();
+        h.insert("s", months_of(&[40.0, 39.0]));
+        assert_eq!(h.views()["s"].forecast, None);
+    }
+
+    #[test]
+    fn une_batterie_stable_n_a_pas_de_date() {
+        let mut h = Health::default();
+        h.insert("s", months_of(&[40.0, 39.0, 41.0, 40.0]));
+        let f = h.views()["s"].forecast.clone().unwrap();
+        assert_eq!(f.below_month, None);
+        assert!(!f.already_below);
+    }
+
+    #[test]
+    fn une_usure_tres_lente_ne_donne_pas_de_date() {
+        // 0,05 h par mois sur 40 h : plus de 10 ans avant 70 %.
+        let mut h = Health::default();
+        h.insert("s", months_of(&[40.0, 39.95, 39.9, 39.85]));
+        assert_eq!(h.views()["s"].forecast.clone().unwrap().below_month, None);
+    }
+
+    #[test]
+    fn deja_sous_70_pour_cent() {
+        let mut h = Health::default();
+        h.insert("s", months_of(&[40.0, 34.0, 28.0, 22.0]));
+        let f = h.views()["s"].forecast.clone().unwrap();
+        assert!(f.already_below);
+        assert_eq!(f.below_month, None);
     }
 
     #[test]
