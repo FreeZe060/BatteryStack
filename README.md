@@ -33,6 +33,7 @@ BatteryStack reads the battery straight from the USB dongle or from Windows, and
 - **Charging indicator**: a small lightning bolt on the icon while the device charges.
 - **Game mode**: no notification while a game, a video or a presentation is fullscreen. They arrive grouped when you exit.
 - **Ctrl+Alt+B** (configurable) opens a glass panel with every battery at once.
+- **Ctrl+Alt+V** (configurable) has Windows say "Headset, 40 percent. Mouse, 15 percent." aloud, handy in game without leaving the screen.
 - **7-day history**: battery curve per device, real-world battery life, number of charges and a wear trend.
 - **Report a missing device in one click**: "All devices" > Contribute lists the plugged-in devices BatteryStack can't read yet and opens a prefilled GitHub issue with their USB IDs. You review it and send it yourself; no serial number, no user name.
 - **Settings window** in the Windows 11 style: native Mica background, light and dark themes, keyboard accessible, high contrast supported.
