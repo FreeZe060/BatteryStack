@@ -11,7 +11,13 @@
 import { createContext, createElement, type ReactNode, useContext, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { DeviceKind } from "./api";
+import type { BadgeId, DeviceKind } from "./api";
+
+/** Un chiffre après la virgule, sans « ,0 » : « 11,2 », « 6 ». */
+function fmt1(v: number, sep = ","): string {
+  const r = Math.round(v * 10) / 10;
+  return Number.isInteger(r) ? String(r) : r.toFixed(1).replace(".", sep);
+}
 
 export type Lang = "fr" | "en";
 /** Valeur enregistrée dans les réglages : « auto » suit Windows. */
@@ -60,6 +66,7 @@ const fr = {
   sections: {
     devices: "Appareils",
     week: "Cette semaine",
+    records: "Records et badges",
     history: "Historique sur 7 jours",
     health: "Santé de la batterie",
     energy: "Bilan énergie",
@@ -348,6 +355,75 @@ const fr = {
     toggleDescription: "Une notification résume ta semaine le dimanche à partir de 19 h.",
   },
 
+  records: {
+    empty:
+      "Les records arrivent avec l'usage : plus longue autonomie sur une charge, jours d'affilée sans tomber à 0 %, et des badges à débloquer.",
+    shelfLabel: "Badges",
+    /** « 3 badges sur 5 ». */
+    unlocked: (n: number, total: number) => `${n} badge${n > 1 ? "s" : ""} sur ${total}`,
+    tiers: ["Bronze", "Argent", "Or"],
+    locked: "À débloquer",
+    done: "Débloqué",
+    maxed: "Palier max atteint",
+    next: (v: string) => `Objectif : ${v}`,
+    by: (name: string) => `Avec ${name}`,
+    progressLabel: (title: string, tier: string, value: string) => `${title}, ${tier}, ${value}`,
+    badges: {
+      streak: {
+        title: "Jamais à plat",
+        hint: "Jours d'affilée sans tomber à 0 %",
+        value: (v: number) => `${Math.floor(v)} j sans 0 %`,
+        goal: (v: number) => `${v} j`,
+      },
+      marathon: {
+        title: "Marathon",
+        hint: "Plus longue autonomie sur une seule charge",
+        value: (v: number) => `${fmt1(v)} j sur une charge`,
+        goal: (v: number) => `${v} j`,
+      },
+      faithful: {
+        title: "Fidèle",
+        hint: "Heures d'utilisation, tous appareils confondus",
+        value: (v: number) => `${Math.floor(v)} h au total`,
+        goal: (v: number) => `${v} h`,
+      },
+      zen: {
+        title: "Recharge zen",
+        hint: "Rechargé avant de passer sous 20 %, ta batterie te dit merci",
+        value: (v: number) => (v < 2 ? `${v} recharge` : `${v} recharges`),
+        goal: (v: number) => String(v),
+      },
+      closeCall: {
+        title: "Sur le fil",
+        hint: "Rechargé entre 2 et 5 %, juste avant la panne",
+        value: (v: number) => (v === 0 ? "Pas encore" : v === 1 ? "1 sauvetage" : `${v} sauvetages`),
+        goal: () => "1",
+      },
+    } as Record<
+      BadgeId,
+      { title: string; hint: string; value: (v: number) => string; goal: (v: number) => string }
+    >,
+    tracked: (days: number, charges: number) =>
+      `Suivi depuis ${days < 1 ? "aujourd'hui" : `${Math.floor(days)} jour${days >= 2 ? "s" : ""}`}, ${
+        charges === 0 ? "aucune recharge" : charges === 1 ? "1 recharge" : `${charges} recharges`
+      }`,
+    longest: "Plus longue charge",
+    streak: "Sans tomber à 0 %",
+    used: "Utilisation",
+    days: (d: number) => {
+      const n = Math.floor(d);
+      return `${n} jour${n >= 2 ? "s" : ""}`;
+    },
+    longestUse: (h: string) => `${h} d'usage`,
+    on: (date: string) => `le ${date}`,
+    live: "en cours",
+    liveTitle: "La charge en cours bat déjà le record",
+    bestStreak: (d: string) => `record ${d}`,
+    isBest: "c'est ton record",
+    flats: (n: number) => (n === 1 ? "1 passage à 0 %" : `${n} passages à 0 %`),
+    noRecord: "à mesurer",
+    zen: (n: number) => (n < 2 ? `${n} recharge zen` : `${n} recharges zen`),
+  },
   known: {
     title: "Tous les appareils",
     back: "Retour aux réglages",
@@ -561,6 +637,7 @@ const en: Messages = {
   sections: {
     devices: "Devices",
     week: "This week",
+    records: "Records and badges",
     history: "Last 7 days",
     health: "Battery health",
     energy: "Energy report",
@@ -825,6 +902,71 @@ const en: Messages = {
     toggleDescription: "A notification sums up your week on Sunday from 7 pm.",
   },
 
+  records: {
+    empty:
+      "Records come with use: longest runtime on a charge, days in a row without hitting 0%, and badges to unlock.",
+    shelfLabel: "Badges",
+    unlocked: (n, total) => `${n} of ${total} badges`,
+    tiers: ["Bronze", "Silver", "Gold"],
+    locked: "Locked",
+    done: "Unlocked",
+    maxed: "Top tier reached",
+    next: (v) => `Next: ${v}`,
+    by: (name) => `With ${name}`,
+    progressLabel: (title, tier, value) => `${title}, ${tier}, ${value}`,
+    badges: {
+      streak: {
+        title: "Never flat",
+        hint: "Days in a row without hitting 0%",
+        value: (v) => `${Math.floor(v)} d without 0%`,
+        goal: (v) => `${v} d`,
+      },
+      marathon: {
+        title: "Marathon",
+        hint: "Longest runtime on a single charge",
+        value: (v) => `${fmt1(v, ".")} d on one charge`,
+        goal: (v) => `${v} d`,
+      },
+      faithful: {
+        title: "Loyal",
+        hint: "Hours of use, all devices together",
+        value: (v) => `${Math.floor(v)} h in total`,
+        goal: (v) => `${v} h`,
+      },
+      zen: {
+        title: "Zen charging",
+        hint: "Charged before dropping under 20%, your battery says thanks",
+        value: (v) => (v === 1 ? "1 charge" : `${v} charges`),
+        goal: (v) => `${v} charges`,
+      },
+      closeCall: {
+        title: "Close call",
+        hint: "Charged between 2 and 5%, right before it died",
+        value: (v) => (v === 0 ? "Not yet" : v === 1 ? "1 rescue" : `${v} rescues`),
+        goal: () => "1",
+      },
+    },
+    tracked: (days, charges) =>
+      `Tracked ${days < 1 ? "since today" : `for ${Math.floor(days)} day${Math.floor(days) === 1 ? "" : "s"}`}, ${
+        charges === 0 ? "no charge" : charges === 1 ? "1 charge" : `${charges} charges`
+      }`,
+    longest: "Longest charge",
+    streak: "Without hitting 0%",
+    used: "Use",
+    days: (d) => {
+      const n = Math.floor(d);
+      return `${n} day${n === 1 ? "" : "s"}`;
+    },
+    longestUse: (h) => `${h} of use`,
+    on: (date) => `on ${date}`,
+    live: "ongoing",
+    liveTitle: "The current charge already beats the record",
+    bestStreak: (d) => `record ${d}`,
+    isBest: "your record",
+    flats: (n) => (n === 1 ? "hit 0% once" : `hit 0% ${n} times`),
+    noRecord: "measuring",
+    zen: (n) => (n === 1 ? "1 zen charge" : `${n} zen charges`),
+  },
   known: {
     title: "All devices",
     back: "Back to settings",
