@@ -39,6 +39,8 @@ Si tu viens de Node : `src-tauri/` joue le rôle d'un back qui tourne en continu
 | `commands.rs` | fonctions appelées par React avec `invoke()` | non |
 | `contribute.rs` | base participative : liste les appareils HID branchés qu'aucune source ne lit (hors Bluetooth), prépare le rapport et l'adresse d'issue GitHub préremplie, et n'ouvre que cette adresse (`ShellExecuteW`) ; tout est testé sauf l'énumération HID | en partie |
 | `widget/render.rs` | dessin du widget : pastilles en verre, pictogramme, pourcentage, jauge (testé sans Windows) | non |
+| `widget/theme.rs` | thèmes du widget (classique, accent, néon, mono, fond d'écran) : couleurs, lisibilité, couleur dominante d'une image (testé sans Windows) | non |
+| `widget/colors.rs` | couleur d'accent (registre) et fond d'écran (décodé par WIC sur un thread à part) | oui |
 | `widget/win32.rs` | fenêtre native du widget : position, premier plan, plein écran, souris | oui |
 | `window.rs` | ouverture de la fenêtre de réglages, sur l'écran demandé (réglages ou « Tous les appareils ») | non |
 | `sources/mod.rs` | trait `BatterySource` + liste des sources actives | non |
@@ -116,6 +118,7 @@ Optionnel (`taskbarWidget` dans les réglages). C'est une fenêtre Win32 sans We
 - La barre des tâches repasse devant nous quand on clique dessus : on se remet au premier plan à chaque changement de fenêtre active (`SetWinEventHook`) et toutes les 5 secondes.
 - Caché en plein écran (`SHQueryUserNotificationState`) et en masquage automatique (`SHAppBarMessage`).
 - Quand il est actif, `tray.rs` masque les icônes par appareil et garde l'icône principale pour le menu.
+- Thèmes (`widgetTheme`) : `theme.rs` transforme le thème choisi en une `Palette` (couleurs du texte, des jauges, du survol, intensité du halo néon), calculée une fois par dessin complet et réutilisée par les images d'animation. Les couleurs empruntées à Windows sont rendues lisibles sur la barre (contraste 3:1 minimum) ; sous le seuil, l'alerte garde sa couleur dans tous les thèmes. Le fond d'écran n'est relu que s'il change (chemin + date de modification), sur un thread à part qui prévient le widget par `WM_COLORS_CHANGED` ; en attendant, le thème prend l'accent.
 
 ## Pourquoi c'est sobre
 
