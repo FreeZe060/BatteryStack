@@ -245,6 +245,8 @@ pub fn forget_device(
         settings::save(&app, &settings)?;
         state.set_settings(settings);
     }
+    // Il avait sa place (déconnectée) dans le widget : on la retire.
+    poller::refresh_display(&app);
     Ok(state.known_devices())
 }
 
