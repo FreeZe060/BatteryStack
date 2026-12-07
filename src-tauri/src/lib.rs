@@ -92,6 +92,7 @@ pub fn run() {
             commands::get_language,
             commands::get_known_devices,
             commands::forget_device,
+            commands::get_widget_previews,
             commands::get_autostart,
             commands::set_autostart,
             commands::scan_unknown_devices,

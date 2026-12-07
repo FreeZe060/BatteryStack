@@ -46,6 +46,8 @@ pub struct Settings {
     /// Afficher les batteries dans un widget sur la barre des tâches
     /// au lieu d'une icône par appareil dans la zone de notification.
     pub taskbar_widget: bool,
+    /// Couleurs du widget (voir `widget/theme.rs`).
+    pub widget_theme: crate::widget::theme::WidgetTheme,
     /// Langue de l'interface : celle de Windows (`auto`), ou forcée en
     /// français ou en anglais (voir `i18n.rs`).
     pub language: crate::i18n::LanguageChoice,
@@ -65,6 +67,7 @@ impl Default for Settings {
             quiet_in_fullscreen: true,
             hidden_devices: Vec::new(),
             taskbar_widget: false,
+            widget_theme: Default::default(),
             language: crate::i18n::LanguageChoice::Auto,
             weekly_report: true,
         }
@@ -135,6 +138,7 @@ mod tests {
         let s: Settings = serde_json::from_str(r#"{ "lowBatteryThreshold": 10 }"#).unwrap();
         assert_eq!(s.low_battery_threshold, 10);
         assert_eq!(s.poll_interval_secs, 60);
+        assert_eq!(s.widget_theme, crate::widget::theme::WidgetTheme::Classic);
     }
 
     #[test]

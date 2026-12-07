@@ -9,6 +9,9 @@
 //! - `render.rs` : mise en page et dessin, testés sans Windows ;
 //! - `anim.rs`   : les animations (survol, chiffres, charge), testées
 //!   sans Windows elles aussi ;
+//! - `theme.rs`  : les couleurs de chaque thème (classique, accent, néon,
+//!   mono, fond d'écran), testées sans Windows ;
+//! - `colors.rs` : lit l'accent et la couleur du fond d'écran de Windows ;
 //! - `obstacle.rs` : repère la météo de Windows 11 pour ne pas la couvrir ;
 //! - `win32.rs`  : la fenêtre native (pas de WebView : quelques centaines
 //!   de Ko de mémoire, aucun CPU tant que rien ne change).
@@ -16,8 +19,11 @@
 #[cfg_attr(not(windows), allow(dead_code))]
 pub mod anim;
 #[cfg(windows)]
+mod colors;
+#[cfg(windows)]
 mod obstacle;
 pub mod render;
+pub mod theme;
 #[cfg(windows)]
 mod win32;
 
@@ -47,13 +53,88 @@ pub fn update(app: &AppHandle, devices: &[Device], settings: &Settings) {
         })
         .collect();
     let threshold = settings.low_battery_threshold;
+    let theme = settings.widget_theme;
     // `move` : la fermeture emporte `items` avec elle vers l'autre thread.
     let _ = app.run_on_main_thread(move || {
         #[cfg(windows)]
-        win32::apply(enabled, items, threshold);
+        win32::apply(enabled, items, threshold, theme);
         #[cfg(not(windows))]
-        let _ = (enabled, items, threshold);
+        let _ = (enabled, items, threshold, theme);
     });
+}
+
+/// Couleurs de chaque thème telles que le widget les dessinerait en ce
+/// moment (barre claire ou sombre, accent et fond d'écran actuels), pour
+/// les aperçus de la fenêtre de réglages. Attend la lecture du fond
+/// d'écran : à appeler hors du thread principal.
+pub fn previews() -> Previews {
+    let light = crate::taskbar::current_style().light_taskbar;
+    #[cfg(windows)]
+    let system = colors::current_blocking(light, std::time::Duration::from_secs(2));
+    #[cfg(not(windows))]
+    let system = theme::SystemColors::default();
+    let preview = |t| Preview::from(&theme::palette(t, light, system));
+    Previews {
+        light,
+        classic: preview(theme::WidgetTheme::Classic),
+        accent: preview(theme::WidgetTheme::Accent),
+        neon: preview(theme::WidgetTheme::Neon),
+        mono: preview(theme::WidgetTheme::Mono),
+        wallpaper: preview(theme::WidgetTheme::Wallpaper),
+        has_accent: system.accent.is_some(),
+        has_wallpaper: system.wallpaper.is_some(),
+    }
+}
+
+/// Aperçus envoyés à la fenêtre de réglages (couleurs en « #rrggbb »).
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Previews {
+    /// Barre des tâches claire.
+    pub light: bool,
+    pub classic: Preview,
+    pub accent: Preview,
+    pub neon: Preview,
+    pub mono: Preview,
+    pub wallpaper: Preview,
+    /// L'accent / le fond d'écran ont pu être lus (sinon ces thèmes
+    /// ressemblent au classique).
+    pub has_accent: bool,
+    pub has_wallpaper: bool,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Preview {
+    pub text: String,
+    /// `None` : le pictogramme prend la couleur du niveau.
+    pub picto: Option<String>,
+    pub good: String,
+    pub warning: String,
+    pub critical: String,
+    pub bolt: String,
+    /// `None` : la piste prend la couleur du niveau.
+    pub track: Option<String>,
+    pub track_alpha: f32,
+    pub glow: f32,
+    pub tinted_text: bool,
+}
+
+impl From<&theme::Palette> for Preview {
+    fn from(p: &theme::Palette) -> Self {
+        Preview {
+            text: theme::hex(p.text),
+            picto: p.picto.map(theme::hex),
+            good: theme::hex(p.good),
+            warning: theme::hex(p.warning),
+            critical: theme::hex(p.critical),
+            bolt: theme::hex(p.bolt),
+            track: p.track.0.map(theme::hex),
+            track_alpha: p.track.1,
+            glow: p.glow,
+            tinted_text: p.tinted_text,
+        }
+    }
 }
 
 /// Abscisse du bord gauche du widget, en pixels écran.

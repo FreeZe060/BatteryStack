@@ -215,20 +215,12 @@ pub fn bolt_coverage(left: f32, top: f32, height: f32) -> impl Fn(f32, f32) -> f
     move |x, y| coverage(bolt.distance(x, y), 0.0)
 }
 
-/// Pictogramme seul, sans pourcentage, sur `size` × `size` pixels (RGBA).
-/// Utilisé par le widget de la barre des tâches.
-pub fn pictogram_image(kind: DeviceKind, size: u32, light_taskbar: bool) -> Vec<u8> {
-    let style = Style {
-        size,
-        light_taskbar,
-    };
+/// Pictogramme seul, sans pourcentage, sur `size` × `size` pixels (RGBA),
+/// dans la couleur `color`. Utilisé par le widget de la barre des tâches,
+/// qui choisit la couleur selon son thème.
+pub fn pictogram_image_rgb(kind: DeviceKind, size: u32, color: Rgb) -> Vec<u8> {
     let mut canvas = Canvas::new(size);
-    draw_pictogram(
-        &mut canvas,
-        &Transform::fit(size, 1.0),
-        kind,
-        palette(style).foreground,
-    );
+    draw_pictogram(&mut canvas, &Transform::fit(size, 1.0), kind, color);
     canvas.pixels
 }
 
