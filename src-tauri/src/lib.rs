@@ -8,6 +8,7 @@
 //! - `firmware.rs` : version du firmware de chaque appareil, notée par les sources ;
 //! - `game_mode.rs` : retenir les notifications pendant le plein écran ;
 //! - `health.rs`  : santé de la batterie, autonomie par charge mois après mois ;
+//! - `energy.rs`  : bilan énergie, recharges, kWh et habitudes de charge ;
 //! - `history.rs` : historique de 7 jours pour les courbes des réglages ;
 //! - `journal.rs` : journal de chaque appareil (nouveau, firmware, batterie remplacée…) ;
 //! - `i18n.rs`    : langue de l'interface (français ou anglais) ;
@@ -32,6 +33,7 @@ mod alerts;
 mod autostart;
 mod commands;
 mod contribute;
+mod energy;
 mod estimate;
 mod firmware;
 mod game_mode;
@@ -93,6 +95,7 @@ pub fn run() {
             commands::get_history,
             commands::get_week_report,
             commands::get_health,
+            commands::get_energy,
             commands::get_estimates,
             commands::get_language,
             commands::get_known_devices,
@@ -144,6 +147,7 @@ pub fn run() {
             state.set_settings(settings);
             let history = load_history(&handle);
             state.set_health(load_health(&handle, &history.history));
+            state.set_energy(load_energy(&handle, &history.history));
             state.set_history(history);
             state.set_known(load_known(&handle));
             journal::init(&handle, &state.known_devices());
@@ -170,6 +174,9 @@ pub fn run() {
                 health::save(app, &json);
             }
             journal::flush(app);
+            if let Some(json) = app.state::<AppState>().pending_energy_json(true) {
+                energy::save(app, &json);
+            }
         }
         // Par défaut, Tauri quitte quand la dernière fenêtre est fermée.
         // Nous, on veut rester dans le tray : on annule cette sortie-là.
@@ -210,6 +217,21 @@ fn load_health(app: &tauri::AppHandle, history: &history::History) -> health::He
     }
     let health = health::load(app).unwrap_or_else(|| health::Health::from_history(history));
     health::HealthStore::new(health, false)
+}
+
+/// Registre énergie au démarrage : le fichier sur le disque ; au premier
+/// lancement de cette version, rempli avec l'historique de 7 jours ; en mode
+/// démo, six mois inventés (jamais écrits sur le disque).
+fn load_energy(app: &tauri::AppHandle, history: &history::History) -> energy::EnergyStore {
+    if sources::demo::is_enabled() {
+        let mut demo = energy::Energy::default();
+        for (id, device) in sources::demo::energy_seed(history::now()) {
+            demo.insert(&id, device);
+        }
+        return energy::EnergyStore::new(demo, true);
+    }
+    let energy = energy::load(app).unwrap_or_else(|| energy::Energy::from_history(history));
+    energy::EnergyStore::new(energy, false)
 }
 
 /// Appareils déjà vus au démarrage : le fichier sur le disque, ou en mode

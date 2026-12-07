@@ -198,6 +198,42 @@ pub fn health_seed(now: u64) -> Vec<(String, std::collections::BTreeMap<String, 
         .collect()
 }
 
+/// Six mois de bilan énergie inventés : la souris est rechargée sagement,
+/// le casque souvent à plat et laissé branché la nuit (de quoi montrer les
+/// conseils sur les habitudes).
+pub fn energy_seed(now: u64) -> Vec<(String, crate::energy::DeviceEnergy)> {
+    use crate::energy::Month as EnergyMonth;
+    const H: u64 = 3600;
+    const MONTH: u64 = 30 * 24 * H;
+    // (clé, recharges par mois, % repris par recharge, profondes sur 10, h à 100 % par recharge)
+    let profiles: [(&str, u32, u32, u32, u64); 3] = [
+        ("souris", 5, 78, 1, 1),
+        ("casque", 11, 88, 6, 6),
+        ("manette", 4, 85, 4, 0),
+    ];
+    profiles
+        .into_iter()
+        .map(|(key, charges, each, deep, full)| {
+            let months = (0..6u64)
+                .map(|i| {
+                    let t = now - (5 - i) * MONTH;
+                    // Petite variation d'un mois à l'autre, sans hasard.
+                    let wobble = [0, 1, -1, 2, 0, -2][i as usize];
+                    let n = (charges as i32 + wobble).max(1) as u32;
+                    let n = if i == 5 { n / 3 + 1 } else { n };
+                    let month = EnergyMonth(n, n * each, n * deep / 10, u64::from(n) * full * H);
+                    (month_key(t), month)
+                })
+                .collect();
+            let device = crate::energy::DeviceEnergy {
+                since: now - 6 * MONTH,
+                months,
+            };
+            (format!("demo:{key}"), device)
+        })
+        .collect()
+}
+
 impl BatterySource for DemoSource {
     fn name(&self) -> &'static str {
         "demo"

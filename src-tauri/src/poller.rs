@@ -9,6 +9,7 @@
 //! changé : la plupart des lectures donnent le même résultat que la
 //! précédente, et dans ce cas l'appli ne fait rien d'autre que dormir.
 
+use crate::energy;
 use crate::game_mode::{self, Pending};
 use crate::health;
 use crate::history;
@@ -51,6 +52,10 @@ pub fn start(app: AppHandle) -> Sender<()> {
             }
             // Journal de chaque appareil : nouveau, firmware, retour…
             crate::journal::observe(&app, &devices);
+            // Bilan énergie : registre mensuel, même rythme d'écriture.
+            if let Some(json) = state.pending_energy_json(false) {
+                energy::save(&app, &json);
+            }
             // Appareils déjà vus : la fiche de chacun suit sa dernière lecture,
             // pour pouvoir l'afficher « Non connecté » quand il disparaît.
             if let Some(json) = state.record_known(&devices, history::now()) {
