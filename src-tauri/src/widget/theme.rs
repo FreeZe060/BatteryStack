@@ -130,7 +130,7 @@ fn classic(light: bool) -> Palette {
         picto: Some(fg),
         good: icon::level_rgb(100, 0, light),
         warning: icon::level_rgb(50, 0, light),
-        critical: icon::level_rgb(0, 0, light),
+        critical: icon::critical_rgb(light),
         bolt: icon::good_rgb(light),
         hover: (Some([255, 255, 255]), 0.06),
         border: Some([255, 255, 255]),

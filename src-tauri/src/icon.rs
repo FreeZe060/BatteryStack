@@ -242,6 +242,15 @@ pub fn good_rgb(light_taskbar: bool) -> [u8; 3] {
     .good
 }
 
+/// Rouge « critique » de ce thème : celui du micro coupé dans le widget.
+pub fn critical_rgb(light_taskbar: bool) -> [u8; 3] {
+    palette(Style {
+        size: DEFAULT_SIZE,
+        light_taskbar,
+    })
+    .critical
+}
+
 /// Couleur d'un niveau de batterie (vert, jaune ou rouge) pour ce thème.
 pub fn level_rgb(percent: u8, low_threshold: u8, light_taskbar: bool) -> [u8; 3] {
     let style = Style {
@@ -436,7 +445,7 @@ fn draw_pictogram(canvas: &mut Canvas, transform: &Transform, kind: DeviceKind, 
     });
 }
 
-fn segment_distance(px: f32, py: f32, x1: f32, y1: f32, x2: f32, y2: f32) -> f32 {
+pub(crate) fn segment_distance(px: f32, py: f32, x1: f32, y1: f32, x2: f32, y2: f32) -> f32 {
     let (dx, dy) = (x2 - x1, y2 - y1);
     let len2 = dx * dx + dy * dy;
     let t = if len2 == 0.0 {
