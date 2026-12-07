@@ -82,9 +82,49 @@ export type HealthView = {
   health: number | null;
   bestHours: number | null;
   latestHours: number | null;
+  /** Prévision de fin de vie ; null avant trois mois mesurés. */
+  forecast: HealthForecast | null;
+};
+
+/** Tendance de l'autonomie prolongée jusqu'à 70 % de la meilleure. */
+export type HealthForecast = {
+  /** Points de santé perdus par an à ce rythme (0 : elle ne s'use pas). */
+  lossPerYear: number;
+  /** « 2028-03 » : mois du passage sous 70 % ; null si pas d'usure ou pas avant 10 ans. */
+  belowMonth: string | null;
+  alreadyBelow: boolean;
 };
 
 export const getHealth = () => invoke<Record<string, HealthView>>("get_health");
+/** Un mois du bilan énergie (voir src-tauri/src/energy.rs). */
+export type EnergyMonth = {
+  /** « 2026-12 ». */
+  month: string;
+  charges: number;
+  /** Électricité tirée de la prise, en Wh (estimation). */
+  wh: number;
+};
+
+/** Bilan énergie d'un appareil : recharges, électricité, habitudes de charge. */
+export type EnergyView = {
+  /** Du plus ancien au plus récent. */
+  months: EnergyMonth[];
+  /** Capacité typique retenue pour ce type d'appareil, en Wh. */
+  capacityWh: number;
+  /** Moyennes des 3 derniers mois ; null avant une semaine observée. */
+  chargesPerMonth: number | null;
+  cyclesPerMonth: number | null;
+  /** Part des recharges faites à 10 % ou moins (0 à 1). */
+  deepShare: number | null;
+  /** Heures branché à 100 %, en moyenne par recharge. */
+  fullHoursPerCharge: number | null;
+  /** Durée de vie estimée à ce rythme, en années : avec tes habitudes, puis sans les mauvaises. */
+  lifeYears: number | null;
+  idealLifeYears: number | null;
+};
+
+export const getEnergy = () => invoke<Record<string, EnergyView>>("get_energy");
+
 /** Temps restant appris sur l'historique (voir src-tauri/src/estimate.rs), en minutes arrondies. */
 export type Estimate = {
   /** Avant 0 %, à ton rythme ; absent en charge ou sans assez de mesures. */
