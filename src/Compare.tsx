@@ -8,7 +8,7 @@
 //   situe la moitié des utilisateurs (p25 à p75) et la médiane.
 //
 // Les données viennent de scripts/autonomy.mjs (publiées sur le site) ;
-// le partage passe par src-tauri/src/compare.rs. Voir aussi src/compare.ts.
+// le partage passe par src-tauri/src/compare.rs. Voir aussi src/autonomy.ts.
 import "./Compare.css";
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { type DeviceKind, type HealthView, type KnownDevice, shareAutonomy } from "./api";
@@ -24,7 +24,7 @@ import {
   rememberShared,
   scaleTop,
   sharedOn,
-} from "./compare";
+} from "./autonomy";
 import { BackIcon } from "./Devices";
 import { Pictogram } from "./components/Pictogram";
 import { Section } from "./components/controls";

@@ -35,7 +35,7 @@ const MAX_NAME = 64;
 /**
  * Clé d'un modèle : minuscules, sans accents, lettres et chiffres séparés
  * par une espace. « Razer Naga V3 Pro » et « razer  naga-v3 pro » se
- * rejoignent. Même règle que `modelKey` dans src/compare.ts.
+ * rejoignent. Même règle que `modelKey` dans src/autonomy.ts.
  */
 export function modelKey(name) {
   return name
