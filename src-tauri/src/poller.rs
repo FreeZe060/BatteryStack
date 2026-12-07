@@ -49,6 +49,8 @@ pub fn start(app: AppHandle) -> Sender<()> {
             if let Some(json) = state.pending_health_json(false) {
                 health::save(&app, &json);
             }
+            // Journal de chaque appareil : nouveau, firmware, retour…
+            crate::journal::observe(&app, &devices);
             // Appareils déjà vus : la fiche de chacun suit sa dernière lecture,
             // pour pouvoir l'afficher « Non connecté » quand il disparaît.
             if let Some(json) = state.record_known(&devices, history::now()) {
