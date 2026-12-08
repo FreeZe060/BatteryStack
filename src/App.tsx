@@ -34,6 +34,7 @@ import {
 } from "./api";
 import Compare from "./Compare";
 import Devices from "./Devices";
+import Diagnostic from "./Diagnostic";
 import { DeviceCard } from "./components/DeviceCard";
 import { KnownDeviceRow } from "./components/KnownDeviceRow";
 import { ShortcutField } from "./components/ShortcutField";
@@ -73,12 +74,10 @@ function WindowsIcon() {
 const AWAY_PREVIEW = 3;
 
 /** Écran demandé par l'adresse (`index.html#appareils`, voir window.rs). */
-const viewFromHash = (): View =>
-  window.location.hash === "#appareils"
-    ? "appareils"
-    : window.location.hash === "#comparer"
-      ? "comparer"
-      : "reglages";
+const viewFromHash = (): View => {
+  const hash = window.location.hash.slice(1);
+  return hash === "appareils" || hash === "diagnostic" || hash === "comparer" ? hash : "reglages";
+};
 
 function ChevronIcon() {
   return (
@@ -293,6 +292,10 @@ export default function App() {
     return <Compare known={known} health={health} onBack={() => setView("reglages")} />;
   }
 
+  if (view === "diagnostic") {
+    return <Diagnostic onBack={() => setView("reglages")} />;
+  }
+
   const away = known.filter((d) => !d.connected);
 
   return (
@@ -386,6 +389,20 @@ export default function App() {
               </span>
             </span>
             <span className="nav-count">{known.length}</span>
+            <ChevronIcon />
+          </button>
+        )}
+
+        {known.length > 0 && (
+          <button
+            type="button"
+            className="card nav-row diag-nav"
+            onClick={() => setView("diagnostic")}
+          >
+            <span>
+              <span className="setting-title">{t.diagnostic.title}</span>
+              <span className="setting-description">{t.diagnostic.navDescription}</span>
+            </span>
             <ChevronIcon />
           </button>
         )}

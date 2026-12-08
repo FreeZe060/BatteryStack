@@ -7,6 +7,7 @@
 
 use crate::autostart;
 use crate::contribute;
+use crate::diagnostic::{self as diag, Diagnostic};
 use crate::energy::EnergyView;
 use crate::estimate::Estimate;
 use crate::health::HealthView;
@@ -294,6 +295,26 @@ pub async fn open_device_report(url: String) -> Result<(), String> {
         return Err("adresse refusée".to_string());
     }
     contribute::open_url(&url)
+}
+
+/// Écran « Diagnostic » : qualité de connexion de chaque appareil et
+/// conseils (voir `diagnostic/`). `async` : la lecture du Wi-Fi passe par
+/// un service Windows, hors du thread principal.
+#[tauri::command]
+pub async fn get_diagnostic(app: AppHandle) -> Diagnostic {
+    let state = app.state::<AppState>();
+    let known = state.known_devices();
+    if crate::sources::demo::is_enabled() {
+        return diag::demo(&known, crate::history::now());
+    }
+    let (links, since) = state.links();
+    diag::build(
+        links,
+        &known,
+        diag::wifi::current(),
+        since,
+        state.settings().poll_interval_secs,
+    )
 }
 
 /// État de l'API locale : adresse à copier, ou raison de l'échec.
