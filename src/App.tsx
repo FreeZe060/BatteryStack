@@ -44,6 +44,7 @@ import { BatteryHealth } from "./components/BatteryHealth";
 import { Records } from "./components/Records";
 import { EnergyReport } from "./components/EnergyReport";
 import { Pictogram } from "./components/Pictogram";
+import { Integrations } from "./components/Integrations";
 import { WidgetThemePicker } from "./components/WidgetThemePicker";
 import {
   Section,
@@ -632,6 +633,14 @@ export default function App() {
             }
           />
         </div>
+      </Section>
+
+      <Section title={t.sections.integrations}>
+        <Integrations
+          settings={settings}
+          devices={devices.filter((d) => !settings.hiddenDevices.includes(d.id))}
+          update={update}
+        />
       </Section>
     </main>
   );
