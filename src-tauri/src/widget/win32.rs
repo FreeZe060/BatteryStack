@@ -61,8 +61,11 @@
 //! pour les petites animations d'une appli).
 
 use super::anim::Motion;
+use super::colors;
 use super::obstacle::{self, WM_OBSTACLE_CHANGED};
 use super::render::{self, Frame, Item, TextRenderer};
+use super::theme::{self, Palette, WidgetTheme};
+use crate::sources::DeviceKind;
 use std::cell::RefCell;
 use std::sync::OnceLock;
 use std::time::Instant;
@@ -94,9 +97,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
     LoadCursorW, RegisterClassExW, RegisterWindowMessageW, SetTimer, SetWindowPos, ShowWindow,
     EVENT_SYSTEM_FOREGROUND, GWL_EXSTYLE, GW_OWNER, HWND_TOP, HWND_TOPMOST, IDC_HAND,
     MA_NOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_HIDE, ULW_ALPHA,
-    WINEVENT_OUTOFCONTEXT, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_LBUTTONUP, WM_MOUSEACTIVATE,
-    WM_MOUSEMOVE, WM_NCDESTROY, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_CHILD, WS_CLIPSIBLINGS,
-    WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+    WINEVENT_OUTOFCONTEXT, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_DWMCOLORIZATIONCOLORCHANGED,
+    WM_LBUTTONUP, WM_MOUSEACTIVATE, WM_MOUSEMOVE, WM_NCDESTROY, WM_SETTINGCHANGE, WM_TIMER,
+    WNDCLASSEXW, WS_CHILD, WS_CLIPSIBLINGS, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+    WS_EX_TOPMOST, WS_POPUP,
 };
 
 const CLASS_NAME: PCWSTR = w!("BatteryStackTaskbarWidget");
@@ -140,7 +144,12 @@ struct Widget {
     child: bool,
     hook: HWINEVENTHOOK,
     items: Vec<Item>,
+    /// Identifiant de l'appareil de chaque pastille (pour la pop-up).
+    ids: Vec<String>,
+    /// Micro coupé (tous les micros) : `None` s'il n'y a aucun micro.
+    mic_muted: Option<bool>,
     low_threshold: u8,
+    theme: WidgetTheme,
     tracking_mouse: bool,
     frame: Option<Frame>,
     /// Où en sont les animations (survol, chiffres, charge, apparition).
@@ -169,7 +178,9 @@ struct Placement {
     x: i32,
     y: i32,
     scale: f32,
-    light: bool,
+    /// Couleurs du thème, calculées une fois par dessin complet (les images
+    /// d'animation les réutilisent sans relire le registre).
+    palette: Palette,
 }
 
 thread_local! {
@@ -180,7 +191,13 @@ thread_local! {
 }
 
 /// Applique le dernier état : crée, met à jour, cache ou détruit le widget.
-pub fn apply(enabled: bool, items: Vec<Item>, low_threshold: u8) {
+pub fn apply(
+    enabled: bool,
+    mut items: Vec<Item>,
+    ids: Vec<String>,
+    low_threshold: u8,
+    theme: WidgetTheme,
+) {
     if !enabled {
         destroy();
         return;
@@ -199,12 +216,82 @@ pub fn apply(enabled: bool, items: Vec<Item>, low_threshold: u8) {
             if !unsafe { IsWindow(Some(widget.hwnd)) }.as_bool() {
                 start_rebuild();
             }
+            if has_headset(&items) && widget.mic_muted.is_none() {
+                widget.mic_muted = crate::mic::all_muted();
+            }
+            mark_mic(&mut items, widget.mic_muted);
             widget.motion.sync(&items, Instant::now());
             widget.items = items;
+            widget.ids = ids;
             widget.low_threshold = low_threshold;
+            widget.theme = theme;
             redraw(widget);
         }
     });
+}
+
+/// Un casque est-il affiché ? Sinon, inutile de lire l'état du micro.
+fn has_headset(items: &[Item]) -> bool {
+    items
+        .iter()
+        .any(|i| i.connected && i.kind == DeviceKind::Headset)
+}
+
+/// Pose le badge « micro coupé » sur les casques.
+fn mark_mic(items: &mut [Item], muted: Option<bool>) {
+    for item in items.iter_mut() {
+        // Un casque déconnecté n'a pas de micro à montrer.
+        item.mic_muted = item.connected && item.kind == DeviceKind::Headset && muted == Some(true);
+    }
+}
+
+/// Relit l'état du micro et redessine si le badge doit changer.
+/// Appelé chaque seconde (s'il y a un casque) et après un clic dans la pop-up.
+pub fn refresh_mic() {
+    with_widget(|widget| {
+        if !has_headset(&widget.items) {
+            return;
+        }
+        let muted = crate::mic::all_muted();
+        if muted == widget.mic_muted {
+            return;
+        }
+        widget.mic_muted = muted;
+        mark_mic(&mut widget.items, muted);
+        let items = widget.items.clone();
+        widget.motion.sync(&items, Instant::now());
+        redraw(widget);
+    });
+}
+
+/// La souris arrive sur la pastille `index` (ou quitte le widget) :
+/// on prévient la pop-up de survol.
+fn hover_peek(widget: &Widget, index: Option<usize>) {
+    let Some(app) = APP.get() else {
+        return;
+    };
+    // Pas de pop-up sur un appareil déconnecté : rien de vivant à montrer.
+    let index = index.filter(|&i| widget.items.get(i).is_some_and(|it| it.connected));
+    let target = index.and_then(|i| {
+        let frame = widget.frame.as_ref()?;
+        let (a, b) = *frame.chips.get(i)?;
+        // Place réelle de la fenêtre à l'écran (et non `placed`), pour
+        // rester juste si le widget devient un jour une fenêtre enfant.
+        let mut window = RECT::default();
+        // SAFETY : fenêtre à nous ; Windows remplit le RECT.
+        unsafe { GetWindowRect(widget.hwnd, &mut window) }.ok()?;
+        let rect = crate::peek::Rect {
+            left: window.left + a,
+            top: window.top,
+            right: window.left + b,
+            bottom: window.top + frame.height as i32,
+        };
+        Some((widget.ids.get(i)?.clone(), rect))
+    });
+    match target {
+        Some((id, rect)) => crate::peek::hover(app, id, rect),
+        None => crate::peek::leave(),
+    }
 }
 
 fn destroy() {
@@ -212,6 +299,7 @@ fn destroy() {
     if let Some(widget) = widget {
         // SAFETY : la fenêtre et le crochet ont été créés par nous, sur ce thread.
         obstacle::unwatch();
+        colors::unwatch();
         unsafe {
             let _ = KillTimer(Some(widget.hwnd), TIMER_ID);
             let _ = KillTimer(Some(widget.hwnd), FAST_TIMER_ID);
@@ -243,7 +331,10 @@ fn create() -> Option<Widget> {
             child,
             hook,
             items: Vec::new(),
+            ids: Vec::new(),
+            mic_muted: None,
             low_threshold: 20,
+            theme: WidgetTheme::default(),
             tracking_mouse: false,
             frame: None,
             motion: Motion::new(true, Instant::now()),
@@ -315,6 +406,7 @@ unsafe fn create_window(taskbar: HWND) -> Option<(HWND, bool)> {
     };
     SetTimer(Some(hwnd), TIMER_ID, TIMER_MS, None);
     obstacle::watch(hwnd);
+    colors::watch(hwnd);
     Some((hwnd, is_child))
 }
 
@@ -392,8 +484,10 @@ fn redraw(widget: &mut Widget) {
 
     let scale = unsafe { GetDpiForWindow(taskbar) }.max(96) as f32 / 96.0;
     let light = crate::taskbar::current_style().light_taskbar;
+    let system = colors::current(light, widget.theme == WidgetTheme::Wallpaper);
+    let palette = theme::palette(widget.theme, light, system);
     let now = Instant::now();
-    let Some(frame) = draw(widget, scale, light, now) else {
+    let Some(frame) = draw(widget, scale, &palette, now) else {
         return;
     };
 
@@ -429,7 +523,12 @@ fn redraw(widget: &mut Widget) {
         keep_on_top(widget);
     }
     widget.frame = Some(frame);
-    widget.placed = Some(Placement { x, y, scale, light });
+    widget.placed = Some(Placement {
+        x,
+        y,
+        scale,
+        palette,
+    });
     schedule(widget, now);
 }
 
@@ -442,7 +541,7 @@ fn animate(widget: &mut Widget) {
         return;
     };
     let now = Instant::now();
-    let Some(frame) = draw(widget, placed.scale, placed.light, now) else {
+    let Some(frame) = draw(widget, placed.scale, &placed.palette, now) else {
         return;
     };
     // La largeur ne change qu'avec la liste des appareils, qui passe par
@@ -462,7 +561,7 @@ fn animate(widget: &mut Widget) {
 }
 
 /// Dessine le widget tel qu'il doit être à l'instant `now`.
-fn draw(widget: &mut Widget, scale: f32, light: bool, now: Instant) -> Option<Frame> {
+fn draw(widget: &mut Widget, scale: f32, palette: &Palette, now: Instant) -> Option<Frame> {
     if widget.text.as_ref().map(|t| t.scale) != Some(scale) {
         widget.text = None;
         widget.text = Some(GdiText::new(scale)?);
@@ -473,7 +572,7 @@ fn draw(widget: &mut Widget, scale: f32, light: bool, now: Instant) -> Option<Fr
         &widget.items,
         &looks,
         widget.low_threshold,
-        light,
+        palette,
         scale,
         text,
     ))
@@ -500,6 +599,12 @@ fn stop_animation(widget: &Widget) {
 }
 
 fn hide(widget: &mut Widget) {
+    // Plein écran, plus d'appareil… : la pop-up de survol part avec nous.
+    if widget.placed.is_some() {
+        if let Some(app) = APP.get() {
+            crate::peek::dismiss(app);
+        }
+    }
     widget.placed = None;
     stop_animation(widget);
     // SAFETY : fenêtre à nous.
@@ -918,6 +1023,7 @@ unsafe extern "system" fn window_proc(
                 if hovered != widget.motion.hovered() {
                     widget.motion.set_hovered(hovered, Instant::now());
                     animate(widget);
+                    hover_peek(widget, hovered);
                 }
             });
             return LRESULT(0);
@@ -929,11 +1035,13 @@ unsafe extern "system" fn window_proc(
                     widget.motion.set_hovered(None, Instant::now());
                     animate(widget);
                 }
+                crate::peek::leave();
             });
             return LRESULT(0);
         }
         WM_LBUTTONUP => {
             if let Some(app) = APP.get() {
+                crate::peek::dismiss(app);
                 crate::window::open_settings(app);
             }
             return LRESULT(0);
@@ -957,6 +1065,18 @@ unsafe extern "system" fn window_proc(
                 let was_hidden = widget.hidden_by_system;
                 let hide_now = recheck_hidden(widget);
                 widget.ticks = widget.ticks.wrapping_add(1);
+                // Micro coupé ou rétabli ailleurs (Windows, Discord, bouton
+                // du casque) : le badge suit, à la seconde près.
+                if !hide_now && has_headset(&widget.items) {
+                    let muted = crate::mic::all_muted();
+                    if muted != widget.mic_muted {
+                        widget.mic_muted = muted;
+                        mark_mic(&mut widget.items, muted);
+                        let items = widget.items.clone();
+                        widget.motion.sync(&items, Instant::now());
+                        redraw(widget);
+                    }
+                }
                 let visible = !hide_now && widget.frame.is_some() && !widget.items.is_empty();
                 // Si on vient d'être redessiné, on est déjà devant. Une
                 // fenêtre enfant ne gêne personne en se remettant au premier
@@ -971,6 +1091,12 @@ unsafe extern "system" fn window_proc(
         // Thème, échelle, résolution ou barre des tâches qui change : on
         // recalcule tout.
         WM_SETTINGCHANGE | WM_DISPLAYCHANGE | WM_DPICHANGED => with_widget(redraw),
+        // Nouvelle couleur d'accent, ou fond d'écran analysé.
+        WM_DWMCOLORIZATIONCOLORCHANGED => with_widget(redraw),
+        colors::WM_COLORS_CHANGED => {
+            with_widget(redraw);
+            return LRESULT(0);
+        }
         // La météo est apparue, a bougé ou changé de largeur.
         WM_OBSTACLE_CHANGED => {
             with_widget(redraw);
