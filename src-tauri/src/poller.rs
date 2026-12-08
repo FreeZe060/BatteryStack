@@ -40,8 +40,18 @@ pub fn start(app: AppHandle) -> Sender<()> {
         let mut sources = sources::all_sources();
         let demo_mode = sources::demo::is_enabled();
         loop {
-            let devices = sources::read_all(&mut sources);
+            let (devices, reads) = sources::read_all_timed(&mut sources);
             let state = app.state::<AppState>();
+            // Qualité de connexion : temps de réponse et décrochages, en
+            // mémoire seulement (voir `diagnostic/link.rs`).
+            if !demo_mode {
+                state.record_links(
+                    &reads,
+                    history::now(),
+                    state.settings().poll_interval_secs,
+                    crate::diagnostic::user_active(),
+                );
+            }
             // `set_devices` renvoie `true` seulement si la lecture diffère
             // de la précédente.
             // Historique : un point si quelque chose a bougé, et le fichier

@@ -30,7 +30,7 @@ export type KnownDevice = Device & {
 };
 
 /** Écrans de la fenêtre de réglages. */
-export type View = "reglages" | "appareils" | "comparer";
+export type View = "reglages" | "appareils" | "comparer" | "diagnostic";
 
 export type Settings = {
   pollIntervalSecs: number;
@@ -373,3 +373,97 @@ export const onPeekHidden = (cb: () => void): Promise<UnlistenFn> =>
   listen<null>("peek-hidden", () => cb());
 /** Hauteur du contenu, pour que Rust ajuste la fenêtre. */
 export const fitPeek = (height: number) => invoke<void>("peek_fit", { height });
+
+// ---------------------------------------------------------------------------
+// Diagnostic (src-tauri/src/diagnostic/)
+// ---------------------------------------------------------------------------
+
+/** Verdict sur la connexion : `learning` tant qu'il y a trop peu de lectures. */
+export type Quality = "learning" | "good" | "fair" | "poor";
+
+/** Qualité de connexion d'un appareil, mesurée depuis le lancement de l'appli. */
+export type LinkEntry = {
+  id: string;
+  name: string;
+  kind: DeviceKind;
+  connected: boolean;
+  /** Faux pour le Bluetooth et les manettes Xbox, lus dans Windows. */
+  timed: boolean;
+  medianMs: number | null;
+  p90Ms: number | null;
+  bestMs: number | null;
+  /** Derniers temps de réponse, du plus ancien au plus récent. */
+  recentMs: number[];
+  /** Décrochages des dernières 24 h. */
+  drops: number;
+  /** Secondes Unix. */
+  lastDrop: number | null;
+  misses: number;
+  reads: number;
+  slow: boolean;
+  jittery: boolean;
+  quality: Quality;
+};
+
+export type Wifi = { channel: number; band: "ghz24" | "ghz5" | "unknown" };
+
+/** Un conseil ; le texte est dans src/i18n.ts (`diagnostic.advice`). */
+/** Défaut d'emplacement d'un dongle (voir diagnostic/placement.rs). */
+export type PlacementIssue =
+  | { code: "crowdedHub"; count: number; heavy: string[] }
+  | { code: "frontPanel" }
+  | { code: "nextToStorage"; names: string[] };
+
+export type Panel = "front" | "back" | "side" | "top" | "unknown";
+
+export type NeighborKind = "storage" | "camera" | "audio" | "hub" | "other";
+
+export type Placement = {
+  name: string;
+  /** Branché sur un hub ajouté plutôt que directement sur le PC. */
+  onHub: boolean;
+  hubName: string | null;
+  neighbors: { name: string; kind: NeighborKind }[];
+  panel: Panel;
+  issues: PlacementIssue[];
+};
+
+export type Advice =
+  | { code: "placement"; dongle: string; issue: PlacementIssue }
+  | { code: "software"; app: string; name: string; devices: string[] }
+  | { code: "wifi24"; channel: number; devices: string[] }
+  | { code: "closer"; devices: string[]; slowOnly: boolean }
+  | { code: "wifi24Calm"; channel: number }
+  | { code: "stable" }
+  | { code: "learning" };
+
+/** Effet d'un logiciel de marque qui tourne (voir diagnostic/software.rs). */
+export type SoftwareStatus = "blocking" | "coexisting" | "noDevice";
+
+export type Software = {
+  /** « synapse », « ghub », « icue »… */
+  key: string;
+  name: string;
+  status: SoftwareStatus;
+  /** Appareils de la marque branchés. */
+  devices: string[];
+};
+
+export type Diagnostic = {
+  /** Début des mesures (secondes Unix). */
+  since: number | null;
+  intervalSecs: number;
+  links: LinkEntry[];
+  /** `null` : pas de Wi-Fi connecté (câble Ethernet). */
+  wifi: Wifi | null;
+  overall: Quality;
+  /** Logiciels des marques en cours d'exécution. */
+  software: Software[];
+  /** Emplacement de chaque dongle lisible branché. */
+  placement: Placement[];
+  advice: Advice[];
+};
+
+export const getDiagnostic = () => invoke<Diagnostic>("get_diagnostic");
+/** Paramètres > Applications > Démarrage. */
+export const openStartupApps = () => invoke<void>("open_startup_apps");
