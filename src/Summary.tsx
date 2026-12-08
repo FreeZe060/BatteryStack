@@ -21,6 +21,7 @@ import {
 } from "./components/DeviceCard";
 import { Pictogram } from "./components/Pictogram";
 import { type Messages, useT } from "./i18n";
+import { useScreensT } from "./screens/messages";
 
 /** Ligne sous le nom : ce qui compte le plus en ce moment. */
 export function status(t: Messages, device: Device, threshold: number, estimate?: Estimate) {
@@ -59,6 +60,7 @@ export function Keycaps(props: { shortcut: string }) {
 
 export default function Summary() {
   const t = useT();
+  const s = useScreensT();
   const timeFormat = new Intl.DateTimeFormat(t.locale, { hour: "2-digit", minute: "2-digit" });
   const [devices, setDevices] = useState<Device[]>([]);
   const [estimates, setEstimates] = useState<Record<string, Estimate>>({});
@@ -131,6 +133,14 @@ export default function Summary() {
                 style={style}
               >
                 <div className="cell-fill" aria-hidden="true" />
+                {/* Toute la ligne ouvre la fiche de l'appareil. */}
+                <button
+                  type="button"
+                  className="cell-open"
+                  onClick={() => invoke("open_device", { id: d.id })}
+                  aria-label={s.mini.openLabel(d.name)}
+                  title={s.mini.openLabel(d.name)}
+                />
                 <div className="cell-tile">
                   <Pictogram kind={d.kind} />
                   {d.charging && (
