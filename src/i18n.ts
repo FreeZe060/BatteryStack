@@ -11,7 +11,13 @@
 import { createContext, createElement, type ReactNode, useContext, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { DeviceKind } from "./api";
+import type { BadgeId, DeviceKind, WidgetTheme } from "./api";
+
+/** Un chiffre après la virgule, sans « ,0 » : « 11,2 », « 6 ». */
+function fmt1(v: number, sep = ","): string {
+  const r = Math.round(v * 10) / 10;
+  return Number.isInteger(r) ? String(r) : r.toFixed(1).replace(".", sep);
+}
 
 export type Lang = "fr" | "en";
 /** Valeur enregistrée dans les réglages : « auto » suit Windows. */
@@ -60,6 +66,7 @@ const fr = {
   sections: {
     devices: "Appareils",
     week: "Cette semaine",
+    records: "Records et badges",
     history: "Historique sur 7 jours",
     health: "Santé de la batterie",
     energy: "Bilan énergie",
@@ -89,6 +96,32 @@ const fr = {
     label: "Notification de charge terminée",
     description: "Prévient quand un appareil en charge atteint 100 %, pour le débrancher.",
   },
+  anomaly: {
+    title: "Décharge inhabituelle",
+    label: "Notification de décharge inhabituelle",
+    description:
+      "Prévient quand un appareil se vide bien plus vite que d'habitude, avec la cause probable. Une fois par jour au plus.",
+    /** Titre de l'encart sur la carte de l'appareil. */
+    headline: (ratio: string) => `Se vide ${ratio}× plus vite que d'habitude`,
+    rates: (now: string, usual: string) => `${now} %/h depuis 3 h, ${usual} %/h d'habitude`,
+    likely: "Cause probable",
+    causes: {
+      battery: {
+        title: "La batterie fatigue",
+        body: "La jauge chute par à-coups ou l'autonomie a nettement baissé ces derniers mois.",
+      },
+      software: {
+        title: "Firmware ou logiciel",
+        body: "La hausse dure depuis plus d'un jour : une mise à jour (Synapse, NGENUITY…) a peut-être réactivé l'éclairage ou coupé la mise en veille.",
+      },
+      usage: {
+        mouse: "Éclairage RGB à fond ou fréquence d'interrogation élevée (4000 Hz et plus).",
+        headset: "Éclairage RGB, volume très fort ou réduction de bruit active.",
+        other: "Éclairage RGB à fond ou usage plus intense que d'habitude.",
+        title: "Usage plus intense",
+      },
+    },
+  },
   gameMode: {
     title: "Mode jeu",
     description:
@@ -98,6 +131,27 @@ const fr = {
     title: "Widget dans la barre des tâches",
     description:
       "Une pastille par appareil, à gauche de l'horloge, au lieu d'une icône par appareil dans la zone de notification.",
+  },
+  widgetTheme: {
+    title: "Thème du widget",
+    description:
+      "Les couleurs des pastilles. Sous le seuil d'alerte, le chiffre reste rouge, quel que soit le thème.",
+    names: {
+      classic: "Classique",
+      accent: "Accent Windows",
+      neon: "Néon",
+      mono: "Mono",
+      wallpaper: "Fond d'écran",
+    } as Record<WidgetTheme, string>,
+    hints: {
+      classic: "Vert, jaune ou rouge selon le niveau",
+      accent: "La couleur choisie dans Windows",
+      neon: "Couleurs vives qui brillent",
+      mono: "Une seule couleur, tout en sobriété",
+      wallpaper: "La teinte dominante de ton fond d'écran",
+    } as Record<WidgetTheme, string>,
+    /** Fond d'écran illisible (format inconnu, diaporama…). */
+    wallpaperFallback: "Fond d'écran illisible : on prend l'accent",
   },
   language: {
     title: "Langue",
@@ -126,6 +180,15 @@ const fr = {
     recording: "Appuie sur les touches…",
     none: "Aucun",
     keycapsLabel: (shortcut: string) => `Raccourci ${shortcut}`,
+  },
+  voice: {
+    title: "Annonce vocale",
+    description:
+      "Ce raccourci fait dire à Windows le niveau de chaque batterie, sans quitter ton jeu. Réappuie pour couper.",
+    listen: "Écouter",
+    stop: "Arrêter",
+    listenLabel: "Écouter l'annonce des batteries",
+    stopLabel: "Arrêter l'annonce",
   },
   autostart: "Lancer au démarrage de Windows",
 
@@ -201,6 +264,52 @@ const fr = {
     barTitle: (month: string, h: string, used: number) =>
       `${month} : ${h} par charge (${used} h d'usage mesurées)`,
     barPending: (month: string) => `${month} : pas encore assez d'usage`,
+    forecast: {
+      /** « mars 2028 » est déjà formaté. */
+      date: (month: string) => `Sous 70 % vers ${month}`,
+      /** Compte à rebours court : « dans 15 mois », puis « dans 3 ans ». */
+      within: (months: number) => {
+        if (months <= 1) return "le mois prochain";
+        if (months < 24) return `dans ${months} mois`;
+        return `dans ${Math.round(months / 12)} ans`;
+      },
+      loss: (points: string) => `à ce rythme, −${points} points de santé par an`,
+      far: "Pas sous 70 % avant 10 ans à ce rythme",
+      stable: "Aucune usure mesurable pour l'instant",
+      below: "Déjà sous 70 % de sa meilleure autonomie : fin de vie",
+      belowHint: "Une batterie sous 70 % est dite en fin de vie par les fabricants.",
+      waiting: "Prévision de fin de vie dès 3 mois mesurés",
+      label: (name: string, text: string) => `Prévision pour ${name} : ${text}`,
+    },
+  },
+
+  /** Garantie (voir src-tauri/src/warranty.rs et components/Warranty.tsx). */
+  warranty: {
+    title: "Garantie",
+    add: "Ajouter la date d'achat",
+    addHint: "pour être prévenu avant la fin si la batterie s'use trop vite",
+    bought: "Date d'achat",
+    duration: "Durée",
+    months: (n: number) => (n % 12 === 0 ? (n === 12 ? "1 an" : `${n / 12} ans`) : `${n} mois`),
+    legal: "2 ans, la garantie légale en Europe",
+    save: "Enregistrer",
+    cancel: "Annuler",
+    remove: "Retirer",
+    edit: "Modifier",
+    until: (date: string) => `Garantie jusqu'au ${date}`,
+    ended: (date: string) => `Garantie terminée le ${date}`,
+    daysLeft: (days: number) => (days <= 1 ? "dernier jour" : `${days} j restants`),
+    monthsLeft: (months: number) => `${months} mois restants`,
+    unknown: "Usure évaluée dès que la santé est mesurée",
+    normal: (health: number, expected: number) =>
+      `Usure normale pour son âge : ${health} % de santé, ${expected} % attendus`,
+    abnormal: (health: number, expected: number) =>
+      `Usure anormale : ${health} % de santé, ${expected} % attendus à cet âge`,
+    actNow: (date: string) => `Contacte le fabricant avant le ${date}, la batterie est couverte.`,
+    willWarn: "Tu seras prévenu 60 jours avant la fin de la garantie.",
+    invalid: "Date invalide",
+    future: "La date d'achat est dans le futur",
+    progressLabel: (percent: number) => `${percent} % de la garantie écoulés`,
   },
 
   energy: {
@@ -276,6 +385,75 @@ const fr = {
     toggleDescription: "Une notification résume ta semaine le dimanche à partir de 19 h.",
   },
 
+  records: {
+    empty:
+      "Les records arrivent avec l'usage : plus longue autonomie sur une charge, jours d'affilée sans tomber à 0 %, et des badges à débloquer.",
+    shelfLabel: "Badges",
+    /** « 3 badges sur 5 ». */
+    unlocked: (n: number, total: number) => `${n} badge${n > 1 ? "s" : ""} sur ${total}`,
+    tiers: ["Bronze", "Argent", "Or"],
+    locked: "À débloquer",
+    done: "Débloqué",
+    maxed: "Palier max atteint",
+    next: (v: string) => `Objectif : ${v}`,
+    by: (name: string) => `Avec ${name}`,
+    progressLabel: (title: string, tier: string, value: string) => `${title}, ${tier}, ${value}`,
+    badges: {
+      streak: {
+        title: "Jamais à plat",
+        hint: "Jours d'affilée sans tomber à 0 %",
+        value: (v: number) => `${Math.floor(v)} j sans 0 %`,
+        goal: (v: number) => `${v} j`,
+      },
+      marathon: {
+        title: "Marathon",
+        hint: "Plus longue autonomie sur une seule charge",
+        value: (v: number) => `${fmt1(v)} j sur une charge`,
+        goal: (v: number) => `${v} j`,
+      },
+      faithful: {
+        title: "Fidèle",
+        hint: "Heures d'utilisation, tous appareils confondus",
+        value: (v: number) => `${Math.floor(v)} h au total`,
+        goal: (v: number) => `${v} h`,
+      },
+      zen: {
+        title: "Recharge zen",
+        hint: "Rechargé avant de passer sous 20 %, ta batterie te dit merci",
+        value: (v: number) => (v < 2 ? `${v} recharge` : `${v} recharges`),
+        goal: (v: number) => String(v),
+      },
+      closeCall: {
+        title: "Sur le fil",
+        hint: "Rechargé entre 2 et 5 %, juste avant la panne",
+        value: (v: number) => (v === 0 ? "Pas encore" : v === 1 ? "1 sauvetage" : `${v} sauvetages`),
+        goal: () => "1",
+      },
+    } as Record<
+      BadgeId,
+      { title: string; hint: string; value: (v: number) => string; goal: (v: number) => string }
+    >,
+    tracked: (days: number, charges: number) =>
+      `Suivi depuis ${days < 1 ? "aujourd'hui" : `${Math.floor(days)} jour${days >= 2 ? "s" : ""}`}, ${
+        charges === 0 ? "aucune recharge" : charges === 1 ? "1 recharge" : `${charges} recharges`
+      }`,
+    longest: "Plus longue charge",
+    streak: "Sans tomber à 0 %",
+    used: "Utilisation",
+    days: (d: number) => {
+      const n = Math.floor(d);
+      return `${n} jour${n >= 2 ? "s" : ""}`;
+    },
+    longestUse: (h: string) => `${h} d'usage`,
+    on: (date: string) => `le ${date}`,
+    live: "en cours",
+    liveTitle: "La charge en cours bat déjà le record",
+    bestStreak: (d: string) => `record ${d}`,
+    isBest: "c'est ton record",
+    flats: (n: number) => (n === 1 ? "1 passage à 0 %" : `${n} passages à 0 %`),
+    noRecord: "à mesurer",
+    zen: (n: number) => (n < 2 ? `${n} recharge zen` : `${n} recharges zen`),
+  },
   known: {
     title: "Tous les appareils",
     back: "Retour aux réglages",
@@ -463,6 +641,88 @@ const fr = {
     openSettings: "Ouvrir les réglages",
     escToClose: "Échap pour fermer",
   },
+  /** Écran « Comparer » : autonomie réelle mesurée par les utilisateurs. */
+  compare: {
+    title: "Autonomie réelle",
+    /** Toujours en heures, pour comparer d'un coup d'œil : « 7,5 h », « 72 h ». */
+    hours: (h: number) => (h < 10 ? `${h.toFixed(1).replace(".", ",")} h` : `${Math.round(h)} h`),
+    navTitle: "Comparer avec les autres utilisateurs",
+    navDescription: "L'autonomie mesurée chez eux, modèle par modèle, pour choisir ton prochain appareil",
+    back: "Retour aux réglages",
+    subtitle: (people: number, models: number) =>
+      people === 0
+        ? "Mesurée par les utilisateurs de BatteryStack"
+        : `Mesurée chez ${people} utilisateur${people > 1 ? "s" : ""}, ${models} modèle${models > 1 ? "s" : ""}`,
+    loadingSubtitle: "Chargement de la base…",
+    mineTitle: "Tes appareils",
+    mineEmpty:
+      "Aucune autonomie mesurée pour l'instant. Après quelques heures d'usage sur batterie ce mois-ci, tu pourras partager la tienne.",
+    you: "toi",
+    yourHours: (h: string) => `Tient ${h} par charge chez toi`,
+    measuring: "En cours de mesure, il faut quelques heures d'usage sur batterie",
+    medianOf: (h: string, n: number) => `Médiane ${h} chez ${n} utilisateur${n > 1 ? "s" : ""}`,
+    notInBase: "Personne n'a encore partagé ce modèle : la première mesure sera la tienne.",
+    share: "Partager ma mesure",
+    shareAgain: "Partager à nouveau",
+    shared: (date: string) => `Partagée le ${date}`,
+    shareOpened: "Ton navigateur s'ouvre : vérifie le nom du modèle puis envoie l'issue.",
+    shareFailed: "Le partage n'a pas pu s'ouvrir.",
+    shareHint:
+      "Le partage ouvre une issue GitHub préremplie que tu envoies toi-même : modèle, type et autonomie par charge. Ni numéro de série, ni date, ni historique.",
+    findTitle: "Trouver un appareil",
+    searchLabel: "Rechercher un modèle",
+    searchPlaceholder: "Rechercher un modèle, une marque…",
+    all: "Tous",
+    kindsPlural: {
+      headset: "Casques",
+      mouse: "Souris",
+      keyboard: "Claviers",
+      controller: "Manettes",
+      other: "Autres",
+    } as Record<DeviceKind, string>,
+    perCharge: "par charge",
+    reports: (n: number) => `${n} mesure${n > 1 ? "s" : ""}`,
+    health: (n: number) => `santé ${n} %`,
+    few: "peu de mesures",
+    yours: "à toi",
+    rangeLabel: (name: string, median: string, low: string, high: string, n: number) =>
+      `${name} : médiane ${median} par charge, la moitié des utilisateurs entre ${low} et ${high}, ${n} mesure${n > 1 ? "s" : ""}`,
+    rangeTitle: (low: string, high: string) => `La moitié des utilisateurs : entre ${low} et ${high}`,
+    noMatch: (q: string) => `Aucun modèle ne correspond à « ${q} ».`,
+    showMore: (n: number) => `Voir ${n} modèle${n > 1 ? "s" : ""} de plus`,
+    emptyTitle: "La base démarre",
+    emptyBody:
+      "Personne n'a encore partagé d'autonomie. Partage la tienne plus haut : chaque mesure aide quelqu'un à choisir son prochain casque ou sa prochaine souris.",
+    errorTitle: "Base injoignable",
+    errorBody: "Vérifie ta connexion internet, puis réessaie.",
+    retry: "Réessayer",
+    offline: (date: string) => `Hors ligne : base du ${date}`,
+    updated: (date: string) => `Mise à jour le ${date}`,
+    note:
+      "Autonomie par charge complète, mesurée par BatteryStack sur les trois derniers mois de chaque utilisateur. L'éclairage, la fréquence et le volume changent beaucoup le résultat : la barre montre l'écart entre utilisateurs. Une mesure par personne et par modèle. Aussi sur freeze060.github.io/BatteryStack/battery-life.",
+  },
+
+  /** Pop-up qui s'ouvre au survol d'une pastille du widget. */
+  peek: {
+    lastHours: "6 dernières heures",
+    now: "maintenant",
+    noCurve: "La courbe apparaîtra après quelques lectures.",
+    micTitle: "Micro",
+    micOn: "Activé",
+    micOff: "Coupé partout",
+    muteAll: "Couper",
+    unmuteAll: "Réactiver",
+    noMic: "Aucun micro détecté",
+    apps: "Applis qui ont le micro",
+    noApps: "Aucune appli n'utilise le micro.",
+    listening: "Écoute",
+    open: "Micro ouvert",
+    mutedApp: "Coupé",
+    silenced: "Silence",
+    muteApp: (name: string) => `Couper le micro pour ${name}`,
+    unmuteApp: (name: string) => `Réactiver le micro pour ${name}`,
+    mutedHint: "Les applis reçoivent du silence.",
+  },
 };
 
 export type Messages = typeof fr;
@@ -500,6 +760,7 @@ const en: Messages = {
   sections: {
     devices: "Devices",
     week: "This week",
+    records: "Records and badges",
     history: "Last 7 days",
     health: "Battery health",
     energy: "Energy report",
@@ -528,6 +789,31 @@ const en: Messages = {
     label: "Fully charged notification",
     description: "Lets you know when a charging device reaches 100%, so you can unplug it.",
   },
+  anomaly: {
+    title: "Unusual drain",
+    label: "Unusual drain notification",
+    description:
+      "Lets you know when a device drains much faster than usual, with the likely cause. At most once a day.",
+    headline: (ratio) => `Draining ${ratio}× faster than usual`,
+    rates: (now, usual) => `${now}%/h for the last 3 h, ${usual}%/h usually`,
+    likely: "Likely cause",
+    causes: {
+      battery: {
+        title: "The battery is wearing out",
+        body: "The gauge drops in jumps, or runtime has clearly gone down over the last months.",
+      },
+      software: {
+        title: "Firmware or software",
+        body: "It has lasted more than a day: an update (Synapse, NGENUITY…) may have turned lighting back on or disabled sleep mode.",
+      },
+      usage: {
+        mouse: "RGB lighting at full or a high polling rate (4000 Hz and up).",
+        headset: "RGB lighting, very loud volume or active noise cancelling.",
+        other: "RGB lighting at full or heavier use than usual.",
+        title: "Heavier use",
+      },
+    },
+  },
   gameMode: {
     title: "Game mode",
     description:
@@ -537,6 +823,26 @@ const en: Messages = {
     title: "Taskbar widget",
     description:
       "One pill per device, left of the clock, instead of one icon per device in the notification area.",
+  },
+  widgetTheme: {
+    title: "Widget theme",
+    description:
+      "The colors of the pills. Below the alert threshold, the number stays red whatever the theme.",
+    names: {
+      classic: "Classic",
+      accent: "Windows accent",
+      neon: "Neon",
+      mono: "Mono",
+      wallpaper: "Wallpaper",
+    },
+    hints: {
+      classic: "Green, yellow or red by level",
+      accent: "The color picked in Windows",
+      neon: "Bright colors that glow",
+      mono: "One color, nothing more",
+      wallpaper: "The main color of your wallpaper",
+    },
+    wallpaperFallback: "Wallpaper unreadable: using the accent",
   },
   language: {
     title: "Language",
@@ -559,6 +865,15 @@ const en: Messages = {
     recording: "Press the keys…",
     none: "None",
     keycapsLabel: (shortcut) => `Shortcut ${shortcut}`,
+  },
+  voice: {
+    title: "Spoken battery levels",
+    description:
+      "This shortcut makes Windows read every battery level aloud, without leaving your game. Press again to stop.",
+    listen: "Listen",
+    stop: "Stop",
+    listenLabel: "Listen to the battery levels",
+    stopLabel: "Stop reading",
   },
   autostart: "Start with Windows",
 
@@ -628,6 +943,48 @@ const en: Messages = {
     chartLabel: (name) => `${name} runtime per charge, month by month`,
     barTitle: (month, h, used) => `${month}: ${h} per charge (${used} h of use measured)`,
     barPending: (month) => `${month}: not enough use yet`,
+    forecast: {
+      date: (month) => `Below 70% around ${month}`,
+      within: (months) => {
+        if (months <= 1) return "next month";
+        if (months < 24) return `in ${months} months`;
+        return `in ${Math.round(months / 12)} years`;
+      },
+      loss: (points) => `at this pace, −${points} health points a year`,
+      far: "Not below 70% within 10 years at this pace",
+      stable: "No measurable wear so far",
+      below: "Already below 70% of its best runtime: end of life",
+      belowHint: "Manufacturers consider a battery below 70% to be at end of life.",
+      waiting: "End-of-life forecast after 3 measured months",
+      label: (name, text) => `Forecast for ${name}: ${text}`,
+    },
+  },
+
+  warranty: {
+    title: "Warranty",
+    add: "Add purchase date",
+    addHint: "to be warned before it ends if the battery wears out too fast",
+    bought: "Purchase date",
+    duration: "Length",
+    months: (n) => (n % 12 === 0 ? (n === 12 ? "1 year" : `${n / 12} years`) : `${n} months`),
+    legal: "2 years, the legal warranty in Europe",
+    save: "Save",
+    cancel: "Cancel",
+    remove: "Remove",
+    edit: "Edit",
+    until: (date) => `Warranty until ${date}`,
+    ended: (date) => `Warranty ended on ${date}`,
+    daysLeft: (days) => (days <= 1 ? "last day" : `${days} days left`),
+    monthsLeft: (months) => `${months} months left`,
+    unknown: "Wear is assessed once health is measured",
+    normal: (health, expected) => `Normal wear for its age: ${health}% health, ${expected}% expected`,
+    abnormal: (health, expected) =>
+      `Abnormal wear: ${health}% health, ${expected}% expected at this age`,
+    actNow: (date) => `Contact the manufacturer before ${date}, the battery is covered.`,
+    willWarn: "You'll be warned 60 days before the warranty ends.",
+    invalid: "Invalid date",
+    future: "The purchase date is in the future",
+    progressLabel: (percent) => `${percent}% of the warranty elapsed`,
   },
 
   energy: {
@@ -697,6 +1054,71 @@ const en: Messages = {
     toggleDescription: "A notification sums up your week on Sunday from 7 pm.",
   },
 
+  records: {
+    empty:
+      "Records come with use: longest runtime on a charge, days in a row without hitting 0%, and badges to unlock.",
+    shelfLabel: "Badges",
+    unlocked: (n, total) => `${n} of ${total} badges`,
+    tiers: ["Bronze", "Silver", "Gold"],
+    locked: "Locked",
+    done: "Unlocked",
+    maxed: "Top tier reached",
+    next: (v) => `Next: ${v}`,
+    by: (name) => `With ${name}`,
+    progressLabel: (title, tier, value) => `${title}, ${tier}, ${value}`,
+    badges: {
+      streak: {
+        title: "Never flat",
+        hint: "Days in a row without hitting 0%",
+        value: (v) => `${Math.floor(v)} d without 0%`,
+        goal: (v) => `${v} d`,
+      },
+      marathon: {
+        title: "Marathon",
+        hint: "Longest runtime on a single charge",
+        value: (v) => `${fmt1(v, ".")} d on one charge`,
+        goal: (v) => `${v} d`,
+      },
+      faithful: {
+        title: "Loyal",
+        hint: "Hours of use, all devices together",
+        value: (v) => `${Math.floor(v)} h in total`,
+        goal: (v) => `${v} h`,
+      },
+      zen: {
+        title: "Zen charging",
+        hint: "Charged before dropping under 20%, your battery says thanks",
+        value: (v) => (v === 1 ? "1 charge" : `${v} charges`),
+        goal: (v) => `${v} charges`,
+      },
+      closeCall: {
+        title: "Close call",
+        hint: "Charged between 2 and 5%, right before it died",
+        value: (v) => (v === 0 ? "Not yet" : v === 1 ? "1 rescue" : `${v} rescues`),
+        goal: () => "1",
+      },
+    },
+    tracked: (days, charges) =>
+      `Tracked ${days < 1 ? "since today" : `for ${Math.floor(days)} day${Math.floor(days) === 1 ? "" : "s"}`}, ${
+        charges === 0 ? "no charge" : charges === 1 ? "1 charge" : `${charges} charges`
+      }`,
+    longest: "Longest charge",
+    streak: "Without hitting 0%",
+    used: "Use",
+    days: (d) => {
+      const n = Math.floor(d);
+      return `${n} day${n === 1 ? "" : "s"}`;
+    },
+    longestUse: (h) => `${h} of use`,
+    on: (date) => `on ${date}`,
+    live: "ongoing",
+    liveTitle: "The current charge already beats the record",
+    bestStreak: (d) => `record ${d}`,
+    isBest: "your record",
+    flats: (n) => (n === 1 ? "hit 0% once" : `hit 0% ${n} times`),
+    noRecord: "measuring",
+    zen: (n) => (n === 1 ? "1 zen charge" : `${n} zen charges`),
+  },
   known: {
     title: "All devices",
     back: "Back to settings",
@@ -863,6 +1285,85 @@ const en: Messages = {
     statusLow: "Needs charging",
     openSettings: "Open settings",
     escToClose: "Esc to close",
+  },
+  compare: {
+    title: "Real battery life",
+    hours: (h) => (h < 10 ? `${h.toFixed(1)} h` : `${Math.round(h)} h`),
+    navTitle: "Compare with other users",
+    navDescription: "Battery life measured on their devices, model by model, to pick your next one",
+    back: "Back to settings",
+    subtitle: (people, models) =>
+      people === 0
+        ? "Measured by BatteryStack users"
+        : `Measured by ${people} user${people > 1 ? "s" : ""}, ${models} model${models > 1 ? "s" : ""}`,
+    loadingSubtitle: "Loading the database…",
+    mineTitle: "Your devices",
+    mineEmpty:
+      "No battery life measured yet. After a few hours on battery this month, you'll be able to share yours.",
+    you: "you",
+    yourHours: (h) => `Lasts ${h} per charge for you`,
+    measuring: "Measuring, it needs a few hours of use on battery",
+    medianOf: (h, n) => `Median ${h} across ${n} user${n > 1 ? "s" : ""}`,
+    notInBase: "Nobody has shared this model yet: yours will be the first measurement.",
+    share: "Share my measurement",
+    shareAgain: "Share again",
+    shared: (date) => `Shared on ${date}`,
+    shareOpened: "Your browser is opening: check the model name, then submit the issue.",
+    shareFailed: "Sharing couldn't open.",
+    shareHint:
+      "Sharing opens a prefilled GitHub issue that you submit yourself: model, type and runtime per charge. No serial number, no date, no history.",
+    findTitle: "Find a device",
+    searchLabel: "Search a model",
+    searchPlaceholder: "Search a model or brand…",
+    all: "All",
+    kindsPlural: {
+      headset: "Headsets",
+      mouse: "Mice",
+      keyboard: "Keyboards",
+      controller: "Controllers",
+      other: "Other",
+    },
+    perCharge: "per charge",
+    reports: (n) => `${n} measurement${n > 1 ? "s" : ""}`,
+    health: (n) => `health ${n}%`,
+    few: "few measurements",
+    yours: "yours",
+    rangeLabel: (name, median, low, high, n) =>
+      `${name}: median ${median} per charge, half of users between ${low} and ${high}, ${n} measurement${n > 1 ? "s" : ""}`,
+    rangeTitle: (low, high) => `Half of users: between ${low} and ${high}`,
+    noMatch: (q) => `No model matches "${q}".`,
+    showMore: (n) => `Show ${n} more model${n > 1 ? "s" : ""}`,
+    emptyTitle: "The database is just starting",
+    emptyBody:
+      "Nobody has shared their battery life yet. Share yours above: every measurement helps someone pick their next headset or mouse.",
+    errorTitle: "Can't reach the database",
+    errorBody: "Check your internet connection, then try again.",
+    retry: "Try again",
+    offline: (date) => `Offline: database from ${date}`,
+    updated: (date) => `Updated on ${date}`,
+    note:
+      "Runtime per full charge, measured by BatteryStack over each user's last three months. Lighting, polling rate and volume change it a lot: the bar shows the spread between users. One measurement per person and model. Also on freeze060.github.io/BatteryStack/battery-life.",
+  },
+
+  peek: {
+    lastHours: "Last 6 hours",
+    now: "now",
+    noCurve: "The curve shows up after a few readings.",
+    micTitle: "Microphone",
+    micOn: "On",
+    micOff: "Muted everywhere",
+    muteAll: "Mute",
+    unmuteAll: "Unmute",
+    noMic: "No microphone found",
+    apps: "Apps using the mic",
+    noApps: "No app is using the mic.",
+    listening: "Listening",
+    open: "Mic open",
+    mutedApp: "Muted",
+    silenced: "Silenced",
+    muteApp: (name) => `Mute the mic for ${name}`,
+    unmuteApp: (name) => `Unmute the mic for ${name}`,
+    mutedHint: "Apps receive silence.",
   },
 };
 

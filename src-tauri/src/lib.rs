@@ -8,11 +8,19 @@
 //! - `firmware.rs` : version du firmware de chaque appareil, notée par les sources ;
 //! - `game_mode.rs` : retenir les notifications pendant le plein écran ;
 //! - `health.rs`  : santé de la batterie, autonomie par charge mois après mois ;
+//! - `warranty.rs` : date d'achat, fin de garantie et usure anormale ;
+//! - `anomaly.rs` : décharge inhabituelle et sa cause probable ;
 //! - `energy.rs`  : bilan énergie, recharges, kWh et habitudes de charge ;
 //! - `history.rs` : historique de 7 jours pour les courbes des réglages ;
+//! - `journal.rs` : journal de chaque appareil (nouveau, firmware, batterie remplacée…) ;
 //! - `i18n.rs`    : langue de l'interface (français ou anglais) ;
 //! - `known.rs`   : appareils déjà vus, affichés « Non connecté » quand ils disparaissent ;
+//! - `records.rs`  : records d'autonomie et badges (« 30 jours sans tomber à 0 % ») ;
+//! - `mic.rs`     : couper le micro, en entier ou pour certaines applis ;
+//! - `peek.rs`    : pop-up qui s'ouvre au survol d'une pastille du widget ;
+//! - `resale.rs`  : valeur de revente estimée et rapport partageable ;
 //! - `report.rs`   : rapport de fin de semaine (réglages et notification du dimanche soir) ;
+//! - `parts.rs`   : batterie de rechange de chaque appareil (remplaçable ?, guide, référence) ;
 //! - `poller.rs`   : boucle qui lit les batteries toutes les N secondes ;
 //! - `tray.rs`     : icône de la zone de notification, infobulle, menu ;
 //! - `icon.rs`     : dessin des icônes (pictogramme + pourcentage) ;
@@ -30,8 +38,10 @@
 //! de lecture.
 
 mod alerts;
+mod anomaly;
 mod autostart;
 mod commands;
+mod compare;
 mod contribute;
 mod diagnostic;
 mod energy;
@@ -42,15 +52,23 @@ mod health;
 mod history;
 mod i18n;
 mod icon;
+mod journal;
 mod known;
+mod mic;
+mod parts;
+mod peek;
 mod poller;
+mod records;
 mod report;
+mod resale;
 pub mod settings;
 pub mod sources;
 mod state;
 mod summary;
 mod taskbar;
 mod tray;
+mod voice;
+mod warranty;
 mod widget;
 mod window;
 
@@ -84,6 +102,8 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(summary::plugin())
         .manage(AppState::default())
+        .manage(journal::JournalState::default())
+        .manage(resale::ResaleState::default())
         .invoke_handler(tauri::generate_handler![
             commands::get_settings,
             commands::save_settings,
@@ -94,16 +114,33 @@ pub fn run() {
             commands::get_history,
             commands::get_week_report,
             commands::get_health,
+            commands::get_records,
+            commands::get_warranties,
+            commands::get_anomalies,
             commands::get_energy,
             commands::get_estimates,
             commands::get_language,
             commands::get_known_devices,
             commands::forget_device,
+            commands::get_widget_previews,
             commands::get_autostart,
             commands::set_autostart,
             commands::scan_unknown_devices,
             commands::open_device_report,
-            commands::get_diagnostic
+            commands::get_diagnostic,
+            commands::announce_batteries,
+            commands::share_autonomy,
+            commands::peek_device,
+            commands::peek_fit,
+            commands::mic_status,
+            commands::mic_set_all,
+            commands::mic_set_app,
+            journal::get_journal,
+            resale::get_resale,
+            resale::set_purchase_price,
+            resale::save_resale_report,
+            parts::get_parts,
+            parts::open_part_link
         ])
         .setup(move |app| {
             // `--quit` alors qu'aucune instance ne tournait : rien à fermer,
@@ -125,15 +162,16 @@ pub fn run() {
             // même, sans raccourci, et on le dit (sinon le raccourci ne fait
             // rien sans qu'on sache pourquoi) ; les réglages permettent d'en
             // choisir un autre.
-            if let Err(error) = summary::apply(&handle, &settings.summary_shortcut) {
+            if let Err(error) = summary::apply(
+                &handle,
+                &settings.summary_shortcut,
+                &settings.voice_shortcut,
+            ) {
                 use tauri_plugin_notification::NotificationExt;
                 let _ = handle
                     .notification()
                     .builder()
-                    .title(i18n::tr(
-                        "Raccourci du résumé indisponible",
-                        "Summary shortcut unavailable",
-                    ))
+                    .title(i18n::tr("Raccourci indisponible", "Shortcut unavailable"))
                     .body(format!(
                         "{error}. {}",
                         i18n::tr(
@@ -146,10 +184,14 @@ pub fn run() {
             state.set_settings(settings);
             let history = load_history(&handle);
             state.set_health(load_health(&handle, &history.history));
+            state.set_records(load_records(&handle, &history.history));
             state.set_energy(load_energy(&handle, &history.history));
             state.set_history(history);
             state.set_known(load_known(&handle));
+            journal::init(&handle, &state.known_devices());
+            resale::init(&handle);
             state.set_last_report(report::load_last(&handle));
+            state.set_warranty_sent(warranty::load(&handle));
             tray::create(&handle)?;
             widget::init(&handle);
             state.set_waker(poller::start(handle));
@@ -171,6 +213,10 @@ pub fn run() {
             if let Some(json) = app.state::<AppState>().pending_health_json(true) {
                 health::save(app, &json);
             }
+            if let Some(json) = app.state::<AppState>().pending_records_json(true) {
+                records::save(app, &json);
+            }
+            journal::flush(app);
             if let Some(json) = app.state::<AppState>().pending_energy_json(true) {
                 energy::save(app, &json);
             }
@@ -214,6 +260,21 @@ fn load_health(app: &tauri::AppHandle, history: &history::History) -> health::He
     }
     let health = health::load(app).unwrap_or_else(|| health::Health::from_history(history));
     health::HealthStore::new(health, false)
+}
+
+/// Records au démarrage : le fichier sur le disque ; au premier lancement de
+/// cette version, remplis avec l'historique de 7 jours ; en mode démo, deux
+/// mois inventés (jamais écrits sur le disque).
+fn load_records(app: &tauri::AppHandle, history: &history::History) -> records::RecordsStore {
+    if sources::demo::is_enabled() {
+        let mut demo = records::Records::default();
+        for (id, device) in sources::demo::records_seed(history::now()) {
+            demo.insert(&id, device);
+        }
+        return records::RecordsStore::new(demo, true);
+    }
+    let records = records::load(app).unwrap_or_else(|| records::Records::from_history(history));
+    records::RecordsStore::new(records, false)
 }
 
 /// Registre énergie au démarrage : le fichier sur le disque ; au premier

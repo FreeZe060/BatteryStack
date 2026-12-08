@@ -9,17 +9,20 @@
 //! changé : la plupart des lectures donnent le même résultat que la
 //! précédente, et dans ce cas l'appli ne fait rien d'autre que dormir.
 
+use crate::anomaly;
 use crate::energy;
 use crate::game_mode::{self, Pending};
 use crate::health;
 use crate::history;
 use crate::i18n::{is_french, tr};
 use crate::known;
+use crate::records;
 use crate::report;
 use crate::sources;
 use crate::state::{AppState, Shown};
 use crate::taskbar;
 use crate::tray;
+use crate::warranty;
 use crate::widget;
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::time::Duration;
@@ -60,6 +63,12 @@ pub fn start(app: AppHandle) -> Sender<()> {
             if let Some(json) = state.pending_health_json(false) {
                 health::save(&app, &json);
             }
+            // Records et badges : même rythme d'écriture.
+            if let Some(json) = state.pending_records_json(false) {
+                records::save(&app, &json);
+            }
+            // Journal de chaque appareil : nouveau, firmware, retour…
+            crate::journal::observe(&app, &devices);
             // Bilan énergie : registre mensuel, même rythme d'écriture.
             if let Some(json) = state.pending_energy_json(false) {
                 energy::save(&app, &json);
@@ -121,6 +130,14 @@ pub fn refresh_display(app: &AppHandle) {
     // qu'avec un nouveau point d'historique : l'arrondi (10 min, 1 h) évite
     // de redessiner à chaque lecture.
     let estimates = state.estimates(&visible, history::now());
+    // Le widget montre aussi les appareils déconnectés, à leur place, avec
+    // un logo rouge au lieu du pourcentage.
+    let widget_items = if settings.taskbar_widget {
+        let connected = state.devices();
+        state.with_widget_slots(&connected, |slots| widget::items(slots, &settings))
+    } else {
+        Vec::new()
+    };
     let shown = Shown {
         devices: visible.clone(),
         estimates: estimates.clone(),
@@ -130,11 +147,12 @@ pub fn refresh_display(app: &AppHandle) {
             .collect(),
         style,
         widget: settings.taskbar_widget,
+        widget_items: widget_items.clone(),
         lang: crate::i18n::current(),
     };
     if state.set_shown(shown) {
         tray::update(app, &visible, &estimates, &settings, style);
-        widget::update(app, &visible, &settings);
+        widget::update(app, widget_items, &settings);
     }
 
     // Mode jeu : tant qu'une appli est en plein écran, les notifications
@@ -169,6 +187,45 @@ pub fn refresh_display(app: &AppHandle) {
                     format!("{name} : batterie faible ({percent} %)")
                 } else {
                     format!("{name}: low battery ({percent}%)")
+                },
+            });
+        }
+    }
+
+    for item in warranty_alerts(app, &settings) {
+        notify(item);
+    }
+
+    // Décharge inhabituelle : une notification par appareil et par jour.
+    if settings.notify_anomaly && !sources::demo::is_enabled() {
+        let now = history::now();
+        for (device, found) in state.anomalies(&visible, now) {
+            if !state.should_notify_anomaly(&device.id, now) {
+                continue;
+            }
+            let name = &device.name;
+            let cause = anomaly::cause_text(found.cause, device.kind, is_french());
+            let ratio = if is_french() {
+                format!("{:.1}", found.ratio).replace('.', ",")
+            } else {
+                format!("{:.1}", found.ratio)
+            };
+            notify(Pending {
+                key: format!("anomaly:{}", device.id),
+                title: if is_french() {
+                    format!("{name} se vide vite")
+                } else {
+                    format!("{name} is draining fast")
+                },
+                body: if is_french() {
+                    format!("{ratio}× plus vite que d'habitude. Cause probable : {cause}.")
+                } else {
+                    format!("{ratio}× faster than usual. Likely cause: {cause}.")
+                },
+                line: if is_french() {
+                    format!("{name} : se vide {ratio}× plus vite que d'habitude")
+                } else {
+                    format!("{name}: draining {ratio}× faster than usual")
                 },
             });
         }
@@ -238,6 +295,59 @@ fn weekly_report(app: &AppHandle, settings: &crate::settings::Settings) -> Optio
         title,
         body,
     })
+}
+
+/// Fin de garantie proche et usure anormale (`warranty.rs`) : une alerte
+/// par appareil et par date de fin, gardée dans `warranty.json`.
+fn warranty_alerts(app: &AppHandle, settings: &crate::settings::Settings) -> Vec<Pending> {
+    if settings.purchases.is_empty() || sources::demo::is_enabled() {
+        return Vec::new();
+    }
+    let state = app.state::<AppState>();
+    let known = state.known_devices();
+    let french = is_french();
+    let mut items = Vec::new();
+    for (id, view) in state.warranties(history::now()) {
+        if !view.act_now || settings.is_hidden(&id) {
+            continue;
+        }
+        let Some(sent) = state.mark_warranty_sent(warranty::alert_key(&id, &view)) else {
+            continue;
+        };
+        warranty::save(app, &sent);
+        let name = known
+            .iter()
+            .find(|k| k.device.id == id)
+            .map(|k| k.device.name.clone())
+            .unwrap_or_else(|| id.clone());
+        let end = warranty::long_date(&view.end_date, french);
+        let health = view.health.unwrap_or(0);
+        items.push(Pending {
+            key: format!("warranty:{id}"),
+            title: if french {
+                format!("Garantie : {name}")
+            } else {
+                format!("Warranty: {name}")
+            },
+            body: if french {
+                format!(
+                    "Sa batterie s'use plus vite que la normale ({health} % de santé, {} % attendus). La garantie se termine le {end} : pense à contacter le fabricant.",
+                    view.expected_health
+                )
+            } else {
+                format!(
+                    "Its battery is wearing faster than normal ({health}% health, {}% expected). The warranty ends on {end}: consider contacting the manufacturer.",
+                    view.expected_health
+                )
+            },
+            line: if french {
+                format!("{name} : usure anormale, garantie jusqu'au {end}")
+            } else {
+                format!("{name}: abnormal wear, warranty ends {end}")
+            },
+        });
+    }
+    items
 }
 
 /// Affiche une notification Windows. Un échec (notifications coupées par
