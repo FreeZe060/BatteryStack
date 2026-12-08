@@ -30,7 +30,13 @@ export type KnownDevice = Device & {
 };
 
 /** Écrans de la fenêtre de réglages. */
-export type View = "reglages" | "appareils" | "comparer" | "diagnostic";
+export type View =
+  | "reglages"
+  | "appareils"
+  | "comparer"
+  | "diagnostic"
+  /** Fiche d'un appareil : « appareil/<id encodé>/apercu » (voir window.rs). */
+  | `appareil/${string}`;
 
 export type Settings = {
   pollIntervalSecs: number;

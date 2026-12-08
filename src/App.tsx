@@ -35,19 +35,15 @@ import {
 import Compare from "./Compare";
 import Diagnostic from "./Diagnostic";
 import { useT } from "./i18n";
-import { type Route, navigate, useRoute } from "./router";
+import { type Route, navigate, parseHash, useRoute } from "./router";
 import AppSettings from "./screens/AppSettings";
 import DevicePage, { type DeviceActions } from "./screens/DevicePage";
 import Home from "./screens/Home";
 import ReportScreen from "./screens/ReportScreen";
 import type { AppData } from "./screens/data";
-import "./screens/screens.css";
 
 /** Écran demandé par Rust (menu du tray, voir window.rs) → écran de la fenêtre. */
-const routeOfView = (view: View): Route =>
-  view === "comparer" || view === "diagnostic" || view === "reglages"
-    ? { screen: view }
-    : { screen: "accueil" };
+const routeOfView = (view: View): Route => parseHash(`#${view}`);
 
 export default function App() {
   const t = useT();

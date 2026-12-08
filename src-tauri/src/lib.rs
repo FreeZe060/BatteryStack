@@ -114,6 +114,7 @@ pub fn run() {
             commands::get_devices,
             commands::refresh,
             commands::open_settings,
+            commands::open_device,
             commands::close_summary,
             commands::get_history,
             commands::get_week_report,
