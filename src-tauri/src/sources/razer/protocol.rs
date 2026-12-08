@@ -94,6 +94,39 @@ impl From<u8> for Status {
     }
 }
 
+/// « Quelle est ta sensibilité ? » (classe 0x04, commande 0x85), décrite
+/// dans la documentation d'OpenRazer. Réponse : DPI horizontal sur les
+/// arguments 1-2 et vertical sur 3-4, en gros-boutiste (octet fort d'abord).
+pub const GET_DPI: Command = Command {
+    class: 0x04,
+    id: 0x85,
+    data_size: 0x07,
+};
+
+/// « Prends cette sensibilité » (classe 0x04, commande 0x05). Arguments :
+/// 0x01 (garder en mémoire dans la souris), DPI X, DPI Y, puis deux zéros.
+pub const SET_DPI: Command = Command {
+    class: 0x04,
+    id: 0x05,
+    data_size: 0x07,
+};
+
+/// DPI accepté par les souris Razer récentes (la Naga V3 Pro monte à 30 000).
+pub const DPI_RANGE: std::ops::RangeInclusive<u16> = 100..=30_000;
+
+/// Arguments de [`SET_DPI`] : même valeur en X et en Y.
+pub fn dpi_args(dpi: u16) -> [u8; 7] {
+    let dpi = dpi.clamp(*DPI_RANGE.start(), *DPI_RANGE.end());
+    let [hi, lo] = dpi.to_be_bytes();
+    [0x01, hi, lo, hi, lo, 0, 0]
+}
+
+/// Lit le DPI horizontal dans la réponse à [`GET_DPI`].
+pub fn parse_dpi(args: &[u8; 80]) -> Option<u16> {
+    let dpi = u16::from_be_bytes([args[1], args[2]]);
+    DPI_RANGE.contains(&dpi).then_some(dpi)
+}
+
 /// Somme de contrôle d'un rapport : XOR des octets 2 à 87.
 pub fn crc(report: &[u8; REPORT_LEN]) -> u8 {
     report[2..CRC].iter().fold(0, |acc, byte| acc ^ byte)
@@ -101,7 +134,14 @@ pub fn crc(report: &[u8; REPORT_LEN]) -> u8 {
 
 /// Fabrique le rapport de requête pour une commande.
 pub fn build_request(transaction_id: u8, command: Command) -> [u8; REPORT_LEN] {
+    build_request_with(transaction_id, command, &[])
+}
+
+/// Fabrique le rapport d'une commande qui prend des arguments (80 au plus).
+pub fn build_request_with(transaction_id: u8, command: Command, args: &[u8]) -> [u8; REPORT_LEN] {
     let mut report = [0u8; REPORT_LEN];
+    let n = args.len().min(80);
+    report[ARGS..ARGS + n].copy_from_slice(&args[..n]);
     report[TRANSACTION_ID] = transaction_id;
     report[DATA_SIZE] = command.data_size;
     report[COMMAND_CLASS] = command.class;
@@ -155,6 +195,30 @@ pub fn is_charging(args: &[u8; 80]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn la_requete_dpi_porte_la_valeur_en_x_et_en_y() {
+        let r = build_request_with(0x1f, SET_DPI, &dpi_args(1600));
+        assert_eq!(&r[5..8], &[0x07, 0x04, 0x05]);
+        // 1600 = 0x0640.
+        assert_eq!(&r[8..15], &[0x01, 0x06, 0x40, 0x06, 0x40, 0, 0]);
+        assert_eq!(r[88], crc(&r));
+        assert_ne!(r[88], 0x07 ^ 0x04 ^ 0x05);
+    }
+
+    #[test]
+    fn le_dpi_est_borne() {
+        assert_eq!(&dpi_args(50)[1..3], &100u16.to_be_bytes());
+        assert_eq!(&dpi_args(60_000)[1..3], &30_000u16.to_be_bytes());
+    }
+
+    #[test]
+    fn lit_le_dpi() {
+        let mut args = [0u8; 80];
+        args[1..5].copy_from_slice(&[0x0c, 0x80, 0x0c, 0x80]);
+        assert_eq!(parse_dpi(&args), Some(3200));
+        assert_eq!(parse_dpi(&[0u8; 80]), None);
+    }
 
     #[test]
     fn lit_la_version_du_firmware() {

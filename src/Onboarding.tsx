@@ -12,7 +12,7 @@ import {
   type Settings,
   scanUnknownDevices,
 } from "./api";
-import { BackIcon } from "./Devices";
+import { BackIcon } from "./screens/icons";
 import { describeDevice } from "./components/DeviceCard";
 import { Pictogram } from "./components/Pictogram";
 import { SettingRow, Slider, Switch } from "./components/controls";

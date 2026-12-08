@@ -52,6 +52,10 @@ jobs:
       - name: Compiler le front
         run: npm run build
 
+      # Scripts Node du dépôt (synthèse du comparateur d'autonomie).
+      - name: Tests des scripts
+        run: npm run test:scripts
+
       - name: Format Rust
         working-directory: src-tauri
         run: cargo fmt --check
@@ -63,6 +67,40 @@ jobs:
       - name: Tests
         working-directory: src-tauri
         run: cargo test --locked
+
+  streamdeck:
+    name: Plugin Stream Deck
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: integrations/streamdeck
+    steps:
+      - uses: actions/checkout@v4
+
+      # Le plugin vise Node 24 (manifest : Nodejs.Version).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: integrations/streamdeck/package-lock.json
+
+      - run: npm ci
+
+      - name: Tests du dessin des touches
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Valider et empaqueter
+        run: npx streamdeck validate fr.freeze060.batterystack.sdPlugin && npx streamdeck pack fr.freeze060.batterystack.sdPlugin --output dist --force
+
+      - name: Publier le plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: Voltine-StreamDeck-${{ github.sha }}
+          path: integrations/streamdeck/dist/*.streamDeckPlugin
+          retention-days: 14
 
   build:
     name: Build release
@@ -94,8 +132,8 @@ jobs:
       - name: Publier l'exe et l'installateur
         uses: actions/upload-artifact@v4
         with:
-          name: BatteryStack-${{ github.sha }}
+          name: Voltine-${{ github.sha }}
           path: |
-            src-tauri/target/release/battery-stack.exe
+            src-tauri/target/release/voltine.exe
             src-tauri/target/release/bundle/nsis/*.exe
           retention-days: 14
