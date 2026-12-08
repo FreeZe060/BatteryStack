@@ -33,6 +33,7 @@ import {
   setAutostart as setAutostartEnabled,
 } from "./api";
 import Compare from "./Compare";
+import Diagnostic from "./Diagnostic";
 import { useT } from "./i18n";
 import { type Route, navigate, useRoute } from "./router";
 import AppSettings from "./screens/AppSettings";
@@ -44,11 +45,9 @@ import "./screens/screens.css";
 
 /** Écran demandé par Rust (menu du tray, voir window.rs) → écran de la fenêtre. */
 const routeOfView = (view: View): Route =>
-  view === "comparer"
-    ? { screen: "comparer" }
-    : view === "reglages"
-      ? { screen: "reglages" }
-      : { screen: "accueil" };
+  view === "comparer" || view === "diagnostic" || view === "reglages"
+    ? { screen: view }
+    : { screen: "accueil" };
 
 export default function App() {
   const t = useT();
@@ -243,6 +242,8 @@ export default function App() {
       );
     case "comparer":
       return <Compare known={known} health={health} onBack={() => window.history.back()} />;
+    case "diagnostic":
+      return <Diagnostic onBack={() => window.history.back()} />;
     case "signaler":
       return <ReportScreen />;
     default:

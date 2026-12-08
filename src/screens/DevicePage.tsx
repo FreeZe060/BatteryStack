@@ -289,6 +289,20 @@ function DeviceSettings(props: { device: KnownDevice; data: AppData; actions: De
         </div>
       </Section>
 
+      <Section title={s.device.connection}>
+        <button
+          type="button"
+          className="card nav-row"
+          onClick={() => navigate({ screen: "diagnostic" })}
+        >
+          <span>
+            <span className="setting-title">{t.diagnostic.title}</span>
+            <span className="setting-description">{t.diagnostic.navDescription}</span>
+          </span>
+          <ChevronIcon />
+        </button>
+      </Section>
+
       <Section title={s.device.manage}>
         <div className="card">
           <SettingRow

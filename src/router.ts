@@ -13,6 +13,7 @@ export type Route =
   | { screen: "appareil"; id: string; tab: DeviceTab }
   | { screen: "reglages" }
   | { screen: "comparer" }
+  | { screen: "diagnostic" }
   | { screen: "signaler" };
 
 /** Lit une ancre (« #appareil/hid%3A1532/sante ») ; tout l'inconnu mène à l'accueil. */
@@ -32,6 +33,7 @@ export function parseHash(hash: string): Route {
     }
     case "reglages":
     case "comparer":
+    case "diagnostic":
     case "signaler":
       return { screen };
     // « appareils » : ancien écran « Tous les appareils », fondu dans l'accueil.

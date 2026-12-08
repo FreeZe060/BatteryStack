@@ -1,0 +1,408 @@
+// Écran « Diagnostic » de la fenêtre de réglages : la qualité de connexion
+// de chaque appareil (décrochages, temps de réponse du dongle) et des
+// conseils concrets pour la corriger. Côté Rust : src-tauri/src/diagnostic/.
+//
+// L'élément phare est le « signal » de l'en-tête : quatre barres qui
+// s'allument selon le verdict global, comme l'icône réseau de Windows.
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useState } from "react";
+import {
+  type Advice,
+  type Diagnostic as Report,
+  type LinkEntry,
+  type Quality,
+  type Wifi,
+  getDiagnostic,
+  refresh,
+} from "./api";
+import { BackIcon } from "./screens/icons";
+import { Pictogram } from "./components/Pictogram";
+import { Section } from "./components/controls";
+import { seenAgo } from "./known";
+import { type Messages, useT } from "./i18n";
+
+/** Relecture du diagnostic tant que l'écran est ouvert. */
+const POLL_MS = 15_000;
+
+/** Barres allumées selon le verdict. */
+const BARS: Record<Quality, number> = { learning: 0, good: 4, fair: 2, poor: 1 };
+
+/** Quatre barres de hauteur croissante, façon icône réseau. */
+function SignalGlyph(props: { quality: Quality }) {
+  const lit = BARS[props.quality];
+  return (
+    <svg
+      className={`diag-signal ${props.quality}`}
+      viewBox="0 0 40 40"
+      width="40"
+      height="40"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {[0, 1, 2, 3].map((i) => (
+        <rect
+          key={i}
+          x={4 + i * 9}
+          y={30 - (i + 1) * 6.5}
+          width="6"
+          height={(i + 1) * 6.5 + 4}
+          rx="2"
+          className={i < lit ? "on" : "off"}
+          style={{ "--i": i } as CSSProperties}
+        />
+      ))}
+    </svg>
+  );
+}
+
+function WifiIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+      <path d="M1.8 6.2a9 9 0 0 1 12.4 0M4 8.6a5.8 5.8 0 0 1 8 0M6.2 11a2.6 2.6 0 0 1 3.6 0" />
+      <circle cx="8" cy="13.2" r="0.9" className="fill" />
+    </svg>
+  );
+}
+
+/** Dongle USB : la clé et ses ondes. */
+function DongleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+      <rect x="8" y="10" width="8" height="11" rx="2" />
+      <path d="M10 10V7h4v3" />
+      <path className="wave" d="M8.5 4.5a5 5 0 0 1 7 0M6.3 2.3a8 8 0 0 1 11.4 0" />
+    </svg>
+  );
+}
+
+function RouterIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+      <rect x="3" y="14" width="18" height="6" rx="2" />
+      <path d="M7 14V9M17 14V9" />
+      <path className="wave" d="M9 6.5a4.5 4.5 0 0 1 6 0M6.8 4.2a8 8 0 0 1 10.4 0" />
+      <circle cx="7.5" cy="17" r="0.9" className="fill" />
+    </svg>
+  );
+}
+
+function CheckBadge() {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="9" />
+      <path d="m8 12.5 2.8 2.8L16.5 9" />
+    </svg>
+  );
+}
+
+function PulseIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+      <path d="M2.5 12h4l2.5-6 4 12 2.5-6h6" />
+    </svg>
+  );
+}
+
+function RefreshIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+      <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9" />
+      <path d="M12.5 1.8v2.6H9.9" />
+    </svg>
+  );
+}
+
+/** « Razer Naga V3 Pro et HyperX Cloud Alpha ». */
+function joinNames(t: Messages, names: string[]) {
+  return new Intl.ListFormat(t.locale, { type: "conjunction" }).format(names);
+}
+
+function wifiLabel(t: Messages, wifi: Wifi | null) {
+  if (!wifi) return t.diagnostic.wifi.none;
+  return t.diagnostic.wifi[wifi.band](wifi.channel);
+}
+
+/** La phrase sous le verdict : l'appareil le plus en difficulté. */
+function verdictLine(t: Messages, report: Report) {
+  const d = t.diagnostic;
+  const connected = report.links.filter((l) => l.connected);
+  const worst = [...connected].sort(
+    (a, b) => BARS[a.quality] - BARS[b.quality] || b.drops - a.drops,
+  )[0];
+  if (report.overall === "learning" || !worst) return d.verdictLearning;
+  if (report.overall === "good") return d.verdictGood(connected.length);
+  if (worst.drops > 0) return d.verdictDrops(worst.name, worst.drops);
+  if (worst.slow) return d.verdictSlow(worst.name);
+  return d.verdictJitter(worst.name);
+}
+
+/** Mini-courbe des temps de réponse de la dernière heure, en barres. Les
+ * réponses lentes (deux fois le temps habituel) passent en orange. */
+function Sparkline(props: { link: LinkEntry; label: string }) {
+  const { recentMs, bestMs } = props.link;
+  const values = recentMs.slice(-40);
+  const top = Math.max(...values, (bestMs ?? 0) * 2, 1);
+  const width = 80;
+  const step = width / 40;
+  return (
+    <svg
+      className="diag-spark"
+      viewBox={`0 0 ${width} 28`}
+      width={width}
+      height="28"
+      role="img"
+      aria-label={props.label}
+    >
+      <line x1="0" x2={width} y1="27.5" y2="27.5" className="base" />
+      {values.map((ms, i) => {
+        const h = Math.max(2, (ms / top) * 26);
+        const slow = bestMs !== null && ms >= bestMs * 2 && ms - bestMs >= 40;
+        return (
+          <rect
+            key={i}
+            x={width - (values.length - i) * step + 0.5}
+            y={27 - h}
+            width={step - 1}
+            height={h}
+            rx="0.75"
+            className={slow ? "slow" : undefined}
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
+function LinkRow(props: { link: LinkEntry; index: number; now: Date }) {
+  const { link, now } = props;
+  const t = useT();
+  const d = t.diagnostic;
+  const facts: ReactNode[] = [];
+  if (!link.connected) {
+    facts.push(d.away);
+  } else if (link.timed && link.medianMs !== null) {
+    facts.push(
+      <span key="ms" className={link.slow ? "diag-warn" : undefined}>
+        {d.response(link.medianMs)}
+        {link.slow && link.bestMs !== null && ` (${d.usual(link.bestMs)})`}
+      </span>,
+    );
+  } else if (!link.timed) {
+    facts.push(d.untimed);
+  }
+  const drops = link.lastDrop
+    ? `${d.drops(link.drops)} · ${d.lastDrop(seenAgo(t, link.lastDrop, now))}`
+    : d.drops(link.drops);
+  return (
+    <li
+      className={`diag-row ${link.quality}${link.connected ? "" : " away"}`}
+      style={{ "--i": Math.min(props.index, 6) } as CSSProperties}
+    >
+      <div className="known-tile">
+        <Pictogram kind={link.kind} size={20} />
+        <span className="diag-dot" aria-hidden="true" />
+      </div>
+      <div className="known-text">
+        <div className="known-name" title={link.name}>
+          {link.name}
+        </div>
+        <div className="known-meta diag-facts">
+          <span>
+            {facts}
+            {link.jittery && ` · ${d.jittery}`}
+          </span>
+          <span className={link.drops > 0 ? "diag-warn" : undefined}>{drops}</span>
+        </div>
+      </div>
+      <div className="diag-side">
+        <span className={`diag-pill ${link.quality}`}>{d.quality[link.quality]}</span>
+        {link.timed && link.recentMs.length > 1 && link.medianMs !== null && (
+          <Sparkline link={link} label={d.chartLabel(link.name, link.medianMs)} />
+        )}
+      </div>
+    </li>
+  );
+}
+
+function AdviceCard(props: { advice: Advice; report: Report; index: number }) {
+  const { advice, report } = props;
+  const t = useT();
+  const a = t.diagnostic.advice;
+  const namesOf = (ids: string[]) =>
+    joinNames(
+      t,
+      ids.map((id) => report.links.find((l) => l.id === id)?.name ?? id),
+    );
+  let tone: "warning" | "good" | "info" = "info";
+  let icon: ReactNode;
+  let title: string;
+  let body: string;
+  let steps: string[] = [];
+  switch (advice.code) {
+    case "wifi24":
+      tone = "warning";
+      icon = <RouterIcon />;
+      title = a.wifi24.title(advice.devices.length > 1);
+      body = a.wifi24.body(namesOf(advice.devices), advice.channel);
+      steps = a.wifi24.steps;
+      break;
+    case "closer":
+      tone = "warning";
+      icon = <DongleIcon />;
+      title = a.closer.title(advice.devices.length > 1);
+      body = advice.slowOnly
+        ? a.closer.bodySlow(namesOf(advice.devices))
+        : a.closer.bodyDrops(namesOf(advice.devices));
+      steps = a.closer.steps;
+      break;
+    case "wifi24Calm":
+      icon = <RouterIcon />;
+      title = a.wifi24Calm.title;
+      body = a.wifi24Calm.body(advice.channel);
+      break;
+    case "stable":
+      tone = "good";
+      icon = <CheckBadge />;
+      title = a.stable.title;
+      body = a.stable.body;
+      break;
+    case "learning":
+      icon = <PulseIcon />;
+      title = a.learning.title;
+      body = a.learning.body;
+      break;
+  }
+  return (
+    <article className={`card diag-advice ${tone}`} style={{ "--i": props.index } as CSSProperties}>
+      <div className="diag-advice-head">
+        <div className="diag-advice-icon">{icon}</div>
+        <div>
+          <h3 className="setting-title">{title}</h3>
+          <p className="setting-description">{body}</p>
+        </div>
+      </div>
+      {steps.length > 0 && (
+        <ol className="diag-steps">
+          {steps.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+      )}
+    </article>
+  );
+}
+
+export default function Diagnostic(props: { onBack: () => void }) {
+  const t = useT();
+  const d = t.diagnostic;
+  const [report, setReport] = useState<Report | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [now, setNow] = useState(() => new Date());
+
+  const load = useCallback(() => {
+    getDiagnostic()
+      .then((r) => {
+        setReport(r);
+        setError(null);
+        setNow(new Date());
+      })
+      .catch((e) => setError(String(e)));
+  }, []);
+
+  useEffect(() => {
+    load();
+    const timer = window.setInterval(load, POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [load]);
+
+  // « Analyser » : une lecture tout de suite, puis le diagnostic qui en tient compte.
+  const rerun = () => {
+    setBusy(true);
+    refresh().catch(() => {});
+    window.setTimeout(() => {
+      load();
+      setBusy(false);
+    }, 2500);
+  };
+
+  const timeFormat = new Intl.DateTimeFormat(t.locale, { hour: "2-digit", minute: "2-digit" });
+  const subtitle = report?.since
+    ? d.since(timeFormat.format(new Date(report.since * 1000)))
+    : d.loading;
+  const wifi24 = report?.wifi?.band === "ghz24";
+
+  return (
+    <main className="app page-enter">
+      <header className="header page-header">
+        <button
+          type="button"
+          className="back-button"
+          onClick={props.onBack}
+          aria-label={t.known.back}
+          title={t.known.back}
+        >
+          <BackIcon />
+        </button>
+        <div className="page-title">
+          <h1>{d.title}</h1>
+          <p className="subtitle">{subtitle}</p>
+        </div>
+        <button
+          type="button"
+          className={`button diag-rerun${busy ? " spinning" : ""}`}
+          onClick={rerun}
+          disabled={busy}
+        >
+          <RefreshIcon />
+          {d.rerun}
+        </button>
+      </header>
+
+      {error && (
+        <div className="info-bar" role="alert">
+          <strong>{d.failed}</strong> {error}
+        </div>
+      )}
+
+      {!report ? (
+        <p className="loading">{d.loading}</p>
+      ) : (
+        <>
+          <section className={`card diag-hero ${report.overall}`} aria-live="polite">
+            <div className="diag-hero-glyph">
+              <SignalGlyph quality={report.overall} />
+            </div>
+            <div className="diag-hero-text">
+              <h2 className="diag-verdict">{d.verdict[report.overall]}</h2>
+              <p className="setting-description">{verdictLine(t, report)}</p>
+              <span className={`diag-chip${wifi24 ? " warning" : ""}`}>
+                <WifiIcon />
+                {wifiLabel(t, report.wifi)}
+              </span>
+              {wifi24 && <span className="diag-chip-hint">{d.wifi.hint24}</span>}
+            </div>
+          </section>
+
+          <Section title={d.adviceSection}>
+            <div className="diag-advice-list">
+              {report.advice.map((advice, i) => (
+                <AdviceCard key={advice.code} advice={advice} report={report} index={i} />
+              ))}
+            </div>
+          </Section>
+
+          {report.links.length > 0 && (
+            <Section title={d.linksSection}>
+              <ul className="card known-list diag-links">
+                {report.links.map((link, i) => (
+                  <LinkRow key={link.id} link={link} index={i} now={now} />
+                ))}
+              </ul>
+              <p className="known-note">{d.note}</p>
+            </Section>
+          )}
+        </>
+      )}
+    </main>
+  );
+}
