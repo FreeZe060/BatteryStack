@@ -13,7 +13,7 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: ["site/**", "scripts/autonomy.mjs", ".github/workflows/pages.yml"]
+    paths: ["site/**", "scripts/autonomy.mjs", "scripts/firmware.mjs", ".github/workflows/pages.yml"]
   issues:
     types: [opened, edited, closed, reopened, labeled, unlabeled, deleted]
   schedule:

@@ -252,6 +252,7 @@ pub fn forget_device(
     if let Some(json) = state.pending_records_json(false) {
         crate::records::save(&app, &json);
     }
+    app.state::<crate::fw_alerts::FwAlerts>().forget(&app, &id);
     state.forget_energy(&id);
     if let Some(json) = state.pending_energy_json(false) {
         crate::energy::save(&app, &json);
@@ -355,10 +356,18 @@ pub fn get_api_status() -> crate::local_api::ApiStatus {
 /// fabriquée ici à partir du registre de santé, la page ne choisit que
 /// l'appareil.
 #[tauri::command]
-pub async fn share_autonomy(state: State<'_, AppState>, id: String) -> Result<(), String> {
-    let share = state
+pub async fn share_autonomy(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<(), String> {
+    let mut share = state
         .autonomy_share(&id)
         .ok_or_else(|| "pas encore de mesure".to_string())?;
+    // Version de firmware et autonomie sur cette version, si assez mesurée.
+    if let Some(extra) = app.state::<crate::fw_alerts::FwAlerts>().share_extra(&id) {
+        share.extra = extra.lines();
+    }
     let env = contribute::Env {
         app_version: env!("CARGO_PKG_VERSION").to_string(),
         windows: String::new(),
@@ -398,6 +407,36 @@ pub async fn mic_set_all(app: AppHandle, muted: bool) -> Result<crate::mic::MicS
 #[tauri::command]
 pub async fn mic_set_app(key: String, muted: bool) -> Result<crate::mic::MicStatus, String> {
     crate::mic::set_app_muted(&key, muted)
+}
+
+/// Alertes collectives de firmware qui concernent les appareils connus
+/// (voir `fw_alerts.rs`), et la date du fichier public d'où elles viennent.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FirmwareAlerts {
+    pub enabled: bool,
+    pub updated: Option<String>,
+    pub alerts: Vec<crate::fw_alerts::AlertView>,
+}
+
+#[tauri::command]
+pub fn get_firmware_alerts(app: AppHandle, state: State<AppState>) -> FirmwareAlerts {
+    let fw = app.state::<crate::fw_alerts::FwAlerts>();
+    let settings = state.settings();
+    let known: Vec<_> = state
+        .known_devices()
+        .into_iter()
+        .filter(|k| !settings.is_hidden(&k.device.id))
+        .collect();
+    FirmwareAlerts {
+        enabled: settings.community_alerts,
+        updated: fw.updated(),
+        alerts: if settings.community_alerts {
+            fw.alerts(&known)
+        } else {
+            Vec::new()
+        },
+    }
 }
 
 /// Sensibilité de la souris Razer `id`, en DPI (`None` : autre marque,

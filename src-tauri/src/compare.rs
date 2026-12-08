@@ -59,6 +59,9 @@ pub struct Share {
     pub used_hours: f64,
     /// Santé en %, si au moins deux mois sont mesurés.
     pub health: Option<u8>,
+    /// Lignes ajoutées par d'autres fonctions (version de firmware et
+    /// autonomie mesurée sur cette version, voir `fw_alerts.rs`).
+    pub extra: Vec<String>,
 }
 
 /// Prépare la mesure d'un appareil à partir de son registre de santé.
@@ -94,6 +97,7 @@ pub fn share_for(
         months: recent.len(),
         used_hours: round1(pooled.1 as f64 / 3600.0),
         health,
+        extra: Vec::new(),
     })
 }
 
@@ -112,6 +116,7 @@ pub fn report_text(share: &Share) -> String {
     if let Some(health) = share.health {
         lines.push(format!("health: {health}"));
     }
+    lines.extend(share.extra.iter().cloned());
     lines.join("\n")
 }
 
@@ -252,6 +257,16 @@ mod tests {
              hours_per_charge: 40.0\n\
              months: 1\n\
              used_hours: 20.0"
+        );
+    }
+
+    #[test]
+    fn les_lignes_en_plus_suivent_le_bloc() {
+        let m = months(&[("2026-12", month(50, 20))]);
+        let mut share = share_for("Naga", DeviceKind::Mouse, "razer", &m, None).unwrap();
+        share.extra = vec!["firmware: 1.04".into(), "firmware_hours: 38.0".into()];
+        assert!(
+            report_text(&share).ends_with("used_hours: 20.0\nfirmware: 1.04\nfirmware_hours: 38.0")
         );
     }
 

@@ -74,6 +74,10 @@ pub struct Settings {
     /// Prévenir quand un appareil se vide bien plus vite que d'habitude
     /// (voir `anomaly.rs`).
     pub notify_anomaly: bool,
+    /// Alertes collectives de firmware : télécharge une fois par jour le
+    /// fichier public des versions qui écourtent l'autonomie (voir
+    /// `fw_alerts.rs`). Rien n'est envoyé.
+    pub community_alerts: bool,
 }
 
 impl Default for Settings {
@@ -99,6 +103,7 @@ impl Default for Settings {
             local_api_token: String::new(),
             purchases: BTreeMap::new(),
             notify_anomaly: true,
+            community_alerts: true,
         }
     }
 }

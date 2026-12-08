@@ -49,6 +49,7 @@ mod diagnostic;
 mod energy;
 mod estimate;
 mod firmware;
+mod fw_alerts;
 mod game_mode;
 mod headset;
 mod health;
@@ -150,6 +151,7 @@ pub fn run() {
             resale::save_resale_report,
             parts::get_parts,
             parts::open_part_link,
+            commands::get_firmware_alerts,
             commands::open_startup_apps
         ])
         .setup(move |app| {
@@ -207,6 +209,9 @@ pub fn run() {
             state.set_warranty_sent(warranty::load(&handle));
             tray::create(&handle)?;
             widget::init(&handle);
+            // Alertes collectives de firmware : sa propre boucle, lente.
+            fw_alerts::init(&handle);
+            fw_alerts::start(handle.clone());
             state.set_waker(poller::start(handle));
             Ok(())
         })

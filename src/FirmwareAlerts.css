@@ -1,0 +1,226 @@
+/* Alertes collectives de firmware (src/FirmwareAlerts.tsx), en tête de
+ * l'écran « Comparer ».
+ *
+ * Réutilise les jetons de src/styles.css (voir docs/design-system.md).
+ * Une carte = une décision : un titre qui dit quoi faire, la baisse en
+ * pastille, et la preuve en deux barres (avant / après la version).
+ * Orange quand on peut encore éviter la version, rouge quand on l'a déjà
+ * ou que la chute dépasse 30 %. Pensé pour 440 px de large. */
+
+.fw-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.fw-card {
+  --tone: var(--warning);
+  --tone-fill: var(--warning-fill);
+  position: relative;
+  overflow: hidden;
+  padding: var(--space-4);
+  background:
+    radial-gradient(
+      120% 90% at 0% 0%,
+      color-mix(in srgb, var(--tone-fill) 14%, transparent),
+      transparent 60%
+    ),
+    var(--layer-raised);
+  border: 1px solid
+    color-mix(in srgb, var(--tone-fill) 38%, var(--layer-stroke));
+  border-radius: var(--radius-raised);
+  box-shadow:
+    inset 0 1px 0 var(--layer-highlight),
+    var(--shadow-raised);
+  animation: fw-in 0.45s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+.fw-card.installed,
+.fw-card.high {
+  --tone: var(--critical);
+  --tone-fill: var(--critical-fill);
+}
+/* Liseré vertical à gauche, comme une bannière d'information de Windows 11. */
+.fw-card::before {
+  content: "";
+  position: absolute;
+  inset: var(--space-4) auto var(--space-4) 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--tone-fill);
+}
+
+.fw-tile {
+  background: color-mix(in srgb, var(--tone-fill) 16%, transparent);
+  color: var(--tone);
+}
+.fw-tile-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--tone-fill);
+  color: #ffffff;
+  box-shadow: 0 0 0 2px var(--layer-raised);
+}
+.fw-tile-badge svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (prefers-color-scheme: dark) {
+  .fw-tile-badge {
+    color: #1b1b1b;
+  }
+}
+
+.fw-title {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--text);
+}
+
+.fw-drop {
+  flex: none;
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tone-fill) 20%, transparent);
+  color: var(--tone);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Les deux barres : avant / après -------------------------------------- */
+
+.fw-bars {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.fw-bar {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: 12px;
+  line-height: 16px;
+}
+.fw-bar-label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-secondary);
+}
+.fw-bar-tag {
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+}
+.fw-bar-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--subtle);
+  overflow: hidden;
+}
+.fw-bar-fill {
+  display: block;
+  width: var(--w);
+  height: 100%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--text) 38%, transparent);
+  transform-origin: left;
+  animation: fw-grow 0.9s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 150ms);
+}
+.fw-bar.after .fw-bar-fill {
+  background: var(--tone-fill);
+  animation-delay: calc(var(--i, 0) * 70ms + 300ms);
+}
+.fw-bar-value {
+  text-align: right;
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.fw-bar.after .fw-bar-value {
+  color: var(--tone);
+}
+
+.fw-advice {
+  margin: var(--space-4) 0 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 19px;
+}
+.fw-evidence {
+  margin: var(--space-2) 0 0;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* --- Aucune alerte -------------------------------------------------------- */
+
+.fw-clear {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-5);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--good-fill) 10%, var(--layer));
+  border: 1px solid
+    color-mix(in srgb, var(--good-fill) 22%, var(--layer-stroke));
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+  animation: fw-in 0.45s var(--ease) both;
+}
+.fw-clear svg {
+  flex: none;
+  fill: none;
+  stroke: var(--good);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fw-clear.off {
+  background: var(--layer);
+  border-color: var(--layer-stroke);
+}
+.fw-clear.off svg {
+  stroke: var(--text-tertiary);
+}
+
+@keyframes fw-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes fw-grow {
+  from {
+    transform: scaleX(0);
+  }
+}

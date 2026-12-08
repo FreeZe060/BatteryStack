@@ -15,6 +15,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Alertes collectives de firmware : quand l'autonomie d'un modèle chute chez plusieurs utilisateurs après une même version de firmware, BatteryStack prévient ceux qui ont ce modèle. Avant la mise à jour : « Attends avant la 1.05 ». Déjà dessus : « Ta version écourte l'autonomie, ta batterie n'y est pour rien ». Les cartes en tête de l'écran « Comparer » montrent l'autonomie médiane avant et après, et combien d'utilisateurs l'ont mesurée. L'appli compte l'autonomie version par version et l'ajoute à la mesure partagée ; le site publie `data/firmware.json` (au moins 3 utilisateurs de chaque côté, baisse de 15 % ou plus, confirmée par ceux qui ont mesuré avant et après). Un fichier public est téléchargé une fois par jour, rien n'est envoyé ; réglage « Alertes de la communauté » pour le couper.
 - Sensibilité des souris Razer dans la pop-up de survol : la valeur actuelle est relue dans la souris, et cinq paliers (400 à 6 400 DPI) la changent en un clic.
 - Réglages du casque HyperX dans la pop-up de survol : retour de voix (avec son volume), extinction automatique (jamais, 10, 20, 30 ou 60 min) et annonces vocales. Le casque ne sait pas relire ces réglages : BatteryStack affiche la dernière valeur envoyée, et prévient si le casque est éteint.
 - Chiffres clés dans la pop-up de survol : sous la courbe, trois tuiles parmi l'heure où l'appareil sera vide (ou plein s'il charge), l'autonomie d'une charge, la santé de la batterie et l'usage de la semaine.
