@@ -9,7 +9,8 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ### Modifié
 
-- BatteryStack devient **Voltine**, avec une nouvelle identité : logo en gélule-pile qui se remplit (mandarine et grenadine), police de marque Outfit embarquée pour les titres, les valeurs et les pourcentages (le texte reste en Segoe UI Variable), accent brique en thème clair et mandarine en thème sombre. Le nom change dans l'infobulle et le menu du tray, les fenêtres, le widget, les rapports d'état, le README et le site. Les réglages, l'historique et le lancement au démarrage ne bougent pas ; le nom de l'installateur et du dossier d'installation suivra dans une mise à jour à part.
+- L'installateur s'appelle maintenant Voltine (`Voltine_x.y.z_x64-setup.exe`) et installe `voltine.exe` dans `%LOCALAPPDATA%\Voltine`. S'il trouve une installation de BatteryStack, il la ferme et la désinstalle en gardant les réglages, l'historique et le lancement au démarrage, que Voltine reprend à son premier lancement. L'entrée du menu Démarrer, d'« Applications installées » et du Gestionnaire des tâches devient Voltine. Le plugin Stream Deck s'affiche sous le nom Voltine (les touches déjà posées restent en place).
+- BatteryStack devient **Voltine**, avec une nouvelle identité : logo en gélule-pile qui se remplit (mandarine et grenadine), police de marque Outfit embarquée pour les titres, les valeurs et les pourcentages (le texte reste en Segoe UI Variable), accent brique en thème clair et mandarine en thème sombre. Le nom change dans l'infobulle et le menu du tray, les fenêtres, le widget, les rapports d'état, le README et le site. Les réglages, l'historique et le lancement au démarrage ne bougent pas.
 
 ### Ajouté
 

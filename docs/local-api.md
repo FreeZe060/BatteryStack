@@ -67,7 +67,7 @@ GET /api/v1/devices
 
 By default the API only listens on `127.0.0.1`: nothing outside your PC can reach it, and requests whose `Host` header isn't `localhost` or `127.0.0.1` are refused, so a web page can't read it either (no CORS headers, DNS rebinding blocked).
 
-**Local network** (in the settings) makes it listen on every network card, for Home Assistant on another machine. Windows asks once to allow BatteryStack (the program name until the installer is renamed) through the firewall. Every request then needs the token shown in the settings, in a header:
+**Local network** (in the settings) makes it listen on every network card, for Home Assistant on another machine. Windows asks once to allow Voltine through the firewall. Every request then needs the token shown in the settings, in a header:
 
 ```http
 Authorization: Bearer <token>
@@ -119,7 +119,7 @@ MaxValue=100
 
 ### Stream Deck
 
-Use the BatteryStack plugin: one key per device, with its pictogram, percentage and gauge. See [integrations/streamdeck](../integrations/streamdeck/README.md). Any plugin that shows the answer of a web address on a key also works with the plain text routes, e.g. `http://127.0.0.1:22880/api/v1/lowest/percent`.
+Use the Voltine plugin: one key per device, with its pictogram, percentage and gauge. See [integrations/streamdeck](../integrations/streamdeck/README.md). Any plugin that shows the answer of a web address on a key also works with the plain text routes, e.g. `http://127.0.0.1:22880/api/v1/lowest/percent`.
 
 ### PowerShell
 

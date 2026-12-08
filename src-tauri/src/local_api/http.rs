@@ -236,7 +236,7 @@ impl Response {
             self.body.len()
         );
         if self.status == 401 {
-            head.push_str("WWW-Authenticate: Bearer realm=\"BatteryStack\"\r\n");
+            head.push_str("WWW-Authenticate: Bearer realm=\"Voltine\"\r\n");
         }
         if self.status == 405 {
             head.push_str("Allow: GET\r\n");
@@ -343,7 +343,7 @@ fn lowest(snapshot: &Snapshot) -> Option<&ApiDevice> {
 
 fn index(snapshot: &Snapshot) -> serde_json::Value {
     serde_json::json!({
-        "name": "BatteryStack local API",
+        "name": "Voltine local API",
         "version": snapshot.version,
         "docs": "https://github.com/FreeZe060/BatteryStack/blob/main/docs/local-api.md",
         "routes": [
