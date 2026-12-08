@@ -1,0 +1,45 @@
+{
+	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+	"Name": "BatteryStack",
+	"Version": "0.1.0.0",
+	"Author": "Tim Vannson",
+	"Description": "Battery level of your wireless headset, mouse, keyboard or controller on a key, read from the BatteryStack app.",
+	"URL": "https://github.com/FreeZe060/BatteryStack",
+	"Actions": [
+		{
+			"Name": "Battery",
+			"UUID": "fr.freeze060.batterystack.battery",
+			"Icon": "imgs/actions/battery/icon",
+			"Tooltip": "Shows the battery of one device, or of the lowest one. Press to refresh.",
+			"PropertyInspectorPath": "ui/battery.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"DisableAutomaticStates": true,
+			"States": [
+				{
+					"Image": "imgs/actions/battery/key",
+					"ShowTitle": false
+				}
+			]
+		}
+	],
+	"Category": "BatteryStack",
+	"CategoryIcon": "imgs/plugin/category-icon",
+	"CodePath": "bin/plugin.js",
+	"Icon": "imgs/plugin/marketplace",
+	"SDKVersion": 3,
+	"Software": {
+		"MinimumVersion": "7.1"
+	},
+	"OS": [
+		{
+			"Platform": "windows",
+			"MinimumVersion": "10"
+		}
+	],
+	"Nodejs": {
+		"Version": "24"
+	},
+	"UUID": "fr.freeze060.batterystack"
+}

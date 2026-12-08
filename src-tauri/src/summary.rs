@@ -9,7 +9,8 @@
 //!
 //! Le raccourci est enregistré auprès de Windows (`RegisterHotKey`, via le
 //! plugin `global-shortcut`). Windows nous prévient quand il est pressé :
-//! l'appli n'écoute jamais les autres touches du clavier.
+//! l'appli n'écoute jamais les autres touches du clavier. Le même plugin
+//! gère le raccourci de l'annonce vocale (voir `voice.rs`).
 
 use crate::state::AppState;
 use std::time::{Duration, Instant};
@@ -37,11 +38,11 @@ const MARGIN: f64 = 12.0;
 /// focus ne ferme pas le panneau, sinon il disparaîtrait aussitôt ouvert.
 const BLUR_GRACE: Duration = Duration::from_millis(400);
 
-/// Le plugin, avec ce qu'il faut faire quand le raccourci est pressé.
-/// Un seul raccourci est enregistré : on n'a pas besoin de savoir lequel.
+/// Le plugin, avec ce qu'il faut faire quand un raccourci est pressé.
+/// Deux raccourcis au plus : celui du résumé et celui de l'annonce vocale.
 pub fn plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
     tauri_plugin_global_shortcut::Builder::new()
-        .with_handler(|app, _shortcut, event| {
+        .with_handler(|app, shortcut, event| {
             // Le plugin prévient à l'appui et au relâchement : on ne réagit
             // qu'à l'appui, sinon le panneau s'ouvrirait et se refermerait.
             if event.state == ShortcutState::Pressed {
@@ -51,6 +52,17 @@ pub fn plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
                 // Windows) : le panneau ne s'affichait jamais. On ouvre donc
                 // le panneau depuis un autre thread ; Tauri renvoie ensuite
                 // le travail au thread principal au bon moment.
+                // L'annonce vocale, elle, ne crée pas de fenêtre : elle
+                // parle déjà sur son propre thread.
+                let voice = app.state::<AppState>().settings().voice_shortcut;
+                if parse(&voice)
+                    .ok()
+                    .flatten()
+                    .is_some_and(|voice| voice.id() == shortcut.id())
+                {
+                    crate::voice::toggle(app);
+                    return;
+                }
                 let app = app.clone();
                 std::thread::spawn(move || toggle(&app));
             }
@@ -76,21 +88,37 @@ pub fn parse(text: &str) -> Result<Option<Shortcut>, String> {
     })
 }
 
-/// Remplace le raccourci enregistré auprès de Windows. Renvoie une erreur
-/// lisible si une autre appli l'utilise déjà.
-pub fn apply(app: &AppHandle, text: &str) -> Result<(), String> {
+/// Remplace les raccourcis enregistrés auprès de Windows : celui du résumé
+/// (`summary`) et celui de l'annonce vocale (`voice`). Renvoie une erreur
+/// lisible si une autre appli en utilise déjà un ; les autres restent
+/// enregistrés.
+pub fn apply(app: &AppHandle, summary: &str, voice: &str) -> Result<(), String> {
+    let summary_shortcut = parse(summary)?;
+    let voice_shortcut = parse(voice)?;
+    if let (Some(a), Some(b)) = (summary_shortcut, voice_shortcut) {
+        if a.id() == b.id() {
+            return Err(if crate::i18n::is_french() {
+                format!("{} sert déjà au résumé des batteries", voice.trim())
+            } else {
+                format!("{} is already used by the battery summary", voice.trim())
+            });
+        }
+    }
     let shortcuts = app.global_shortcut();
     let _ = shortcuts.unregister_all();
-    if let Some(shortcut) = parse(text)? {
-        shortcuts.register(shortcut).map_err(|_| {
-            if crate::i18n::is_french() {
+    let mut first_error = None;
+    for (shortcut, text) in [(summary_shortcut, summary), (voice_shortcut, voice)] {
+        let Some(shortcut) = shortcut else { continue };
+        if shortcuts.register(shortcut).is_err() && first_error.is_none() {
+            let text = text.trim();
+            first_error = Some(if crate::i18n::is_french() {
                 format!("{text} est déjà utilisé par une autre appli")
             } else {
                 format!("{text} is already used by another app")
-            }
-        })?;
+            });
+        }
     }
-    Ok(())
+    first_error.map_or(Ok(()), Err)
 }
 
 /// Ouvre le résumé, ou le ferme s'il est déjà ouvert.
@@ -118,7 +146,7 @@ fn open(app: &AppHandle) {
 
     let mut builder =
         WebviewWindowBuilder::new(app, SUMMARY_WINDOW, WebviewUrl::App("index.html".into()))
-            .title("BatteryStack")
+            .title("Voltine")
             .inner_size(WIDTH, height)
             .resizable(false)
             .decorations(false)

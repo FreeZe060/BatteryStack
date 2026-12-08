@@ -1,5 +1,5 @@
 name: Device not detected / Appareil non détecté
-description: My wireless device does not show up in BatteryStack, or shows a wrong value.
+description: My wireless device does not show up in Voltine, or shows a wrong value.
 title: "[Device] <brand> <model>"
 labels: ["device support"]
 body:
@@ -57,7 +57,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: BatteryStack version
+      label: Voltine version
       description: Shown in Windows Settings > Apps > Installed apps.
       placeholder: 0.1.0
   - type: input

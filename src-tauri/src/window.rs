@@ -18,7 +18,7 @@ pub const SETTINGS_WINDOW: &str = "settings";
 
 /// Titre de la fenêtre de réglages, dans la langue active.
 pub fn title() -> String {
-    format!("BatteryStack – {}", crate::i18n::tr("Réglages", "Settings"))
+    format!("Voltine – {}", crate::i18n::tr("Réglages", "Settings"))
 }
 
 /// Événement envoyé à une fenêtre de réglages déjà ouverte pour changer
@@ -30,6 +30,9 @@ pub const SETTINGS_VIEW: &str = "reglages";
 
 /// Écran « Tous les appareils » de la fenêtre de réglages.
 pub const DEVICES_VIEW: &str = "appareils";
+
+/// Écran « Diagnostic » (qualité de connexion, conseils).
+pub const DIAGNOSTIC_VIEW: &str = "diagnostic";
 
 /// Ouvre la fenêtre de réglages, ou la remet au premier plan si elle existe déjà.
 pub fn open_settings(app: &AppHandle) {
