@@ -1,4 +1,4 @@
-# Architecture de BatteryStack
+# Architecture de Voltine
 
 Ce document explique comment l'appli est construite, pour qu'un nouveau développeur s'y retrouve en quelques minutes. Pour lancer le projet, voir le [README](../README.md).
 
@@ -32,6 +32,8 @@ Si tu viens de Node : `src-tauri/` joue le rôle d'un back qui tourne en continu
 | `energy.rs` | bilan énergie : registre mensuel (recharges, % rechargés, recharges profondes, temps branché à 100 %) par appareil, 24 mois dans `energy.json`, Wh selon une capacité typique par type, durée de vie estimée selon les habitudes (logique testée) | non |
 | `estimate.rs` | temps restant « à ton rythme » et temps avant la fin de la charge, appris sur l'historique (décharge pondérée, les dernières 24 h comptent double), arrondis et textes de l'infobulle (logique testée) | non |
 | `known.rs` | appareils déjà vus (`known-devices.json`) : dernière batterie et dernière fois vu, pour les afficher « Non connecté » ; écriture immédiate pour un nouvel appareil, sinon au plus toutes les 15 min et à la fermeture (logique testée) | non |
+| `local_api/http.rs` | API locale : lecture des requêtes, routes, contrôle d'accès (`Host` local ou jeton), JSON renvoyé (logique pure, testée) | non |
+| `local_api/mod.rs` | serveur de l'API locale : `TcpListener` sur un thread qui dort dans `accept()`, démarré, arrêté ou redémarré quand ses réglages changent | non |
 | `tray.rs` | une icône par appareil (emplacements stables), infobulle, menu clic droit | non |
 | `icon.rs` | dessin des icônes : pictogramme au trait du type d'appareil et pourcentage en 7 segments, anticrénelés, à n'importe quelle taille (logique pure, testée) | non |
 | `taskbar.rs` | thème clair/sombre (registre) et taille des icônes du tray selon le DPI | oui |
@@ -43,7 +45,10 @@ Si tu viens de Node : `src-tauri/` joue le rôle d'un back qui tourne en continu
 | `commands.rs` | fonctions appelées par React avec `invoke()` | non |
 | `fw_alerts.rs` | alertes collectives de firmware : autonomie comptée version par version (`firmware-alerts.json`), lignes ajoutées au partage du comparateur, téléchargement quotidien de `data/firmware.json` (client HTTP WinRT), alertes « attends avant la mise à jour » / « ta version écourte l'autonomie », une notification par modèle et version (logique testée) | en partie |
 | `contribute.rs` | base participative : liste les appareils HID branchés qu'aucune source ne lit (hors Bluetooth), prépare le rapport et l'adresse d'issue GitHub préremplie, et n'ouvre que cette adresse (`ShellExecuteW`) ; tout est testé sauf l'énumération HID | en partie |
+| `diagnostic/` | écran « Diagnostic » : `link.rs` suit le temps de réponse de chaque appareil (durée de lecture de sa source) et ses décrochages (absent pendant que le PC est utilisé, `GetLastInputInfo`, puis de retour en moins de 3 min) ; `wifi.rs` lit le canal Wi-Fi (`WlanQueryInterface`, sans accès à la localisation) ; `software.rs` repère les logiciels des marques en cours (noms des .exe, `CreateToolhelp32Snapshot`) et ceux dont le dongle est branché sans batterie lue ; `placement.rs` remonte l'arbre CfgMgr32 de chaque dongle jusqu'à son hub (hub ajouté ou du PC, voisins et leurs pilotes, face du port lue dans le `_PLD` ACPI) ; `mod.rs` en tire un verdict et des conseils. Tout en mémoire | en partie |
 | `widget/render.rs` | dessin du widget : pastilles en verre, pictogramme, pourcentage, jauge (testé sans Windows) | non |
+| `widget/theme.rs` | thèmes du widget (classique, accent, néon, mono, fond d'écran) : couleurs, lisibilité, couleur dominante d'une image (testé sans Windows) | non |
+| `widget/colors.rs` | couleur d'accent (registre) et fond d'écran (décodé par WIC sur un thread à part) | oui |
 | `widget/win32.rs` | fenêtre native du widget : position, premier plan, plein écran, souris | oui |
 | `window.rs` | ouverture de la fenêtre de réglages, sur l'écran demandé (réglages ou « Tous les appareils ») | non |
 | `sources/mod.rs` | trait `BatterySource` + liste des sources actives | non |
@@ -123,6 +128,7 @@ Optionnel (`taskbarWidget` dans les réglages). C'est une fenêtre Win32 sans We
 - Redémarrage de l'explorateur : la barre emporte notre fenêtre (`WM_NCDESTROY`) ; un minuteur la recrée chaque seconde jusqu'au retour de la barre.
 - Caché en plein écran (`SHQueryUserNotificationState` et test de la fenêtre au premier plan). En masquage automatique, il glisse avec la barre (le repli, lui, se cache).
 - Quand il est actif, `tray.rs` masque les icônes par appareil et garde l'icône principale pour le menu.
+- Thèmes (`widgetTheme`) : `theme.rs` transforme le thème choisi en une `Palette` (couleurs du texte, des jauges, du survol, intensité du halo néon), calculée une fois par dessin complet et réutilisée par les images d'animation. Les couleurs empruntées à Windows sont rendues lisibles sur la barre (contraste 3:1 minimum) ; sous le seuil, l'alerte garde sa couleur dans tous les thèmes. Le fond d'écran n'est relu que s'il change (chemin + date de modification), sur un thread à part qui prévient le widget par `WM_COLORS_CHANGED` ; en attendant, le thème prend l'accent.
 - Au survol d'une pastille, `win32.rs` passe à `peek.rs` l'identifiant de l'appareil et la place de la pastille à l'écran. La pop-up (WebView, `src/Peek.tsx`) montre la batterie, le temps restant, la courbe des 6 dernières heures et, pour un casque, le micro. Elle ne lit le micro que pendant qu'elle est visible (toutes les 1,5 s).
 - Un casque dont le micro est coupé porte un badge rouge (micro barré) : `win32.rs` relit `mic::all_muted()` à chaque tic d'une seconde, seulement si un casque est affiché.
 

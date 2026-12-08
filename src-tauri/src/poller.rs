@@ -40,8 +40,18 @@ pub fn start(app: AppHandle) -> Sender<()> {
         let mut sources = sources::all_sources();
         let demo_mode = sources::demo::is_enabled();
         loop {
-            let devices = sources::read_all(&mut sources);
+            let (devices, reads) = sources::read_all_timed(&mut sources);
             let state = app.state::<AppState>();
+            // Qualité de connexion : temps de réponse et décrochages, en
+            // mémoire seulement (voir `diagnostic/link.rs`).
+            if !demo_mode {
+                state.record_links(
+                    &reads,
+                    history::now(),
+                    state.settings().poll_interval_secs,
+                    crate::diagnostic::user_active(),
+                );
+            }
             // `set_devices` renvoie `true` seulement si la lecture diffère
             // de la précédente.
             // Historique : un point si quelque chose a bougé, et le fichier
@@ -120,6 +130,14 @@ pub fn refresh_display(app: &AppHandle) {
     // qu'avec un nouveau point d'historique : l'arrondi (10 min, 1 h) évite
     // de redessiner à chaque lecture.
     let estimates = state.estimates(&visible, history::now());
+    // Le widget montre aussi les appareils déconnectés, à leur place, avec
+    // un logo rouge au lieu du pourcentage.
+    let widget_items = if settings.taskbar_widget {
+        let connected = state.devices();
+        state.with_widget_slots(&connected, |slots| widget::items(slots, &settings))
+    } else {
+        Vec::new()
+    };
     let shown = Shown {
         devices: visible.clone(),
         estimates: estimates.clone(),
@@ -129,11 +147,12 @@ pub fn refresh_display(app: &AppHandle) {
             .collect(),
         style,
         widget: settings.taskbar_widget,
+        widget_items: widget_items.clone(),
         lang: crate::i18n::current(),
     };
     if state.set_shown(shown) {
         tray::update(app, &visible, &estimates, &settings, style);
-        widget::update(app, &visible, &settings);
+        widget::update(app, widget_items, &settings);
     }
 
     // Mode jeu : tant qu'une appli est en plein écran, les notifications

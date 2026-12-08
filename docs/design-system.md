@@ -38,11 +38,22 @@ l'appli garde une seule apparence.
    règle `prefers-reduced-motion`) ; d'où l'exigence de mouvements courts,
    sans clignotement ni grand déplacement.
 
+## Identité Voltine
+
+- **Logo** : une gélule-pile qui se remplit (contour blanc, borne à droite,
+  niveau plein aux deux tiers) sur un carré arrondi en dégradé mandarine
+  `#FF9A4D` → grenadine `#FF5E7A`. Composant `src/components/BrandMark.tsx`, source de l'icône
+  `app-icon.png` (régénérer les icônes avec `npx tauri icon app-icon.png`).
+- **Accent** : brique `#C2410C` en clair, mandarine `#FF9A4D` en sombre. Il sert
+  aux contrôles et aux liens, jamais aux niveaux de batterie.
+- **Prune** `#2A1B3D` et **crème** `#FFF4EA` pour les supports de marque (site,
+  images de partage).
+
 ## Jetons (`src/styles.css`, en tête de fichier)
 
 | Groupe | Variables | Usage |
 | --- | --- | --- |
-| Police | `--font`, `--font-display` | Segoe UI Variable Text pour le texte, Display au-dessus de 20 px |
+| Police | `--font`, `--font-display` | Segoe UI Variable Text pour le texte ; Outfit (police de marque, embarquée dans `src/assets/fonts`) pour les titres, valeurs et pourcentages de 20 px et plus |
 | Texte | `--text`, `--text-secondary`, `--text-tertiary` | Titres, descriptions, indications |
 | Couches | `--layer`, `--layer-raised`, `--layer-stroke`, `--layer-highlight`, `--divider`, `--subtle` | Cartes, séparateurs, fonds discrets (tuile, piste) |
 | Ombres | `--shadow-layer`, `--shadow-raised` | Carte posée, carte surélevée |
@@ -96,13 +107,30 @@ haut de page, `role="alert"`), `.empty` (état vide dans une carte).
   (vers le haut quand il monte, vers le bas quand il descend). À utiliser pour
   tout pourcentage affiché en grand.
 
-### `src/Devices.tsx` et `src/components/KnownDeviceRow.tsx`
+### Écrans de la fenêtre (`src/screens/`, `src/router.ts`)
 
-Écran « Tous les appareils » : un écran secondaire de la même fenêtre
-(`#appareils` dans l'adresse), ouvert par une **ligne de navigation**
-(`.nav-row` : texte, compteur `.nav-count`, chevron) en bas de la section
-« Appareils », ou par le menu du tray. En-tête avec `.back-button` ; l'écran
-arrive avec un léger glissement (`.page-enter`), en réponse au clic.
+Une info sur un appareil vit dans la fiche de cet appareil, nulle part
+ailleurs. Chaque écran a son ancre dans l'adresse (`src/router.ts`), donc F5,
+le bouton précédent et Rust (`open_settings_at`) tombent au bon endroit :
+
+- `#` **Accueil « Mes appareils »** (`Home.tsx`) : en-tête avec deux
+  boutons-icônes (`.header-icon` : Actualiser, Réglages), bloc « À regarder »
+  (`.attention`, toutes les alertes du moment, chacune mène à la fiche),
+  cartes cliquables des appareils connectés (`.home-device`), liste « Hors
+  ligne » (`KnownDeviceRow`), trois chiffres de la semaine (`.stat-strip`).
+- `#appareil/<id>/<onglet>` **Fiche d'un appareil** (`DevicePage.tsx`) :
+  fil d'Ariane (`.crumbs`), en-tête (`.device-hero` : tuile 56 px, grand
+  pourcentage 56 px, temps restant, jauge), onglets façon Windows 11
+  (`.device-tabs` : trait d'accent arrondi sous l'actif, flèches au clavier)
+  « Aperçu », « Santé », « Réglages ». Les blocs réutilisés (santé, records,
+  semaine, vie) ne répètent pas le nom de l'appareil dans la fiche.
+- `#reglages` **Réglages de l'appli** (`AppSettings.tsx`) : ce qui vaut pour
+  tous les appareils.
+- `#comparer` (`Compare.tsx`) et `#signaler` (`ReportScreen.tsx`).
+
+Un nouvel écran ou un nouveau bloc sur un appareil va dans un onglet de la
+fiche, pas dans une nouvelle section de l'accueil. Textes des écrans :
+`src/screens/messages.ts` (FR et EN).
 
 - `KnownDeviceRow` : une ligne compacte par appareil, dans une `.card
   .known-list`. Pastille de présence sur la tuile (verte = connecté).
@@ -115,7 +143,7 @@ arrive avec un léger glissement (`.page-enter`), en réponse au clic.
 
 ### `src/components/ReportDevices.tsx` (section « Contribuer »)
 
-En bas de « Tous les appareils » : signaler un appareil que BatteryStack ne
+Écran « Signaler un appareil » (`#signaler`, lien en bas de l'accueil) : signaler un appareil que Voltine ne
 sait pas encore lire. L'en-tête porte une **balise** (tuile en pointillés
 d'accent dont les ondes s'allument pendant la recherche) et le seul bouton
 d'accent de l'écran (`.button.accent`, « Chercher »). Les résultats sont des
@@ -130,6 +158,17 @@ lignes de `.known-list`, tuile en pointillés (appareil inconnu).
   sans-fil) sont montrés d'office ; un interrupteur montre les autres.
 - `.link-button` : lien discret sous un état vide (« Ton appareil n'est pas
   reconnu ? Signale-le »), qui ouvre l'écran sur cette section.
+
+### `src/Diagnostic.tsx` (écran « Diagnostic »)
+
+Écran secondaire (`#diagnostic`), ouvert par une `.nav-row` sous « Tous les
+appareils » ou par le menu du tray. Son élément phare est le **signal** de
+l'en-tête (`.diag-hero`) : quatre barres qui s'allument selon le verdict
+(4 stable, 2 instable, 1 fragile, balayage pendant l'analyse), dans une tuile
+teintée et un halo de la même couleur (`--diag`). Dessous, les conseils
+(`.diag-advice` : liseré gauche du ton, icône, étapes numérotées) puis une
+ligne par appareil (`.diag-row` : pastille de verdict, mini-courbe des temps de
+réponse avec les réponses lentes en orange).
 
 ### `src/Summary.tsx` (fenêtre « summary »)
 
@@ -220,6 +259,19 @@ icônes du tray. Ils prennent la couleur du texte (`currentColor`).
   d'information (le pourcentage et « Batterie faible » sont écrits).
 - Mode Contraste élevé de Windows (`forced-colors`) et réduction des animations
   pris en charge.
+
+### `src/components/Integrations.tsx` (section « Intégrations »)
+
+- Adresse de l'API locale : témoin `.api-pulse` (vert avec une onde qui
+  s'élargit tant que le serveur répond, rouge s'il n'a pas démarré), adresse
+  en police à chasse fixe (`.api-url`) et `CopyButton`.
+- `CopyButton` : bouton « Copier » qui devient « Copié » (coche verte) pendant
+  deux secondes. À réutiliser pour tout texte à copier.
+- `.text-field` : champ texte façon TextBox de WinUI (souligné d'accent au
+  focus). `PortField` l'utilise : enregistré au départ du champ ou sur Entrée.
+- Exemples : un `Segmented` à quatre outils au-dessus d'un ticket
+  (`.report-ticket` + `.report-preview`) dont le contenu est généré par
+  `src/integrations.ts` avec les vrais appareils.
 
 ### `src/Compare.tsx` (écran « Comparer », `#comparer`)
 

@@ -30,7 +30,13 @@ export type KnownDevice = Device & {
 };
 
 /** Écrans de la fenêtre de réglages. */
-export type View = "reglages" | "appareils" | "comparer";
+export type View =
+  | "reglages"
+  | "appareils"
+  | "comparer"
+  | "diagnostic"
+  /** Fiche d'un appareil : « appareil/<id encodé>/apercu » (voir window.rs). */
+  | `appareil/${string}`;
 
 export type Settings = {
   pollIntervalSecs: number;
@@ -44,11 +50,24 @@ export type Settings = {
   hiddenDevices: string[];
   /** Raccourci global du résumé, ex. « Ctrl+Alt+B ». Vide : désactivé. */
   summaryShortcut: string;
+  /** Raccourci global de l'annonce vocale, ex. « Ctrl+Alt+V ». Vide : désactivé. */
+  voiceShortcut: string;
   taskbarWidget: boolean;
+  /** Couleurs du widget (voir src-tauri/src/widget/theme.rs). */
+  widgetTheme: WidgetTheme;
   /** Langue de l'interface : « auto » suit Windows (voir src/i18n.ts). */
   language: LanguageChoice;
   /** Notification du dimanche soir qui résume la semaine. */
   weeklyReport: boolean;
+  /** Derniers réglages envoyés au casque (voir src-tauri/src/headset.rs). */
+  headset: HeadsetPrefs;
+  /** API locale en lecture seule pour d'autres outils (voir src-tauri/src/local_api/). */
+  localApi: boolean;
+  localApiPort: number;
+  /** Écouter aussi le réseau local : le jeton devient obligatoire. */
+  localApiLan: boolean;
+  /** Vide à l'enregistrement : Rust en tire un nouveau au sort. */
+  localApiToken: string;
   /** Prévenir quand un appareil se vide bien plus vite que d'habitude. */
   notifyAnomaly: boolean;
   /** Date d'achat et garantie de certains appareils : identifiant → achat. */
@@ -63,6 +82,18 @@ export type Purchase = {
   date: string;
   warrantyMonths: number;
 };
+
+export type HeadsetPrefs = {
+  sidetone: boolean;
+  /** Volume du retour de voix, 0 à 100. */
+  sidetoneLevel: number;
+  /** Extinction automatique, en minutes (0 : jamais). */
+  autoOffMinutes: number;
+  voicePrompts: boolean;
+};
+
+/** Écrit les réglages du casque ; erreur lisible si le casque est éteint. */
+export const setHeadset = (prefs: HeadsetPrefs) => invoke<Settings>("set_headset", { prefs });
 
 /** Un point d'historique : `[horodatage Unix en s, pourcentage, 1 si en charge]`. */
 export type Sample = [number, number, number];
@@ -242,6 +273,12 @@ export const getKnownDevices = () => invoke<KnownDevice[]>("get_known_devices");
 /** Oublie un appareil déconnecté ; renvoie la liste à jour. */
 export const forgetDevice = (id: string) => invoke<KnownDevice[]>("forget_device", { id });
 
+/** Annonce les batteries à voix haute, ou coupe l'annonce en cours. */
+export const announceBatteries = () => invoke<void>("announce_batteries");
+/** Début (`true`) et fin (`false`) d'une annonce vocale. */
+export const onVoiceSpeaking = (cb: (speaking: boolean) => void): Promise<UnlistenFn> =>
+  listen<boolean>("voice-speaking", (event) => cb(event.payload));
+
 /** Le menu du tray demande un écran précis alors que la fenêtre est déjà ouverte. */
 export const onShowView = (cb: (view: View) => void): Promise<UnlistenFn> =>
   listen<View>("show-view", (event) => cb(event.payload));
@@ -268,10 +305,53 @@ export type UnknownDevice = {
 };
 
 /** Liste les appareils branchés non reconnus. Rien n'est envoyé. */
+/** Thèmes du widget de la barre des tâches. */
+export type WidgetTheme = "classic" | "accent" | "neon" | "mono" | "wallpaper";
+
+/** Couleurs d'un thème telles que le widget les dessine (« #rrggbb »). */
+export type ThemePreview = {
+  text: string;
+  /** null : le pictogramme prend la couleur du niveau. */
+  picto: string | null;
+  good: string;
+  warning: string;
+  critical: string;
+  bolt: string;
+  /** null : la piste prend la couleur du niveau. */
+  track: string | null;
+  trackAlpha: number;
+  /** Intensité du halo (néon), 0 sinon. */
+  glow: number;
+  /** Le pourcentage prend la couleur du niveau. */
+  tintedText: boolean;
+};
+
+export type WidgetPreviews = Record<WidgetTheme, ThemePreview> & {
+  /** Barre des tâches claire. */
+  light: boolean;
+  hasAccent: boolean;
+  hasWallpaper: boolean;
+};
+
+/** Couleurs de chaque thème, calculées par Rust avec l'accent et le fond d'écran actuels. */
+export const getWidgetPreviews = () => invoke<WidgetPreviews>("get_widget_previews");
+
 export const scanUnknownDevices = () => invoke<UnknownDevice[]>("scan_unknown_devices");
 /** Ouvre l'issue préremplie dans le navigateur (seulement sur le dépôt). */
 export const openDeviceReport = (url: string) => invoke<void>("open_device_report", { url });
 
+/** État de l'API locale (voir src-tauri/src/local_api/mod.rs). */
+export type ApiStatus = {
+  running: boolean;
+  /** « http://127.0.0.1:22880 ». */
+  url: string | null;
+  /** Adresse vue depuis le réseau local, si l'option est active. */
+  lanUrl: string | null;
+  /** Port déjà pris, par exemple. */
+  error: string | null;
+};
+
+export const getApiStatus = () => invoke<ApiStatus>("get_api_status");
 /**
  * Partage l'autonomie mesurée d'un appareil avec le comparateur : ouvre
  * l'issue préremplie dans le navigateur (voir src-tauri/src/compare.rs).
@@ -356,3 +436,103 @@ export type FirmwareAlerts = {
 };
 
 export const getFirmwareAlerts = () => invoke<FirmwareAlerts>("get_firmware_alerts");
+
+/** Sensibilité d'une souris Razer, en DPI ; null si on ne peut pas la lire. */
+export const getMouseDpi = (id: string) => invoke<number | null>("mouse_dpi", { id });
+/** Change la sensibilité ; renvoie celle que la souris a vraiment prise. */
+export const setMouseDpi = (id: string, dpi: number) =>
+  invoke<number>("set_mouse_dpi", { id, dpi });
+
+// ---------------------------------------------------------------------------
+// Diagnostic (src-tauri/src/diagnostic/)
+// ---------------------------------------------------------------------------
+
+/** Verdict sur la connexion : `learning` tant qu'il y a trop peu de lectures. */
+export type Quality = "learning" | "good" | "fair" | "poor";
+
+/** Qualité de connexion d'un appareil, mesurée depuis le lancement de l'appli. */
+export type LinkEntry = {
+  id: string;
+  name: string;
+  kind: DeviceKind;
+  connected: boolean;
+  /** Faux pour le Bluetooth et les manettes Xbox, lus dans Windows. */
+  timed: boolean;
+  medianMs: number | null;
+  p90Ms: number | null;
+  bestMs: number | null;
+  /** Derniers temps de réponse, du plus ancien au plus récent. */
+  recentMs: number[];
+  /** Décrochages des dernières 24 h. */
+  drops: number;
+  /** Secondes Unix. */
+  lastDrop: number | null;
+  misses: number;
+  reads: number;
+  slow: boolean;
+  jittery: boolean;
+  quality: Quality;
+};
+
+export type Wifi = { channel: number; band: "ghz24" | "ghz5" | "unknown" };
+
+/** Un conseil ; le texte est dans src/i18n.ts (`diagnostic.advice`). */
+/** Défaut d'emplacement d'un dongle (voir diagnostic/placement.rs). */
+export type PlacementIssue =
+  | { code: "crowdedHub"; count: number; heavy: string[] }
+  | { code: "frontPanel" }
+  | { code: "nextToStorage"; names: string[] };
+
+export type Panel = "front" | "back" | "side" | "top" | "unknown";
+
+export type NeighborKind = "storage" | "camera" | "audio" | "hub" | "other";
+
+export type Placement = {
+  name: string;
+  /** Branché sur un hub ajouté plutôt que directement sur le PC. */
+  onHub: boolean;
+  hubName: string | null;
+  neighbors: { name: string; kind: NeighborKind }[];
+  panel: Panel;
+  issues: PlacementIssue[];
+};
+
+export type Advice =
+  | { code: "placement"; dongle: string; issue: PlacementIssue }
+  | { code: "software"; app: string; name: string; devices: string[] }
+  | { code: "wifi24"; channel: number; devices: string[] }
+  | { code: "closer"; devices: string[]; slowOnly: boolean }
+  | { code: "wifi24Calm"; channel: number }
+  | { code: "stable" }
+  | { code: "learning" };
+
+/** Effet d'un logiciel de marque qui tourne (voir diagnostic/software.rs). */
+export type SoftwareStatus = "blocking" | "coexisting" | "noDevice";
+
+export type Software = {
+  /** « synapse », « ghub », « icue »… */
+  key: string;
+  name: string;
+  status: SoftwareStatus;
+  /** Appareils de la marque branchés. */
+  devices: string[];
+};
+
+export type Diagnostic = {
+  /** Début des mesures (secondes Unix). */
+  since: number | null;
+  intervalSecs: number;
+  links: LinkEntry[];
+  /** `null` : pas de Wi-Fi connecté (câble Ethernet). */
+  wifi: Wifi | null;
+  overall: Quality;
+  /** Logiciels des marques en cours d'exécution. */
+  software: Software[];
+  /** Emplacement de chaque dongle lisible branché. */
+  placement: Placement[];
+  advice: Advice[];
+};
+
+export const getDiagnostic = () => invoke<Diagnostic>("get_diagnostic");
+/** Paramètres > Applications > Démarrage. */
+export const openStartupApps = () => invoke<void>("open_startup_apps");

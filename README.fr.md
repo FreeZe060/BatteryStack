@@ -1,8 +1,10 @@
 <div align="center">
 
-<img src="app-icon.png" width="96" alt="Icône de BatteryStack">
+<img src="app-icon.png" width="96" alt="Icône de Voltine">
 
-# BatteryStack
+# Voltine
+
+<sub>Anciennement BatteryStack</sub>
 
 **La batterie de ta souris, ton casque, ta manette et ton clavier sans fil, directement dans la barre des tâches de Windows 11 et Windows 10.**
 
@@ -23,18 +25,20 @@ Sans logiciel constructeur, sans Electron, sans navigateur en tâche de fond.
 
 Razer Synapse, HyperX NGENUITY, Logitech G HUB, SteelSeries GG, iCUE… chaque marque veut son logiciel lourd lancé toute la journée, juste pour te dire que ton casque va s'éteindre. Windows, lui, n'affiche que la batterie des appareils Bluetooth, cachée dans les Paramètres.
 
-BatteryStack lit la batterie directement sur le dongle USB ou auprès de Windows, et l'affiche là où tu regardes déjà : la barre des tâches.
+Voltine lit la batterie directement sur le dongle USB ou auprès de Windows, et l'affiche là où tu regardes déjà : la barre des tâches.
 
 ## Fonctionnalités
 
 - **Une icône par appareil** dans la zone de notification, dessinée comme les icônes de Windows 11 : grand pictogramme au trait (casque, souris, manette, clavier) et pourcentage en petit, coloré selon le niveau. Nette à toutes les échelles d'écran (100 %, 125 %, 150 %…), blanche ou noire selon le thème de la barre des tâches.
-- **Widget optionnel dans la barre des tâches** : des pastilles translucides à côté de la zone de notification, comme le widget météo. Caché quand un jeu ou une vidéo est en plein écran.
+- **Widget optionnel dans la barre des tâches** : des pastilles translucides à côté de la zone de notification, comme le widget météo. Un appareil éteint garde sa place avec un logo rouge de déconnexion. Caché quand un jeu ou une vidéo est en plein écran. Cinq thèmes : classique, accent Windows, néon, mono, ou la couleur de ton fond d'écran.
 - **Alertes de batterie faible** avec un seuil par appareil (15 % pour la souris, 30 % pour le casque…), et une notification « Charge terminée » pour savoir quand débrancher.
 - **Indicateur de charge** : un petit éclair sur l'icône pendant la charge.
 - **Mode jeu** : aucune notification pendant un jeu, une vidéo ou une présentation en plein écran. Elles arrivent regroupées à la sortie.
 - **Ctrl+Alt+B** (modifiable) ouvre un panneau en verre avec toutes les batteries d'un coup.
+- **Ctrl+Alt+V** (modifiable) fait dire à Windows « Casque, 40 pour cent. Souris, 15 pour cent. », pratique en jeu sans quitter l'écran.
 - **Historique sur 7 jours** : courbe de batterie par appareil, autonomie réelle, nombre de recharges et tendance d'usure.
-- **Signaler un appareil manquant en un clic** : « Tous les appareils » > Contribuer liste les appareils branchés que BatteryStack ne sait pas encore lire et ouvre une issue GitHub préremplie avec leurs identifiants USB. Tu la relis et l'envoies toi-même ; ni numéro de série, ni nom d'utilisateur.
+- **Signaler un appareil manquant en un clic** : « Tous les appareils » > Contribuer liste les appareils branchés que Voltine ne sait pas encore lire et ouvre une issue GitHub préremplie avec leurs identifiants USB. Tu la relis et l'envoies toi-même ; ni numéro de série, ni nom d'utilisateur.
+- **API locale pour tes autres outils** : Rainmeter, Stream Deck, Home Assistant ou un script lisent tes batteries via une petite API HTTP en lecture seule (coupée par défaut, limitée au PC sauf si tu autorises ton réseau). Les réglages écrivent des exemples prêts à copier avec tes appareils, et un [plugin Stream Deck](integrations/streamdeck/README.md) met une batterie sur une touche. Voir [docs/local-api.md](docs/local-api.md) (en anglais).
 - **Fenêtre de réglages** au style de Windows 11 : fond Mica natif, thèmes clair et sombre, utilisable au clavier, contraste élevé pris en charge.
 
 <table>
@@ -58,7 +62,7 @@ BatteryStack lit la batterie directement sur le dongle USB ou auprès de Windows
 
 ## Léger par conception
 
-| | BatteryStack | Logiciel constructeur typique (Electron ou équivalent) |
+| | Voltine | Logiciel constructeur typique (Electron ou équivalent) |
 | --- | --- | --- |
 | Moteur | Rust natif, ni Node ni PowerShell | Chromium et Node embarqués |
 | Fenêtre au repos | Aucune : seulement les icônes | Fenêtre cachée ou navigateur en tâche de fond |
@@ -66,18 +70,18 @@ BatteryStack lit la batterie directement sur le dongle USB ou auprès de Windows
 | Lecture | Une fois par minute par défaut (réglable) | Variable |
 | Installation | Utilisateur courant, sans droits administrateur | Souvent un service système |
 
-La batterie évolue lentement, donc BatteryStack dort presque tout le temps : un seul thread se réveille, lit chaque source, met à jour les icônes et se rendort.
+La batterie évolue lentement, donc Voltine dort presque tout le temps : un seul thread se réveille, lit chaque source, met à jour les icônes et se rendort.
 
 ## Installer
 
-1. Télécharge `BatteryStack_x.y.z_x64-setup.exe` dans la [dernière version](https://github.com/FreeZe060/BatteryStack/releases/latest).
+1. Télécharge `Voltine_x.y.z_x64-setup.exe` dans la [dernière version](https://github.com/FreeZe060/BatteryStack/releases/latest).
 2. Lance-le. Il s'installe pour ton utilisateur seulement, sans droits administrateur. Si Windows affiche une fenêtre bleue SmartScreen, voir la [FAQ](#windows-a-protégé-votre-ordinateur-smartscreen).
-3. BatteryStack démarre dans la zone de notification. Clic gauche : réglages. Clic droit : menu.
+3. Voltine démarre dans la zone de notification. Clic gauche : réglages. Clic droit : menu.
 4. Pour le lancer avec Windows : dans les réglages, active **Général > Lancer au démarrage de Windows**.
 
 Configuration requise : Windows 10 ou 11, x64. WebView2 est déjà présent sur Windows 11 et Windows 10 à jour ; sinon l'installateur le télécharge.
 
-Désinstallation : **Paramètres Windows > Applications > Applications installées > BatteryStack**.
+Désinstallation : **Paramètres Windows > Applications > Applications installées > Voltine**.
 
 ## Appareils pris en charge
 
@@ -106,11 +110,11 @@ Ton appareil manque ? Dans l'appli, ouvre **Tous les appareils**, puis **Contrib
 
 ### « Windows a protégé votre ordinateur » (SmartScreen)
 
-BatteryStack n'est pas encore signé avec un certificat payant, donc Windows ne connaît pas le fichier. Clique sur **Informations complémentaires**, puis **Exécuter quand même**. L'installateur est compilé par [GitHub Actions](.github/workflows/release.yml) directement depuis le code source de la version taguée, et tu peux le compiler toi-même (voir [Compiler depuis les sources](#compiler-depuis-les-sources)).
+Voltine n'est pas encore signé avec un certificat payant, donc Windows ne connaît pas le fichier. Clique sur **Informations complémentaires**, puis **Exécuter quand même**. L'installateur est compilé par [GitHub Actions](.github/workflows/release.yml) directement depuis le code source de la version taguée, et tu peux le compiler toi-même (voir [Compiler depuis les sources](#compiler-depuis-les-sources)).
 
 ### Les icônes sont cachées derrière la flèche `^`
 
-Sur Windows 11, toute nouvelle icône de la zone de notification est d'abord cachée, aucune appli ne peut forcer son affichage. Va dans **Paramètres > Personnalisation > Barre des tâches > Autres icônes de la barre d'état système** et active **BatteryStack**, ou fais glisser les icônes depuis la flèche `^` vers la barre des tâches. C'est à faire une fois par appareil : chacun garde le même emplacement d'un lancement à l'autre, donc Windows s'en souvient.
+Sur Windows 11, toute nouvelle icône de la zone de notification est d'abord cachée, aucune appli ne peut forcer son affichage. Va dans **Paramètres > Personnalisation > Barre des tâches > Autres icônes de la barre d'état système** et active **Voltine**, ou fais glisser les icônes depuis la flèche `^` vers la barre des tâches. C'est à faire une fois par appareil : chacun garde le même emplacement d'un lancement à l'autre, donc Windows s'en souvient.
 
 ### Mon appareil n'est pas détecté
 
@@ -118,11 +122,11 @@ Vérifie que le dongle est branché et l'appareil allumé. Un appareil Bluetooth
 
 ### Est-ce que ça gêne le logiciel du constructeur ?
 
-Normalement non : BatteryStack envoie seulement la demande de batterie que le logiciel du constructeur envoie aussi. Si tu vois un souci quand les deux tournent, signale-le.
+Normalement non : Voltine envoie seulement la demande de batterie que le logiciel du constructeur envoie aussi. Si tu vois un souci quand les deux tournent, signale-le.
 
 ### Est-ce que des données sont envoyées ?
 
-Non. Pas d'accès réseau, pas de télémétrie, pas de compte. Seule exception, et c'est toi qui décides : **Signaler** sur un appareil non reconnu ouvre une page GitHub dans ton navigateur, et rien ne part tant que tu n'appuies pas sur Create. Les réglages et l'historique restent dans `%APPDATA%\fr.freeze060.batterystack`.
+Non. Pas de télémétrie, pas de compte, aucune connexion à Internet. L'API locale, optionnelle et coupée par défaut, ne répond qu'à ton PC, ou à ton réseau local avec un jeton si tu l'autorises. Seule exception, et c'est toi qui décides : **Signaler** sur un appareil non reconnu ouvre une page GitHub dans ton navigateur, et rien ne part tant que tu n'appuies pas sur Create. Les réglages et l'historique restent dans `%APPDATA%\fr.freeze060.batterystack`.
 
 ## Compiler depuis les sources
 

@@ -7,6 +7,7 @@
 //! - `estimate.rs` : temps restant « à ton rythme », appris sur l'historique ;
 //! - `firmware.rs` : version du firmware de chaque appareil, notée par les sources ;
 //! - `game_mode.rs` : retenir les notifications pendant le plein écran ;
+//! - `headset.rs` : réglages du casque (retour de voix, extinction, annonces) ;
 //! - `health.rs`  : santé de la batterie, autonomie par charge mois après mois ;
 //! - `warranty.rs` : date d'achat, fin de garantie et usure anormale ;
 //! - `anomaly.rs` : décharge inhabituelle et sa cause probable ;
@@ -15,6 +16,7 @@
 //! - `journal.rs` : journal de chaque appareil (nouveau, firmware, batterie remplacée…) ;
 //! - `i18n.rs`    : langue de l'interface (français ou anglais) ;
 //! - `known.rs`   : appareils déjà vus, affichés « Non connecté » quand ils disparaissent ;
+//! - `local_api/` : API HTTP locale en lecture seule (Rainmeter, Stream Deck, Home Assistant) ;
 //! - `records.rs`  : records d'autonomie et badges (« 30 jours sans tomber à 0 % ») ;
 //! - `mic.rs`     : couper le micro, en entier ou pour certaines applis ;
 //! - `peek.rs`    : pop-up qui s'ouvre au survol d'une pastille du widget ;
@@ -30,6 +32,7 @@
 //! - `state.rs`    : état partagé entre threads ;
 //! - `commands.rs` : fonctions appelées par React ;
 //! - `contribute.rs` : signaler un appareil non reconnu (issue GitHub préremplie) ;
+//! - `diagnostic/` : écran « Diagnostic » (qualité de connexion, conseils) ;
 //! - `widget/`     : widget optionnel posé sur la barre des tâches ;
 //! - `window.rs`   : fenêtre de réglages, créée à la demande.
 //!
@@ -42,17 +45,20 @@ mod autostart;
 mod commands;
 mod compare;
 mod contribute;
+mod diagnostic;
 mod energy;
 mod estimate;
 mod firmware;
 mod fw_alerts;
 mod game_mode;
+mod headset;
 mod health;
 mod history;
 mod i18n;
 mod icon;
 mod journal;
 mod known;
+mod local_api;
 mod mic;
 mod parts;
 mod peek;
@@ -66,6 +72,7 @@ mod state;
 mod summary;
 mod taskbar;
 mod tray;
+mod voice;
 mod warranty;
 mod widget;
 mod window;
@@ -108,6 +115,7 @@ pub fn run() {
             commands::get_devices,
             commands::refresh,
             commands::open_settings,
+            commands::open_device,
             commands::close_summary,
             commands::get_history,
             commands::get_week_report,
@@ -120,23 +128,31 @@ pub fn run() {
             commands::get_language,
             commands::get_known_devices,
             commands::forget_device,
+            commands::get_widget_previews,
             commands::get_autostart,
             commands::set_autostart,
             commands::scan_unknown_devices,
             commands::open_device_report,
+            commands::get_diagnostic,
+            commands::get_api_status,
+            commands::announce_batteries,
             commands::share_autonomy,
             commands::peek_device,
             commands::peek_fit,
             commands::mic_status,
             commands::mic_set_all,
             commands::mic_set_app,
+            commands::mouse_dpi,
+            commands::set_mouse_dpi,
+            commands::set_headset,
             journal::get_journal,
             resale::get_resale,
             resale::set_purchase_price,
             resale::save_resale_report,
             parts::get_parts,
             parts::open_part_link,
-            commands::get_firmware_alerts
+            commands::get_firmware_alerts,
+            commands::open_startup_apps
         ])
         .setup(move |app| {
             // `--quit` alors qu'aucune instance ne tournait : rien à fermer,
@@ -158,15 +174,16 @@ pub fn run() {
             // même, sans raccourci, et on le dit (sinon le raccourci ne fait
             // rien sans qu'on sache pourquoi) ; les réglages permettent d'en
             // choisir un autre.
-            if let Err(error) = summary::apply(&handle, &settings.summary_shortcut) {
+            if let Err(error) = summary::apply(
+                &handle,
+                &settings.summary_shortcut,
+                &settings.voice_shortcut,
+            ) {
                 use tauri_plugin_notification::NotificationExt;
                 let _ = handle
                     .notification()
                     .builder()
-                    .title(i18n::tr(
-                        "Raccourci du résumé indisponible",
-                        "Summary shortcut unavailable",
-                    ))
+                    .title(i18n::tr("Raccourci indisponible", "Shortcut unavailable"))
                     .body(format!(
                         "{error}. {}",
                         i18n::tr(
@@ -176,6 +193,9 @@ pub fn run() {
                     ))
                     .show();
             }
+            // API locale (si elle est activée) : elle lit l'état à chaque
+            // requête, elle peut donc démarrer avant la première lecture.
+            local_api::apply(&handle, &settings);
             state.set_settings(settings);
             let history = load_history(&handle);
             state.set_health(load_health(&handle, &history.history));
@@ -196,7 +216,7 @@ pub fn run() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("impossible de démarrer BatteryStack");
+        .expect("impossible de démarrer Voltine");
 
     app.run(|app, event| {
         // Juste avant de quitter : on écrit les derniers points de l'historique
@@ -309,8 +329,8 @@ mod tests {
 
     #[test]
     fn quit_seulement_avec_l_argument_exact() {
-        assert!(asks_to_quit(&["battery-stack.exe", "--quit"]));
-        assert!(!asks_to_quit(&["battery-stack.exe", "--autostart"]));
-        assert!(!asks_to_quit(&["battery-stack.exe", "--quitter"]));
+        assert!(asks_to_quit(&["voltine.exe", "--quit"]));
+        assert!(!asks_to_quit(&["voltine.exe", "--autostart"]));
+        assert!(!asks_to_quit(&["voltine.exe", "--quitter"]));
     }
 }

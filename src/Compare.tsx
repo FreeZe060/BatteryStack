@@ -25,7 +25,7 @@ import {
   scaleTop,
   sharedOn,
 } from "./autonomy";
-import { BackIcon } from "./Devices";
+import { BackIcon } from "./screens/icons";
 import FirmwareAlertsSection, { useFirmwareAlerts } from "./FirmwareAlerts";
 import { Pictogram } from "./components/Pictogram";
 import { Section } from "./components/controls";

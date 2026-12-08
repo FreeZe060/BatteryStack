@@ -226,6 +226,41 @@ pub mod hid {
         }
     }
 
+    /// Ouvre la souris `id` (« razer:naga-v3-pro ») sur la collection qui
+    /// répond aux commandes, et y exécute `f`.
+    fn with_mouse<T>(id: &str, f: impl Fn(&HidDevice, u8) -> Option<T>) -> Option<T> {
+        let mut api = HidApi::new().ok()?;
+        api.reset_devices().ok()?;
+        api.add_devices(RAZER_VID, 0).ok()?;
+        let candidates: Vec<(&'static Model, CString)> = api
+            .device_list()
+            .filter_map(|info| {
+                let model = model_for_device(info.product_id(), info.product_string())?;
+                (device_id(model) == id).then(|| (model, info.path().to_owned()))
+            })
+            .collect();
+        candidates.into_iter().find_map(|(model, path)| {
+            let handle = api.open_path(&path).ok()?;
+            f(&handle, model.transaction_id)
+        })
+    }
+
+    /// Sensibilité actuelle de la souris, en DPI.
+    pub fn get_dpi(id: &str) -> Option<u16> {
+        with_mouse(id, |handle, tid| {
+            protocol::parse_dpi(&query(handle, tid, protocol::GET_DPI)?)
+        })
+    }
+
+    /// Change la sensibilité ; renvoie la valeur relue (celle que la souris
+    /// a vraiment prise).
+    pub fn set_dpi(id: &str, dpi: u16) -> Option<u16> {
+        with_mouse(id, |handle, tid| {
+            query_with(handle, tid, protocol::SET_DPI, &protocol::dpi_args(dpi))?;
+            protocol::parse_dpi(&query(handle, tid, protocol::GET_DPI)?)
+        })
+    }
+
     fn device_id(model: &Model) -> String {
         format!("razer:{}", model.key)
     }
@@ -233,11 +268,21 @@ pub mod hid {
     /// Envoie une commande et attend la réponse. `None` si le périphérique ne
     /// répond pas correctement (souris éteinte ou endormie, mauvaise collection…).
     pub fn query(handle: &HidDevice, transaction_id: u8, command: Command) -> Option<[u8; 80]> {
+        query_with(handle, transaction_id, command, &[])
+    }
+
+    /// Comme [`query`], avec des arguments.
+    pub fn query_with(
+        handle: &HidDevice,
+        transaction_id: u8,
+        command: Command,
+        args: &[u8],
+    ) -> Option<[u8; 80]> {
         // hidapi attend l'identifiant de rapport HID en premier octet
         // (0 : le périphérique n'utilise pas de rapports numérotés),
         // suivi des 90 octets du rapport Razer.
         let mut request = [0u8; REPORT_LEN + 1];
-        request[1..].copy_from_slice(&protocol::build_request(transaction_id, command));
+        request[1..].copy_from_slice(&protocol::build_request_with(transaction_id, command, args));
         handle.send_feature_report(&request).ok()?;
 
         for _ in 0..BUSY_RETRIES {
