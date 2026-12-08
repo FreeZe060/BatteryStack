@@ -96,13 +96,30 @@ haut de page, `role="alert"`), `.empty` (état vide dans une carte).
   (vers le haut quand il monte, vers le bas quand il descend). À utiliser pour
   tout pourcentage affiché en grand.
 
-### `src/Devices.tsx` et `src/components/KnownDeviceRow.tsx`
+### Écrans de la fenêtre (`src/screens/`, `src/router.ts`)
 
-Écran « Tous les appareils » : un écran secondaire de la même fenêtre
-(`#appareils` dans l'adresse), ouvert par une **ligne de navigation**
-(`.nav-row` : texte, compteur `.nav-count`, chevron) en bas de la section
-« Appareils », ou par le menu du tray. En-tête avec `.back-button` ; l'écran
-arrive avec un léger glissement (`.page-enter`), en réponse au clic.
+Une info sur un appareil vit dans la fiche de cet appareil, nulle part
+ailleurs. Chaque écran a son ancre dans l'adresse (`src/router.ts`), donc F5,
+le bouton précédent et Rust (`open_settings_at`) tombent au bon endroit :
+
+- `#` **Accueil « Mes appareils »** (`Home.tsx`) : en-tête avec deux
+  boutons-icônes (`.header-icon` : Actualiser, Réglages), bloc « À regarder »
+  (`.attention`, toutes les alertes du moment, chacune mène à la fiche),
+  cartes cliquables des appareils connectés (`.home-device`), liste « Hors
+  ligne » (`KnownDeviceRow`), trois chiffres de la semaine (`.stat-strip`).
+- `#appareil/<id>/<onglet>` **Fiche d'un appareil** (`DevicePage.tsx`) :
+  fil d'Ariane (`.crumbs`), en-tête (`.device-hero` : tuile 56 px, grand
+  pourcentage 56 px, temps restant, jauge), onglets façon Windows 11
+  (`.device-tabs` : trait d'accent arrondi sous l'actif, flèches au clavier)
+  « Aperçu », « Santé », « Réglages ». Les blocs réutilisés (santé, records,
+  semaine, vie) ne répètent pas le nom de l'appareil dans la fiche.
+- `#reglages` **Réglages de l'appli** (`AppSettings.tsx`) : ce qui vaut pour
+  tous les appareils.
+- `#comparer` (`Compare.tsx`) et `#signaler` (`ReportScreen.tsx`).
+
+Un nouvel écran ou un nouveau bloc sur un appareil va dans un onglet de la
+fiche, pas dans une nouvelle section de l'accueil. Textes des écrans :
+`src/screens/messages.ts` (FR et EN).
 
 - `KnownDeviceRow` : une ligne compacte par appareil, dans une `.card
   .known-list`. Pastille de présence sur la tuile (verte = connecté).
@@ -115,7 +132,7 @@ arrive avec un léger glissement (`.page-enter`), en réponse au clic.
 
 ### `src/components/ReportDevices.tsx` (section « Contribuer »)
 
-En bas de « Tous les appareils » : signaler un appareil que BatteryStack ne
+Écran « Signaler un appareil » (`#signaler`, lien en bas de l'accueil) : signaler un appareil que BatteryStack ne
 sait pas encore lire. L'en-tête porte une **balise** (tuile en pointillés
 d'accent dont les ondes s'allument pendant la recherche) et le seul bouton
 d'accent de l'écran (`.button.accent`, « Chercher »). Les résultats sont des
