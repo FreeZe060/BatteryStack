@@ -7,6 +7,10 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Corrigé
+
+- Micro par appli dans la pop-up du casque : couper une appli (Discord) pouvait couper aussi les autres (Claude). Voltine remet maintenant les autres applis comme elles étaient. Si Windows lie vraiment deux applis au même bouton muet, la pop-up le dit au lieu de laisser croire qu'elles se coupent séparément.
+
 ## [0.4.0] - 2026-12-08
 
 ### Ajouté

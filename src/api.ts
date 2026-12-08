@@ -415,6 +415,8 @@ export type MicApp = {
   /** Enregistre en ce moment. */
   active: boolean;
   muted: boolean;
+  /** Applis que Windows coupe en même temps qu'elle (noms affichés). */
+  linked: string[];
 };
 
 export type MicStatus = {

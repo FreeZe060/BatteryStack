@@ -849,6 +849,8 @@ const fr = {
     muteApp: (name: string) => `Couper le micro pour ${name}`,
     unmuteApp: (name: string) => `Réactiver le micro pour ${name}`,
     mutedHint: "Les applis reçoivent du silence.",
+    linkedHint: (a: string, b: string) =>
+      `Windows coupe ${a} et ${b} ensemble : on ne peut pas les séparer d'ici.`,
     dpiTitle: "Sensibilité",
     dpiNow: (dpi: string) => `${dpi} DPI en ce moment`,
     dpiUnknown: "Souris endormie : bouge-la pour lire sa sensibilité",
@@ -1642,6 +1644,7 @@ const en: Messages = {
     muteApp: (name) => `Mute the mic for ${name}`,
     unmuteApp: (name) => `Unmute the mic for ${name}`,
     mutedHint: "Apps receive silence.",
+    linkedHint: (a, b) => `Windows mutes ${a} and ${b} together, so they can't be split from here.`,
     dpiTitle: "Sensitivity",
     dpiNow: (dpi) => `${dpi} DPI right now`,
     dpiUnknown: "Mouse asleep: move it to read its sensitivity",

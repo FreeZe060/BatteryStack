@@ -34,6 +34,9 @@ pub struct MicApp {
     pub active: bool,
     /// Toutes ses sessions sont coupées.
     pub muted: bool,
+    /// Applis que Windows coupe en même temps que celle-ci (même bouton
+    /// muet côté système) : on ne peut pas les séparer. Noms affichés.
+    pub linked: Vec<String>,
 }
 
 /// L'état du micro, tel que la pop-up l'affiche.
@@ -119,6 +122,7 @@ pub fn merge(sessions: &[RawSession]) -> Vec<MicApp> {
                 name: display_name(&s.key),
                 active: s.active,
                 muted: s.muted,
+                linked: Vec::new(),
             }),
         }
     }
@@ -132,11 +136,132 @@ pub fn merge(sessions: &[RawSession]) -> Vec<MicApp> {
     apps
 }
 
+/// Le bouton muet d'une session, vu sans Windows : la logique de
+/// [`apply_app_mute`] se teste ainsi avec de fausses sessions.
+pub trait MuteSwitch {
+    /// Clé de l'appli (« discord »).
+    fn key(&self) -> &str;
+    /// État lu à l'instant ; `None` si la session vient de disparaître.
+    fn muted(&self) -> Option<bool>;
+    fn set_muted(&self, muted: bool) -> Result<(), String>;
+}
+
+/// Coupe (ou rétablit) une seule appli sans toucher aux autres.
+///
+/// Sur certains PC, couper Discord coupait aussi Claude : Windows peut
+/// faire partager le même bouton muet à plusieurs applis. On note donc
+/// l'état de toutes les sessions avant, on coupe l'appli choisie, puis on
+/// remet les autres comme elles étaient. Si les remettre rétablit aussi
+/// l'appli choisie, c'est que Windows les a liées : le choix de la personne
+/// l'emporte (on réapplique) et on renvoie les clés des applis liées pour
+/// que la pop-up l'explique, au lieu de laisser croire à un réglage séparé.
+pub fn apply_app_mute<S: MuteSwitch>(
+    sessions: &[S],
+    key: &str,
+    state: bool,
+) -> Result<Vec<String>, String> {
+    let before: Vec<Option<bool>> = sessions.iter().map(MuteSwitch::muted).collect();
+    let mut found = false;
+    for s in sessions.iter().filter(|s| s.key() == key) {
+        s.set_muted(state)?;
+        found = true;
+    }
+    if !found {
+        return Ok(Vec::new());
+    }
+
+    // Les autres applis qui ont bougé avec elle : on les remet.
+    let mut touched: Vec<String> = Vec::new();
+    for (s, was) in sessions.iter().zip(&before) {
+        if s.key() == key {
+            continue;
+        }
+        let (Some(was), Some(now)) = (*was, s.muted()) else {
+            continue;
+        };
+        if now != was {
+            let _ = s.set_muted(was);
+            if !touched.iter().any(|k| k == s.key()) {
+                touched.push(s.key().to_string());
+            }
+        }
+    }
+    if touched.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    // Remettre les autres a-t-il défait notre réglage ? Alors elles sont
+    // liées par Windows : on garde le choix de la personne.
+    let undone = sessions
+        .iter()
+        .filter(|s| s.key() == key)
+        .any(|s| s.muted().is_some_and(|m| m != state));
+    if !undone {
+        return Ok(Vec::new());
+    }
+    for s in sessions.iter().filter(|s| s.key() == key) {
+        s.set_muted(state)?;
+    }
+    Ok(touched)
+}
+
+/// Paires d'applis que Windows coupe ensemble, constatées depuis le
+/// lancement (gardées en mémoire, pas sur le disque : ça peut changer
+/// quand l'appli redémarre).
+static LINKED: std::sync::Mutex<Vec<(String, String)>> = std::sync::Mutex::new(Vec::new());
+
+fn remember_links(key: &str, others: &[String]) {
+    let Ok(mut pairs) = LINKED.lock() else {
+        return;
+    };
+    for other in others {
+        let pair = if key < other.as_str() {
+            (key.to_string(), other.clone())
+        } else {
+            (other.clone(), key.to_string())
+        };
+        if !pairs.contains(&pair) {
+            pairs.push(pair);
+        }
+    }
+}
+
+/// Renseigne `linked` de chaque appli d'après les paires constatées
+/// (seulement celles encore présentes dans la liste).
+pub fn fill_links(apps: &mut [MicApp], pairs: &[(String, String)]) {
+    let names: Vec<(String, String)> = apps
+        .iter()
+        .map(|a| (a.key.clone(), a.name.clone()))
+        .collect();
+    for app in apps.iter_mut() {
+        app.linked = pairs
+            .iter()
+            .filter_map(|(a, b)| {
+                let other = if *a == app.key {
+                    b
+                } else if *b == app.key {
+                    a
+                } else {
+                    return None;
+                };
+                names
+                    .iter()
+                    .find(|(k, _)| k == other)
+                    .map(|(_, n)| n.clone())
+            })
+            .collect();
+    }
+}
+
 /// Lit l'état complet du micro (micros, applis). Hors Windows : rien.
 pub fn status() -> MicStatus {
     #[cfg(windows)]
     {
-        imp::status().unwrap_or_default()
+        let mut status = imp::status().unwrap_or_default();
+        if let Ok(pairs) = LINKED.lock() {
+            fill_links(&mut status.apps, &pairs);
+        }
+        status
     }
     #[cfg(not(windows))]
     {
@@ -175,7 +300,8 @@ pub fn set_all_muted(muted: bool) -> Result<MicStatus, String> {
 pub fn set_app_muted(key: &str, muted: bool) -> Result<MicStatus, String> {
     #[cfg(windows)]
     {
-        imp::set_app_muted(key, muted).map_err(|e| e.to_string())?;
+        let linked = imp::set_app_muted(key, muted)?;
+        remember_links(key, &linked);
         Ok(status())
     }
     #[cfg(not(windows))]
@@ -187,7 +313,7 @@ pub fn set_app_muted(key: &str, muted: bool) -> Result<MicStatus, String> {
 
 #[cfg(windows)]
 mod imp {
-    use super::{merge, MicStatus, RawSession};
+    use super::{merge, MicStatus, MuteSwitch, RawSession};
     use windows::core::{Interface, PWSTR};
     use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
     use windows::Win32::Foundation::{CloseHandle, S_OK};
@@ -391,14 +517,29 @@ mod imp {
         Ok(())
     }
 
-    pub fn set_app_muted(key: &str, state: bool) -> Result<()> {
-        let _com = Com::init();
-        let mics = microphones(&enumerator()?)?;
-        for session in sessions(&mics).iter().filter(|s| s.key == key) {
-            // SAFETY : pas de contexte d'événement (pointeur nul accepté).
-            unsafe { session.volume.SetMute(state, std::ptr::null())? };
+    impl MuteSwitch for Session {
+        fn key(&self) -> &str {
+            &self.key
         }
-        Ok(())
+
+        fn muted(&self) -> Option<bool> {
+            // SAFETY : lecture simple.
+            unsafe { self.volume.GetMute() }.ok().map(|b| b.as_bool())
+        }
+
+        fn set_muted(&self, muted: bool) -> std::result::Result<(), String> {
+            // SAFETY : pas de contexte d'événement (pointeur nul accepté).
+            unsafe { self.volume.SetMute(muted, std::ptr::null()) }.map_err(|e| e.to_string())
+        }
+    }
+
+    /// Renvoie les clés des applis que Windows coupe forcément avec elle.
+    pub fn set_app_muted(key: &str, state: bool) -> std::result::Result<Vec<String>, String> {
+        let _com = Com::init();
+        let mics = enumerator()
+            .and_then(|e| microphones(&e))
+            .map_err(|e| e.to_string())?;
+        super::apply_app_mute(&sessions(&mics), key, state)
     }
 }
 
@@ -445,6 +586,133 @@ mod tests {
         // Une session entend encore : Chrome n'est pas « coupé ».
         assert!(chrome.active && !chrome.muted);
         assert!(apps.iter().find(|a| a.key == "discord").unwrap().muted);
+    }
+
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    /// Fausse session : deux sessions peuvent partager le même bouton,
+    /// comme quand Windows lie deux applis.
+    struct Fake {
+        key: &'static str,
+        mute: Rc<Cell<bool>>,
+    }
+
+    impl MuteSwitch for Fake {
+        fn key(&self) -> &str {
+            self.key
+        }
+        fn muted(&self) -> Option<bool> {
+            Some(self.mute.get())
+        }
+        fn set_muted(&self, muted: bool) -> Result<(), String> {
+            self.mute.set(muted);
+            Ok(())
+        }
+    }
+
+    fn fake(key: &'static str, muted: bool) -> Fake {
+        Fake {
+            key,
+            mute: Rc::new(Cell::new(muted)),
+        }
+    }
+
+    #[test]
+    fn couper_une_appli_ne_touche_pas_les_autres() {
+        let list = [
+            fake("discord", false),
+            fake("claude", false),
+            fake("discord", false),
+        ];
+        assert!(apply_app_mute(&list, "discord", true).unwrap().is_empty());
+        assert!(list[0].mute.get() && list[2].mute.get());
+        assert!(!list[1].mute.get());
+    }
+
+    /// Windows coupe une autre appli en douce, mais on peut la remettre.
+    struct Echo {
+        key: &'static str,
+        mute: Rc<Cell<bool>>,
+        echo: Option<Rc<Cell<bool>>>,
+    }
+
+    impl MuteSwitch for Echo {
+        fn key(&self) -> &str {
+            self.key
+        }
+        fn muted(&self) -> Option<bool> {
+            Some(self.mute.get())
+        }
+        fn set_muted(&self, muted: bool) -> Result<(), String> {
+            self.mute.set(muted);
+            if let Some(other) = &self.echo {
+                other.set(muted);
+            }
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn une_appli_coupee_par_ricochet_est_remise() {
+        let claude = Rc::new(Cell::new(false));
+        let list = [
+            Echo {
+                key: "discord",
+                mute: Rc::new(Cell::new(false)),
+                echo: Some(claude.clone()),
+            },
+            Echo {
+                key: "claude",
+                mute: claude.clone(),
+                echo: None,
+            },
+        ];
+        assert!(apply_app_mute(&list, "discord", true).unwrap().is_empty());
+        assert!(list[0].mute.get());
+        assert!(!claude.get());
+    }
+
+    #[test]
+    fn deux_applis_liees_par_windows_sont_signalees() {
+        let shared = Rc::new(Cell::new(false));
+        let list = [
+            Fake {
+                key: "discord",
+                mute: shared.clone(),
+            },
+            Fake {
+                key: "claude",
+                mute: shared.clone(),
+            },
+            fake("obs64", false),
+        ];
+        let linked = apply_app_mute(&list, "discord", true).unwrap();
+        assert_eq!(linked, ["claude"]);
+        // Le choix de la personne l'emporte : Discord reste coupé.
+        assert!(shared.get());
+        assert!(!list[2].mute.get());
+    }
+
+    #[test]
+    fn les_liens_s_affichent_des_deux_cotes() {
+        let mut apps = merge(&[
+            s("discord", true, true),
+            s("claude", false, true),
+            s("zoom", false, false),
+        ]);
+        fill_links(
+            &mut apps,
+            &[
+                ("claude".into(), "discord".into()),
+                ("x".into(), "zoom".into()),
+            ],
+        );
+        let get = |k: &str| apps.iter().find(|a| a.key == k).unwrap().linked.clone();
+        assert_eq!(get("discord"), ["Claude"]);
+        assert_eq!(get("claude"), ["Discord"]);
+        // L'autre appli n'est plus là : rien à afficher.
+        assert!(get("zoom").is_empty());
     }
 
     #[test]
