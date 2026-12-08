@@ -601,7 +601,56 @@ const fr = {
       pill: { blocking: "À vérifier", coexisting: "Cohabite", noDevice: "Sans effet" },
       note: "Les logiciels des marques parlent au même dongle que BatteryStack. La plupart cohabitent ; certains le gardent pour eux ou le questionnent en même temps.",
     },
+    placement: {
+      section: "Emplacement des dongles",
+      none: "Aucun dongle branché que BatteryStack sait lire.",
+      direct: "Directement sur le PC",
+      onHub: (hub: string | null, count: number) =>
+        `Sur ${hub ?? "un hub USB"}${count === 0 ? "" : ` avec ${count} autre${count > 1 ? "s" : ""} appareil${count > 1 ? "s" : ""}`}`,
+      panel: {
+        front: "en façade",
+        back: "à l'arrière",
+        side: "sur le côté",
+        top: "sur le dessus",
+        unknown: "",
+      },
+      pc: "PC",
+      hub: "Hub",
+      good: "Bien placé",
+      bad: "À déplacer",
+      note: "L'emplacement vient de Windows et du firmware du PC. Beaucoup de cartes mères ne disent pas si un port est en façade : dans ce cas, rien n'est affiché.",
+    },
     advice: {
+      placement: {
+        crowdedHub: {
+          title: "Ton dongle partage un hub chargé",
+          body: (dongle: string, hub: string | null, count: number, heavy: string): string =>
+            `${dongle} est branché sur ${hub ?? "un hub USB"} avec ${count} autre${count > 1 ? "s" : ""} appareil${count > 1 ? "s" : ""}${heavy ? `, dont ${heavy}, gourmand en débit` : ""}. Un hub chargé retarde ou coupe les réponses du dongle.`,
+          steps: [
+            "Branche le dongle directement sur le PC, avec la rallonge fournie pour le garder près de l'appareil.",
+            "Laisse sur le hub ce qui ne craint rien : clavier filaire, chargeurs.",
+            "Si tu gardes le hub, prends-en un alimenté par une prise.",
+          ],
+        },
+        frontPanel: {
+          title: "Ton dongle est branché en façade",
+          body: (dongle: string) =>
+            `${dongle} est sur un port en façade. Ces ports sont reliés à la carte mère par un long câble interne non blindé, plus sensible aux parasites et aux baisses de courant.`,
+          steps: [
+            "Branche-le à l'arrière, directement sur la carte mère.",
+            "Ramène-le sur le bureau avec la rallonge fournie, près de l'appareil.",
+          ],
+        },
+        nextToStorage: {
+          title: "Un disque USB brouille peut-être ton dongle",
+          body: (dongle: string, names: string) =>
+            `${names} est branché sur le même hub que ${dongle}. Les disques USB 3 émettent du bruit autour de 2,4 GHz, la fréquence du dongle.`,
+          steps: [
+            "Branche le disque sur un autre port, loin du dongle.",
+            "Ou éloigne le dongle d'au moins 20 cm avec sa rallonge.",
+          ],
+        },
+      },
       software: {
         title: (name: string) => `${name} bloque peut-être la lecture`,
         body: (name: string, devices: string) =>
@@ -1324,7 +1373,56 @@ const en: Messages = {
       pill: { blocking: "Check", coexisting: "Gets along", noDevice: "No effect" },
       note: "Brand software talks to the same dongle as BatteryStack. Most get along; some keep it to themselves or query it at the same time.",
     },
+    placement: {
+      section: "Dongle placement",
+      none: "No dongle that BatteryStack can read is plugged in.",
+      direct: "Plugged directly into the PC",
+      onHub: (hub, count) =>
+        `On ${hub ?? "a USB hub"}${count === 0 ? "" : ` with ${count} other device${count > 1 ? "s" : ""}`}`,
+      panel: {
+        front: "front panel",
+        back: "back panel",
+        side: "side",
+        top: "top",
+        unknown: "",
+      },
+      pc: "PC",
+      hub: "Hub",
+      good: "Well placed",
+      bad: "Move it",
+      note: "Placement comes from Windows and the PC firmware. Many motherboards don't say whether a port is on the front: nothing is shown then.",
+    },
     advice: {
+      placement: {
+        crowdedHub: {
+          title: "Your dongle shares a busy hub",
+          body: (dongle, hub, count, heavy) =>
+            `${dongle} is plugged into ${hub ?? "a USB hub"} with ${count} other device${count > 1 ? "s" : ""}${heavy ? `, including ${heavy}, which uses a lot of bandwidth` : ""}. A busy hub delays or drops the dongle's answers.`,
+          steps: [
+            "Plug the dongle directly into the PC, with the supplied extension to keep it close to the device.",
+            "Leave on the hub what doesn't mind: wired keyboard, chargers.",
+            "If you keep the hub, pick one with its own power supply.",
+          ],
+        },
+        frontPanel: {
+          title: "Your dongle is on the front panel",
+          body: (dongle) =>
+            `${dongle} is on a front-panel port. These ports reach the motherboard through a long unshielded internal cable, more sensitive to interference and power dips.`,
+          steps: [
+            "Plug it into the back, directly on the motherboard.",
+            "Bring it back onto the desk with the supplied extension, close to the device.",
+          ],
+        },
+        nextToStorage: {
+          title: "A USB drive may be jamming your dongle",
+          body: (dongle, names) =>
+            `${names} is plugged into the same hub as ${dongle}. USB 3 drives emit noise around 2.4 GHz, the dongle's frequency.`,
+          steps: [
+            "Plug the drive into another port, away from the dongle.",
+            "Or move the dongle at least 20 cm (8 in) away with its extension.",
+          ],
+        },
+      },
       software: {
         title: (name) => `${name} may be blocking the reading`,
         body: (name, devices) =>
