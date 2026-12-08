@@ -1,6 +1,6 @@
 //! Les icônes de la zone de notification : une par appareil, avec son
 //! pictogramme (casque, souris, manette…) et son pourcentage, plus une
-//! icône « BatteryStack » quand aucun appareil n'est visible.
+//! icône « Voltine » quand aucun appareil n'est visible.
 //!
 //! ## Pourquoi des « emplacements » (slots) ?
 //!
@@ -75,6 +75,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         "announce" => crate::voice::toggle(app),
         "settings" => crate::window::open_settings_at(app, Some(crate::window::SETTINGS_VIEW)),
         "devices" => crate::window::open_settings_at(app, Some(crate::window::DEVICES_VIEW)),
+        "diagnostic" => crate::window::open_settings_at(app, Some(crate::window::DIAGNOSTIC_VIEW)),
         "quit" => app.exit(0),
         _ => {}
     });
@@ -83,8 +84,8 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         // Une batterie sans pourcentage le temps de la première lecture.
         .icon(placeholder_image(crate::taskbar::current_style()))
         .tooltip(tr(
-            "BatteryStack\nRecherche des appareils…",
-            "BatteryStack\nLooking for devices…",
+            "Voltine\nRecherche des appareils…",
+            "Voltine\nLooking for devices…",
         ))
         .build(app)?;
     Ok(())
@@ -103,9 +104,22 @@ fn base_builder(app: &AppHandle, id: &str) -> tauri::Result<TrayIconBuilder<taur
                 ..
             } = event
             {
-                crate::window::open_settings(tray.app_handle());
+                // L'icône d'un appareil ouvre sa fiche ; l'icône principale, l'accueil.
+                let app = tray.app_handle();
+                match device_of_icon(app, tray.id().as_ref()) {
+                    Some(id) => crate::window::open_device(app, &id),
+                    None => crate::window::open_settings(app),
+                }
             }
         }))
+}
+
+/// Appareil affiché par l'icône `slot-<i>`, s'il y en a un.
+fn device_of_icon(app: &AppHandle, icon_id: &str) -> Option<String> {
+    let index: usize = icon_id.strip_prefix("slot-")?.parse().ok()?;
+    let state = app.try_state::<TraySlots>()?;
+    let slots = state.inner.lock().unwrap();
+    slots.assigned.get(index).cloned()
 }
 
 /// Menu clic droit, dans la langue active. Chaque icône a son propre menu
@@ -122,7 +136,14 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let devices = MenuItem::with_id(
         app,
         "devices",
-        tr("Tous les appareils…", "All devices…"),
+        tr("Mes appareils…", "My devices…"),
+        true,
+        None::<&str>,
+    )?;
+    let diagnostic = MenuItem::with_id(
+        app,
+        "diagnostic",
+        tr("Diagnostic…", "Diagnostics…"),
         true,
         None::<&str>,
     )?;
@@ -144,7 +165,15 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let quit = MenuItem::with_id(app, "quit", tr("Quitter", "Quit"), true, None::<&str>)?;
     Menu::with_items(
         app,
-        &[&refresh, &announce, &devices, &settings, &separator, &quit],
+        &[
+            &refresh,
+            &announce,
+            &devices,
+            &diagnostic,
+            &settings,
+            &separator,
+            &quit,
+        ],
     )
 }
 
@@ -252,8 +281,8 @@ pub fn update(
 fn main_tooltip(devices: &[Device], estimates: &[Estimate]) -> String {
     if devices.is_empty() {
         return tr(
-            "BatteryStack\nAucun appareil avec batterie détecté",
-            "BatteryStack\nNo device with a battery found",
+            "Voltine\nAucun appareil avec batterie détecté",
+            "Voltine\nNo device with a battery found",
         )
         .to_string();
     }

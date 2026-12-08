@@ -1,6 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "BatteryStack",
+  "productName": "Voltine",
+  "mainBinaryName": "voltine",
   "identifier": "fr.freeze060.batterystack",
   "build": {
     "beforeDevCommand": "npm run dev",

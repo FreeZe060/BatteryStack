@@ -7,6 +7,7 @@
 
 use crate::autostart;
 use crate::contribute;
+use crate::diagnostic::{self as diag, Diagnostic};
 use crate::energy::EnergyView;
 use crate::estimate::Estimate;
 use crate::health::HealthView;
@@ -52,6 +53,8 @@ pub fn save_settings(
     }
     settings::save(&app, &settings)?;
     state.set_settings(settings.clone());
+    // API locale allumée, éteinte, ou port / réseau / jeton changés.
+    crate::local_api::apply(&app, &settings);
     // Nouvelle langue : menu du tray, titre de la fenêtre, et les fenêtres
     // ouvertes (réglages, résumé) qui écoutent l'événement. Les infobulles
     // suivent avec `refresh_display` juste en dessous.
@@ -98,6 +101,15 @@ pub async fn open_settings(app: AppHandle) {
     summary::close(&app);
     crate::peek::dismiss(&app);
     crate::window::open_settings(&app);
+}
+
+/// Le résumé ou la pop-up du widget ouvre la fiche d'un appareil.
+/// `async` pour la même raison que `open_settings`.
+#[tauri::command]
+pub async fn open_device(app: AppHandle, id: String) {
+    summary::close(&app);
+    crate::peek::dismiss(&app);
+    crate::window::open_device(&app, &id);
 }
 
 /// Le résumé se ferme (touche Échap).
@@ -294,6 +306,50 @@ pub async fn open_device_report(url: String) -> Result<(), String> {
     contribute::open_url(&url)
 }
 
+/// Écran « Diagnostic » : qualité de connexion de chaque appareil et
+/// conseils (voir `diagnostic/`). `async` : la lecture du Wi-Fi passe par
+/// un service Windows, hors du thread principal.
+#[tauri::command]
+pub async fn get_diagnostic(app: AppHandle) -> Diagnostic {
+    let state = app.state::<AppState>();
+    let known = state.known_devices();
+    if crate::sources::demo::is_enabled() {
+        return diag::demo(&known, crate::history::now());
+    }
+    let (links, since) = state.links();
+    // Logiciels des marques : qui tourne, et leurs dongles lus ou non.
+    let devices = state.devices();
+    let read_sources: Vec<&str> = devices.iter().map(|d| d.source).collect();
+    #[cfg(windows)]
+    let plugged = diag::software::plugged(&contribute::hid::entries());
+    #[cfg(not(windows))]
+    let plugged = Vec::new();
+    let software = diag::software::detect(&diag::software::processes(), &plugged, &read_sources);
+    // Emplacement des dongles : hub, façade, voisins.
+    #[cfg(windows)]
+    let placement = diag::placement::windows::ports()
+        .into_iter()
+        .map(diag::placement::view)
+        .collect();
+    #[cfg(not(windows))]
+    let placement = Vec::new();
+    diag::build(
+        links,
+        &known,
+        diag::wifi::current(),
+        software,
+        placement,
+        since,
+        state.settings().poll_interval_secs,
+    )
+}
+
+/// État de l'API locale : adresse à copier, ou raison de l'échec.
+#[tauri::command]
+pub fn get_api_status() -> crate::local_api::ApiStatus {
+    crate::local_api::status()
+}
+
 /// Partage la mesure d'autonomie d'un appareil avec le comparateur : ouvre
 /// l'issue préremplie dans le navigateur (voir `compare.rs`). L'adresse est
 /// fabriquée ici à partir du registre de santé, la page ne choisit que
@@ -342,4 +398,63 @@ pub async fn mic_set_all(app: AppHandle, muted: bool) -> Result<crate::mic::MicS
 #[tauri::command]
 pub async fn mic_set_app(key: String, muted: bool) -> Result<crate::mic::MicStatus, String> {
     crate::mic::set_app_muted(&key, muted)
+}
+
+/// Sensibilité de la souris Razer `id`, en DPI (`None` : autre marque,
+/// souris endormie ou éteinte). `async` : dialogue HID hors du thread principal.
+#[tauri::command]
+pub async fn mouse_dpi(id: String) -> Option<u16> {
+    #[cfg(windows)]
+    {
+        if id.starts_with("razer:") {
+            return crate::sources::razer::hid::get_dpi(&id);
+        }
+    }
+    let _ = id;
+    None
+}
+
+/// Change la sensibilité de la souris Razer `id` ; renvoie la valeur relue.
+#[tauri::command]
+pub async fn set_mouse_dpi(id: String, dpi: u16) -> Result<u16, String> {
+    #[cfg(windows)]
+    {
+        if id.starts_with("razer:") {
+            if let Some(dpi) = crate::sources::razer::hid::set_dpi(&id, dpi) {
+                return Ok(dpi);
+            }
+        }
+    }
+    let _ = (id, dpi);
+    Err(crate::i18n::tr(
+        "souris éteinte ou non prise en charge",
+        "mouse off or not supported",
+    )
+    .to_string())
+}
+
+/// Change les réglages du casque (pop-up de survol). On écrit d'abord au
+/// casque : s'il est éteint, rien n'est enregistré et l'erreur s'affiche.
+/// `async` : l'écriture HID se fait hors du thread principal.
+#[tauri::command]
+pub async fn set_headset(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    prefs: crate::headset::HeadsetPrefs,
+) -> Result<Settings, String> {
+    let mut settings = state.settings();
+    let prefs = prefs.sanitized();
+    crate::headset::write(&crate::headset::changes(&settings.headset, &prefs))?;
+    settings.headset = prefs;
+    settings::save(&app, &settings)?;
+    state.set_settings(settings.clone());
+    Ok(settings)
+}
+
+/// Ouvre Paramètres > Applications > Démarrage, pour couper le lancement
+/// automatique d'un logiciel de marque (écran « Diagnostic »). Adresse fixe :
+/// la page ne peut rien ouvrir d'autre.
+#[tauri::command]
+pub async fn open_startup_apps() -> Result<(), String> {
+    contribute::open_url("ms-settings:startupapps")
 }

@@ -17,9 +17,13 @@
 //! exactement vers l'exe en cours (ancienne entrée sans guillemets, appli
 //! réinstallée ailleurs…).
 
-/// Nom de la valeur dans la clé `Run`. Le même que celui qu'utilisait le
-/// plugin, pour retrouver et réparer les entrées déjà créées.
-pub const ENTRY_NAME: &str = "BatteryStack";
+/// Nom de la valeur dans la clé `Run` (le Gestionnaire des tâches affiche,
+/// lui, la description de l'exe).
+pub const ENTRY_NAME: &str = "Voltine";
+
+/// Nom de l'entrée jusqu'à la 0.3.x, quand l'appli s'appelait BatteryStack.
+/// `repair` la remplace par `ENTRY_NAME` au premier lancement de Voltine.
+pub const LEGACY_ENTRY_NAME: &str = "BatteryStack";
 
 /// Argument ajouté quand c'est Windows qui lance l'appli au démarrage.
 pub const AUTOSTART_ARG: &str = "--autostart";
@@ -113,7 +117,34 @@ mod imp {
         Ok(())
     }
 
+    /// Reprend l'entrée « BatteryStack » laissée par la 0.3.x : l'installateur
+    /// de Voltine désinstalle l'ancienne version en gardant cette entrée,
+    /// mais elle pointe vers l'ancien exe, supprimé. On écrit la nouvelle
+    /// entrée (avec l'état coché/décoché du Gestionnaire des tâches) et on
+    /// efface l'ancienne.
+    fn migrate_legacy_entry() {
+        let Ok(run) = CURRENT_USER.options().read().write().open(RUN_KEY) else {
+            return;
+        };
+        if run.get_string(LEGACY_ENTRY_NAME).is_err() {
+            return;
+        }
+        if run_entry().is_none() {
+            if let Ok(command) = current_command() {
+                let _ = run.set_string(ENTRY_NAME, &command);
+            }
+        }
+        let _ = run.remove_value(LEGACY_ENTRY_NAME);
+        if let Ok(approved_key) = CURRENT_USER.options().read().write().open(APPROVED_KEY) {
+            if let Ok(value) = approved_key.get_value(LEGACY_ENTRY_NAME) {
+                let _ = approved_key.set_bytes(ENTRY_NAME, Type::Bytes, &value);
+                let _ = approved_key.remove_value(LEGACY_ENTRY_NAME);
+            }
+        }
+    }
+
     pub fn repair() {
+        migrate_legacy_entry();
         let (Some(entry), Ok(command)) = (run_entry(), current_command()) else {
             return;
         };
@@ -157,8 +188,8 @@ mod tests {
     #[test]
     fn le_chemin_est_entre_guillemets() {
         assert_eq!(
-            command_line(r"C:\Users\Jean Dupont\AppData\Local\BatteryStack\battery-stack.exe"),
-            r#""C:\Users\Jean Dupont\AppData\Local\BatteryStack\battery-stack.exe" --autostart"#
+            command_line(r"C:\Users\Jean Dupont\AppData\Local\Voltine\voltine.exe"),
+            r#""C:\Users\Jean Dupont\AppData\Local\Voltine\voltine.exe" --autostart"#
         );
     }
 

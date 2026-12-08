@@ -1,5 +1,5 @@
 /*
- * Design system de BatteryStack : « verre » de Windows 11.
+ * Design system de Voltine : « verre » de Windows 11.
  *
  * Le fond de la fenêtre est le matériau Mica, dessiné par Windows (voir
  * src-tauri/src/window.rs). Par-dessus, des couches de verre dépoli
@@ -14,14 +14,34 @@
 /* Jetons (tokens)                                                          */
 /* ------------------------------------------------------------------------ */
 
+/* Outfit, police de marque de Voltine (SIL Open Font License 1.1, voir
+   src/assets/fonts/OFL.txt). Embarquée : aucun appel réseau. */
+@font-face {
+  font-family: "Outfit";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("./assets/fonts/outfit-latin-variable.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Outfit";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("./assets/fonts/outfit-latin-ext-variable.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root {
   color-scheme: light dark;
 
-  /* Typographie : la police système de Windows 11. « Display » pour les
-     grandes tailles, « Text » pour le reste (Windows choisit l'optique). */
+  /* Typographie : la police système de Windows 11 pour le texte (l'appli
+     reste native), Outfit, la police de marque de Voltine, pour les titres,
+     les valeurs et les pourcentages (20 px et plus). */
   --font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-  --font-display: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui,
-    sans-serif;
+  --font-display: "Outfit", "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI",
+    system-ui, sans-serif;
 
   /* Fond opaque quand Mica n'est pas là (Windows 10, navigateur). */
   --backdrop: #f3f3f3;
@@ -49,8 +69,9 @@
   --control-stroke: rgb(0 0 0 / 0.06);
   --control-stroke-bottom: rgb(0 0 0 / 0.16);
   --control-strong: rgb(0 0 0 / 0.45); /* bord d'un interrupteur éteint */
-  --accent: #005fb8;
-  --accent-hover: #1a6fc0;
+  /* Accent de marque Voltine : brique en clair, mandarine en sombre. */
+  --accent: #c2410c;
+  --accent-hover: #b83a0a;
   --on-accent: #ffffff;
   --focus: #1b1b1b;
 
@@ -110,9 +131,9 @@
     --control-stroke: rgb(255 255 255 / 0.07);
     --control-stroke-bottom: rgb(255 255 255 / 0.04);
     --control-strong: rgb(255 255 255 / 0.6);
-    --accent: #60cdff;
-    --accent-hover: #5bbbe8;
-    --on-accent: #000000;
+    --accent: #ff9a4d;
+    --accent-hover: #ffb27a;
+    --on-accent: #2a1b3d;
     --focus: #ffffff;
 
     --good: #6ccb5f;
@@ -208,6 +229,19 @@ h1 {
   line-height: 36px;
   font-weight: 600;
   letter-spacing: -0.01em;
+}
+
+/* Titre de la page principale : logo + nom de l'appli. */
+.brand-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.brand-mark {
+  flex: none;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(255, 94, 122, 0.25);
 }
 
 .subtitle {
@@ -4012,4 +4046,835 @@ html.peek-window:not(.mica) {
   .badge-cell::before {
     background: Highlight;
   }
+}
+
+/* ------------------------------------------------------------------------ */
+/* Intégrations (API locale)                                                */
+/* ------------------------------------------------------------------------ */
+
+/* Adresse de l'API : un témoin qui « émet » tant que le serveur répond,
+   l'adresse en police à chasse fixe, puis le bouton Copier. */
+.api-address {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.api-pulse {
+  position: relative;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 2px;
+  border-radius: 50%;
+  background: var(--text-tertiary);
+  transition: background 0.3s var(--ease);
+}
+.api-pulse.live {
+  background: var(--good-fill);
+}
+.api-pulse.live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--good-fill);
+  animation: api-signal 2.4s var(--ease) infinite;
+}
+.api-pulse.down {
+  background: var(--critical-fill);
+}
+@keyframes api-signal {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  70%,
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+.api-url {
+  font-family: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 16px;
+  padding: 4px var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--subtle);
+  user-select: all;
+}
+.api-address .api-url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.api-error {
+  color: var(--critical);
+}
+
+/* Champ texte façon TextBox de WinUI : souligné d'accent quand il a le focus. */
+.text-field {
+  font: inherit;
+  color: var(--text);
+  height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--control-stroke);
+  border-bottom-color: var(--control-strong);
+  background: var(--control);
+  outline: none;
+}
+.text-field:hover {
+  background: var(--control-hover);
+}
+.text-field:focus {
+  background: var(--layer-raised);
+  border-bottom: 2px solid var(--accent);
+}
+.port-field {
+  width: 88px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.api-token {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.token-value {
+  flex: 1 1 100%;
+  min-width: 0;
+  padding: 7px var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.copy-button.copied {
+  color: var(--good);
+}
+.copy-button.copied svg {
+  animation: check-in 0.3s var(--ease) both;
+}
+
+.api-examples {
+  display: grid;
+  gap: var(--space-3);
+}
+.api-ticket {
+  animation: flyout-in 0.3s var(--ease) both;
+}
+.api-ticket .report-ticket-head {
+  padding: 4px 4px 4px var(--space-3);
+}
+.api-ticket-note {
+  line-height: 16px;
+  flex: 1;
+  min-width: 0;
+}
+.api-ticket .copy-button {
+  height: 28px;
+}
+.api-code {
+  max-height: 260px;
+  user-select: text;
+}
+@media (forced-colors: active) {
+  .api-pulse.live,
+  .api-pulse.live::after {
+    background: Highlight;
+    border-color: Highlight;
+  }
+}
+
+/* ------------------------------------------------------------------------ */
+/* Diagnostic (src/Diagnostic.tsx, src-tauri/src/diagnostic/)               */
+/* ------------------------------------------------------------------------ */
+
+/* Couleur du verdict, reprise par le signal, la pastille et le halo. */
+.diag-hero,
+.diag-row,
+.diag-pill {
+  --diag: var(--accent);
+}
+:is(.diag-hero, .diag-row, .diag-pill).good {
+  --diag: var(--good-fill);
+}
+:is(.diag-hero, .diag-row, .diag-pill).fair {
+  --diag: var(--warning-fill);
+}
+:is(.diag-hero, .diag-row, .diag-pill).poor {
+  --diag: var(--critical-fill);
+}
+
+.diag-nav {
+  margin-top: var(--space-2);
+}
+.diag-rerun {
+  margin-left: auto;
+}
+
+/* En-tête : le signal dans une tuile surélevée, un halo de la couleur du
+   verdict qui déborde doucement du coin. */
+.diag-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-4);
+  margin-bottom: var(--space-6);
+  overflow: hidden;
+  border-radius: var(--radius-raised);
+  background: var(--layer-raised);
+  box-shadow: var(--shadow-raised);
+  animation: page-in 0.3s var(--ease) both;
+}
+.diag-hero::before {
+  content: "";
+  position: absolute;
+  inset: -40% auto auto -20%;
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--diag) 22%, transparent),
+    transparent
+  );
+  pointer-events: none;
+  transition: background 0.4s var(--ease);
+}
+.diag-hero > * {
+  position: relative;
+}
+.diag-hero-glyph {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-raised);
+  background: color-mix(in srgb, var(--diag) 12%, var(--subtle));
+  border: 1px solid color-mix(in srgb, var(--diag) 30%, transparent);
+}
+.diag-hero-text {
+  min-width: 0;
+}
+.diag-verdict {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.diag-hero-text .setting-description {
+  margin: 2px 0 var(--space-2);
+}
+
+/* Le signal : les barres allumées montent l'une après l'autre. */
+.diag-signal rect {
+  transform-box: fill-box;
+  transform-origin: bottom;
+}
+.diag-signal .off {
+  fill: var(--control-strong);
+  opacity: 0.35;
+}
+.diag-signal .on {
+  fill: var(--diag);
+  animation: diag-bar-in 0.4s var(--ease) both;
+  animation-delay: calc(var(--i) * 70ms + 120ms);
+}
+.diag-signal.learning .off {
+  animation: diag-sweep 1.6s var(--ease) infinite;
+  animation-delay: calc(var(--i) * 160ms);
+}
+@keyframes diag-bar-in {
+  from {
+    transform: scaleY(0.2);
+    opacity: 0;
+  }
+}
+@keyframes diag-sweep {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  35% {
+    opacity: 0.8;
+    fill: var(--accent);
+  }
+}
+
+/* Puce du Wi-Fi sous le verdict. */
+.diag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 2px 8px;
+  border-radius: 12px;
+  background: var(--subtle);
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--text-secondary);
+}
+.diag-chip svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.diag-chip .fill {
+  fill: currentColor;
+  stroke: none;
+}
+.diag-chip.warning {
+  background: color-mix(in srgb, var(--warning-fill) 16%, transparent);
+  color: var(--warning);
+}
+.diag-chip {
+  white-space: nowrap;
+}
+.diag-chip-hint {
+  display: block;
+  margin: 4px 0 0 2px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+/* Conseils : une carte par conseil, liseré gauche de la couleur du ton. */
+.diag-advice-list {
+  display: grid;
+  gap: var(--space-2);
+}
+.diag-advice {
+  --diag: var(--accent);
+  position: relative;
+  padding: var(--space-4);
+  overflow: hidden;
+  animation: page-in 0.3s var(--ease) both;
+  animation-delay: calc(var(--i) * 60ms + 80ms);
+}
+.diag-advice.warning {
+  --diag: var(--warning-fill);
+}
+.diag-advice.good {
+  --diag: var(--good-fill);
+}
+.diag-advice::before {
+  content: "";
+  position: absolute;
+  inset: 12px auto 12px 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--diag);
+}
+.diag-advice-head {
+  display: flex;
+  gap: var(--space-3);
+}
+.diag-advice-head h3 {
+  margin: 0;
+}
+.diag-advice-head .setting-description {
+  margin: 2px 0 0;
+}
+.diag-advice-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--diag) 14%, transparent);
+  color: var(--diag);
+}
+.diag-advice.warning .diag-advice-icon {
+  color: var(--warning);
+}
+.diag-advice.good .diag-advice-icon {
+  color: var(--good);
+}
+.diag-advice-icon svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.diag-advice-icon .fill {
+  fill: currentColor;
+  stroke: none;
+}
+.diag-advice-icon .wave {
+  animation: beacon 2.4s var(--ease) infinite;
+}
+
+/* Étapes numérotées : pastilles rondes, comme un assistant de Windows. */
+.diag-steps {
+  list-style: none;
+  counter-reset: step;
+  margin: var(--space-3) 0 0 52px;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.diag-steps li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 28px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--text);
+}
+.diag-steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -1px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--subtle);
+  color: var(--text-secondary);
+}
+
+/* Qualité de connexion : une ligne par appareil. */
+.diag-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  animation: page-in 0.3s var(--ease) both;
+  animation-delay: calc(var(--i) * 50ms + 120ms);
+}
+.diag-row + .diag-row {
+  border-top: 1px solid var(--divider);
+}
+.diag-row .known-text {
+  flex: 1;
+}
+.diag-dot {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--diag);
+  box-shadow: 0 0 0 2px var(--backdrop);
+}
+html.mica .diag-dot {
+  box-shadow: 0 0 0 2px var(--layer-raised);
+}
+.diag-row.learning .diag-dot {
+  background: var(--control-strong);
+}
+.diag-row.away .known-tile {
+  background: transparent;
+  outline: 1px dashed var(--control-strong);
+  outline-offset: -1px;
+  color: var(--text-tertiary);
+}
+.diag-row.away .diag-dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--control-strong), 0 0 0 2px var(--backdrop);
+}
+.diag-facts > span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.diag-side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.diag-warn {
+  color: var(--warning);
+}
+
+/* Mini-courbe : une barre par lecture, les lentes en orange. */
+.diag-spark {
+  flex: none;
+}
+.diag-spark rect {
+  fill: color-mix(in srgb, var(--accent) 55%, transparent);
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: diag-bar-in 0.35s var(--ease) both;
+}
+.diag-row.learning .diag-spark rect {
+  fill: var(--control-strong);
+}
+.diag-spark rect.slow {
+  fill: var(--warning-fill);
+}
+.diag-spark .base {
+  stroke: var(--divider);
+  stroke-width: 1;
+}
+
+.diag-pill {
+  flex: none;
+  min-width: 64px;
+  padding: 0 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: 600;
+  text-align: center;
+  background: color-mix(in srgb, var(--diag) 16%, transparent);
+  color: var(--text);
+}
+.diag-pill.good {
+  color: var(--good);
+}
+.diag-pill.fair {
+  color: var(--warning);
+}
+.diag-pill.poor {
+  color: var(--critical);
+}
+.diag-pill.learning {
+  background: var(--subtle);
+  color: var(--text-secondary);
+}
+
+/* Fenêtre étroite : la courbe passe sous le texte plutôt que de l'écraser. */
+@media (max-width: 420px) {
+  .diag-spark {
+    display: none;
+  }
+}
+
+/* Logiciels des marques : monogramme au lieu d'un logo (marques déposées),
+   pastille orange quand le logiciel bloque peut-être la lecture. */
+:is(.diag-app, .diag-pill).blocking {
+  --diag: var(--warning-fill);
+}
+:is(.diag-app, .diag-pill).coexisting {
+  --diag: var(--good-fill);
+}
+.diag-pill.blocking {
+  color: var(--warning);
+}
+.diag-pill.coexisting {
+  color: var(--good);
+}
+.diag-pill.noDevice {
+  background: var(--subtle);
+  color: var(--text-secondary);
+}
+.diag-monogram {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+}
+.diag-app.blocking .diag-monogram {
+  background: color-mix(in srgb, var(--warning-fill) 16%, transparent);
+  color: var(--warning);
+}
+.diag-app.coexisting .diag-monogram {
+  background: color-mix(in srgb, var(--good-fill) 14%, transparent);
+  color: var(--good);
+}
+.diag-none {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  color: var(--good);
+}
+.diag-none svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.diag-none p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.diag-advice-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0 52px;
+}
+.diag-advice-foot .button svg {
+  order: 1;
+}
+.diag-tip {
+  flex: 1 1 100%;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--subtle);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+
+/* Emplacement des dongles : le chemin PC → hub → dongle, maillon fautif en
+   orange, puis les voisins du hub en puces (gourmands en orange). */
+.diag-place {
+  --diag: var(--accent);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  animation: page-in 0.3s var(--ease) both;
+  animation-delay: calc(var(--i) * 50ms + 120ms);
+}
+.diag-place + .diag-place {
+  border-top: 1px solid var(--divider);
+}
+.diag-place-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.diag-place-head .known-text {
+  flex: 1;
+}
+.diag-path {
+  display: flex;
+  align-items: center;
+  margin-top: var(--space-3);
+}
+.diag-node {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  background: var(--subtle);
+  border: 1px solid var(--layer-stroke);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+.diag-node small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+.diag-node.warn {
+  background: color-mix(in srgb, var(--warning-fill) 16%, transparent);
+  border-color: color-mix(in srgb, var(--warning-fill) 45%, transparent);
+  color: var(--warning);
+}
+.diag-node.warn small {
+  color: var(--warning);
+}
+.diag-node.dongle {
+  padding: 0 6px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.diag-node svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.diag-node .wave {
+  animation: beacon 2.4s var(--ease) infinite;
+}
+.diag-link {
+  flex: 1;
+  min-width: 16px;
+  max-width: 72px;
+  height: 2px;
+  margin: 0 4px;
+  border-radius: 1px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--control-strong) 0 4px,
+    transparent 4px 7px
+  );
+  background-size: 14px 2px;
+  animation: diag-flow 1.2s linear infinite;
+}
+@keyframes diag-flow {
+  to {
+    background-position: 14px 0;
+  }
+}
+.diag-neighbors {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+}
+.diag-neighbors li {
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--subtle);
+  font-size: 11px;
+  line-height: 20px;
+  color: var(--text-secondary);
+}
+.diag-neighbors li.heavy {
+  background: color-mix(in srgb, var(--warning-fill) 14%, transparent);
+  color: var(--warning);
+}
+.diag-none.muted {
+  color: var(--text-secondary);
+}
+
+/* Chiffres clés sous la courbe : trois petites tuiles. */
+.peek-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+}
+.peek-stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 6px 8px;
+  border-radius: var(--radius-card);
+  background: var(--layer);
+  border: 1px solid var(--layer-stroke);
+  animation: flyout-in 0.24s var(--ease) both;
+}
+.peek-stats > div:nth-child(2) {
+  animation-delay: 0.04s;
+}
+.peek-stats > div:nth-child(3) {
+  animation-delay: 0.08s;
+}
+.peek-stats dt {
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+.peek-stats dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.peek-stats .good dd {
+  color: var(--good);
+}
+.peek-stats .warning dd {
+  color: var(--warning);
+}
+.peek-stats .critical dd {
+  color: var(--critical);
+}
+
+/* Réglages du casque dans la pop-up : lignes « titre + interrupteur » et
+   choix en pastilles (extinction automatique). */
+.peek-setting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.peek-headset .slider {
+  width: 100%;
+}
+.peek-chips {
+  display: flex;
+  gap: 4px;
+}
+.peek-chips button {
+  flex: 1;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--layer-stroke);
+  border-radius: var(--radius-control);
+  background: var(--layer);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background 0.15s var(--ease),
+    color 0.15s var(--ease);
+}
+.peek-chips button:hover {
+  background: var(--control-hover);
+}
+.peek-chips button.on {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.peek-error {
+  color: var(--critical);
+}
+
+/* Réglages du casque dans la pop-up : lignes « titre + interrupteur » et
+   choix en pastilles (extinction automatique). */
+.peek-setting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.peek-headset .slider {
+  width: 100%;
+}
+.peek-chips {
+  display: flex;
+  gap: 4px;
+}
+.peek-chips button {
+  flex: 1;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--layer-stroke);
+  border-radius: var(--radius-control);
+  background: var(--layer);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background 0.15s var(--ease),
+    color 0.15s var(--ease);
+}
+.peek-chips button:hover {
+  background: var(--control-hover);
+}
+.peek-chips button.on {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.peek-error {
+  color: var(--critical);
+}
+
+.peek-dpi .peek-chips button {
+  font-variant-numeric: tabular-nums;
 }
