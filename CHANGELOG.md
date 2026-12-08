@@ -15,6 +15,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Charge haute dans le widget : quand un appareil en charge dépasse 85 %, son éclair et sa jauge passent du vert à l'orange, pour signaler qu'il vaut mieux le débrancher et ménager la batterie (orange vif en thème néon, l'orange classique dans les autres thèmes). Juste la couleur : ni texte, ni notification, ni son.
 - Sensibilité des souris Razer dans la pop-up de survol : la valeur actuelle est relue dans la souris, et cinq paliers (400 à 6 400 DPI) la changent en un clic.
 - Réglages du casque HyperX dans la pop-up de survol : retour de voix (avec son volume), extinction automatique (jamais, 10, 20, 30 ou 60 min) et annonces vocales. Le casque ne sait pas relire ces réglages : BatteryStack affiche la dernière valeur envoyée, et prévient si le casque est éteint.
 - Chiffres clés dans la pop-up de survol : sous la courbe, trois tuiles parmi l'heure où l'appareil sera vide (ou plein s'il charge), l'autonomie d'une charge, la santé de la batterie et l'usage de la semaine.

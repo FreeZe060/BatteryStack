@@ -56,6 +56,9 @@ pub struct Palette {
     pub critical: Rgb,
     /// Éclair de charge.
     pub bolt: Rgb,
+    /// « Charge haute » : jauge et éclair d'un appareil qui charge au-delà
+    /// de `icon::FULL_CHARGE_PERCENT` (mieux vaut débrancher).
+    pub full: Rgb,
     /// Logo « débranché » d'un appareil déconnecté.
     pub offline: Rgb,
     /// Fond au survol (couleur, opacité). Couleur `None` : celle du niveau.
@@ -134,6 +137,7 @@ fn classic(light: bool) -> Palette {
         warning: icon::level_rgb(50, 0, light),
         critical: icon::critical_rgb(light),
         bolt: icon::good_rgb(light),
+        full: icon::full_charge_rgb(light),
         offline: if light { [196, 43, 28] } else { [255, 92, 92] },
         hover: (Some([255, 255, 255]), 0.06),
         border: Some([255, 255, 255]),
@@ -181,14 +185,21 @@ fn tinted(light: bool, color: Rgb) -> Palette {
 /// Néon : couleurs saturées et halo. Sur barre claire, des teintes plus
 /// profondes et un halo discret, sinon tout serait délavé.
 fn neon(light: bool) -> Palette {
-    let (good, warning, critical, bolt) = if light {
-        ([0, 128, 168], [176, 92, 0], [204, 0, 102], [0, 140, 60])
+    let (good, warning, critical, bolt, full) = if light {
+        (
+            [0, 128, 168],
+            [176, 92, 0],
+            [204, 0, 102],
+            [0, 140, 60],
+            [214, 72, 0],
+        )
     } else {
         (
             [0, 234, 255],
             [255, 190, 30],
             [255, 60, 150],
             [80, 255, 120],
+            [255, 112, 32],
         )
     };
     Palette {
@@ -198,6 +209,7 @@ fn neon(light: bool) -> Palette {
         warning,
         critical,
         bolt,
+        full,
         offline: critical,
         hover: (None, if light { 0.12 } else { 0.10 }),
         border: None,
@@ -433,13 +445,37 @@ mod tests {
             for light in [false, true] {
                 let bg = if light { TASKBAR_LIGHT } else { TASKBAR_DARK };
                 let p = palette(theme, light, system);
-                for c in [p.good, p.warning, p.critical, p.bolt] {
+                for c in [p.good, p.warning, p.critical, p.bolt, p.full] {
                     assert!(
                         contrast(c, bg) >= 2.9,
                         "{theme:?} clair={light} {c:?} : {}",
                         contrast(c, bg)
                     );
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn la_charge_haute_se_distingue_dans_tous_les_themes() {
+        // Accent et fond d'écran gardent l'orange du classique ; mono aussi,
+        // comme l'alerte : c'est une information. Le néon a son orange vif.
+        let system = SystemColors {
+            accent: Some([0, 120, 212]),
+            wallpaper: Some([40, 160, 90]),
+        };
+        for theme in [
+            WidgetTheme::Classic,
+            WidgetTheme::Accent,
+            WidgetTheme::Neon,
+            WidgetTheme::Mono,
+            WidgetTheme::Wallpaper,
+        ] {
+            for light in [false, true] {
+                let p = palette(theme, light, system);
+                assert_ne!(p.full, p.good, "{theme:?}");
+                assert_ne!(p.full, p.bolt, "{theme:?}");
+                assert_ne!(p.full, p.critical, "{theme:?}");
             }
         }
     }
