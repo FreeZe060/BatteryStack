@@ -152,9 +152,29 @@ pub fn all_sources() -> Vec<Box<dyn BatterySource>> {
 
 /// Interroge toutes les sources et regroupe les résultats, triés par nom.
 pub fn read_all(sources: &mut [Box<dyn BatterySource>]) -> Vec<Device> {
-    let mut devices: Vec<Device> = sources.iter_mut().flat_map(|s| s.read()).collect();
+    read_all_timed(sources).0
+}
+
+/// Comme [`read_all`], avec en plus la durée de lecture de chaque source :
+/// c'est le temps de réponse de ses appareils pour l'écran « Diagnostic »
+/// (voir `diagnostic/link.rs`). Mesurer ne coûte rien de plus.
+pub fn read_all_timed(
+    sources: &mut [Box<dyn BatterySource>],
+) -> (Vec<Device>, Vec<crate::diagnostic::link::SourceRead>) {
+    let mut devices: Vec<Device> = Vec::new();
+    let mut reads = Vec::with_capacity(sources.len());
+    for source in sources.iter_mut() {
+        let started = std::time::Instant::now();
+        let found = source.read();
+        reads.push(crate::diagnostic::link::SourceRead {
+            source: source.name(),
+            elapsed_ms: started.elapsed().as_millis().min(u32::MAX as u128) as u32,
+            ids: found.iter().map(|d| d.id.clone()).collect(),
+        });
+        devices.extend(found);
+    }
     devices.sort_by_key(|d| d.name.to_lowercase());
-    devices
+    (devices, reads)
 }
 
 #[cfg(test)]
