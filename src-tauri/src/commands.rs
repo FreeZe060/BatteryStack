@@ -308,10 +308,19 @@ pub async fn get_diagnostic(app: AppHandle) -> Diagnostic {
         return diag::demo(&known, crate::history::now());
     }
     let (links, since) = state.links();
+    // Logiciels des marques : qui tourne, et leurs dongles lus ou non.
+    let devices = state.devices();
+    let read_sources: Vec<&str> = devices.iter().map(|d| d.source).collect();
+    #[cfg(windows)]
+    let plugged = diag::software::plugged(&contribute::hid::entries());
+    #[cfg(not(windows))]
+    let plugged = Vec::new();
+    let software = diag::software::detect(&diag::software::processes(), &plugged, &read_sources);
     diag::build(
         links,
         &known,
         diag::wifi::current(),
+        software,
         since,
         state.settings().poll_interval_secs,
     )
@@ -371,4 +380,12 @@ pub async fn mic_set_all(app: AppHandle, muted: bool) -> Result<crate::mic::MicS
 #[tauri::command]
 pub async fn mic_set_app(key: String, muted: bool) -> Result<crate::mic::MicStatus, String> {
     crate::mic::set_app_muted(&key, muted)
+}
+
+/// Ouvre Paramètres > Applications > Démarrage, pour couper le lancement
+/// automatique d'un logiciel de marque (écran « Diagnostic »). Adresse fixe :
+/// la page ne peut rien ouvrir d'autre.
+#[tauri::command]
+pub async fn open_startup_apps() -> Result<(), String> {
+    contribute::open_url("ms-settings:startupapps")
 }

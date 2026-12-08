@@ -4523,3 +4523,77 @@ html.mica .diag-dot {
     display: none;
   }
 }
+
+/* Logiciels des marques : monogramme au lieu d'un logo (marques déposées),
+   pastille orange quand le logiciel bloque peut-être la lecture. */
+:is(.diag-app, .diag-pill).blocking {
+  --diag: var(--warning-fill);
+}
+:is(.diag-app, .diag-pill).coexisting {
+  --diag: var(--good-fill);
+}
+.diag-pill.blocking {
+  color: var(--warning);
+}
+.diag-pill.coexisting {
+  color: var(--good);
+}
+.diag-pill.noDevice {
+  background: var(--subtle);
+  color: var(--text-secondary);
+}
+.diag-monogram {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+}
+.diag-app.blocking .diag-monogram {
+  background: color-mix(in srgb, var(--warning-fill) 16%, transparent);
+  color: var(--warning);
+}
+.diag-app.coexisting .diag-monogram {
+  background: color-mix(in srgb, var(--good-fill) 14%, transparent);
+  color: var(--good);
+}
+.diag-none {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  color: var(--good);
+}
+.diag-none svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.diag-none p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.diag-advice-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0 52px;
+}
+.diag-advice-foot .button svg {
+  order: 1;
+}
+.diag-tip {
+  flex: 1 1 100%;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--subtle);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
