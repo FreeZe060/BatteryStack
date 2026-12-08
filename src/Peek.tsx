@@ -11,6 +11,7 @@ import {
   type Device,
   type DeviceWeek,
   type Estimate,
+  type HeadsetPrefs,
   type HealthView,
   type MicApp,
   type MicStatus,
@@ -29,11 +30,13 @@ import {
   onPeekDevice,
   onPeekHidden,
   setAppMicMuted,
+  setHeadset,
   setMicMuted,
 } from "./api";
 import { BoltIcon, batteryLevel } from "./components/DeviceCard";
 import { Pictogram } from "./components/Pictogram";
 import { RollingNumber } from "./components/RollingNumber";
+import { Slider, Switch } from "./components/controls";
 import { type Messages, useT } from "./i18n";
 import { status } from "./Summary";
 import { invoke } from "@tauri-apps/api/core";
@@ -163,6 +166,9 @@ export default function Peek() {
               week={week.find((w) => w.id === device.id)}
             />
             {isHeadset && <MicPanel t={t} mic={mic} onChange={setMic} />}
+            {device.source === "hyperx" && settings?.headset && (
+              <HeadsetPanel t={t} prefs={settings.headset} onSaved={setSettings} />
+            )}
             <button
               type="button"
               className="peek-open"
@@ -495,5 +501,103 @@ function AppRow(props: { t: Messages; app: MicApp; allMuted: boolean; onToggle: 
         <MicIcon off={app.muted} />
       </button>
     </li>
+  );
+}
+
+/** Extinction automatique proposée, en minutes (0 : jamais). */
+const AUTO_OFF = [0, 10, 20, 30, 60];
+
+/**
+ * Réglages du casque HyperX : retour de voix, extinction, annonces. Le
+ * casque ne sait pas les relire : on affiche la dernière valeur envoyée.
+ */
+function HeadsetPanel(props: {
+  t: Messages;
+  prefs: HeadsetPrefs;
+  onSaved: (settings: Settings) => void;
+}) {
+  const { t } = props;
+  const [draft, setDraft] = useState(props.prefs);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => setDraft(props.prefs), [props.prefs]);
+
+  const save = (next: HeadsetPrefs) => {
+    setDraft(next);
+    setHeadset(next)
+      .then((settings) => {
+        setError(null);
+        props.onSaved(settings);
+      })
+      .catch((e) => {
+        setError(String(e));
+        setDraft(props.prefs);
+      });
+  };
+
+  return (
+    <section className="peek-mic peek-headset">
+      <div className="peek-apps-title">{t.peek.headsetTitle}</div>
+      <div className="peek-setting">
+        <div className="peek-title">
+          <div className="peek-name">{t.peek.sidetone}</div>
+          <div className="peek-status">{t.peek.sidetoneHint}</div>
+        </div>
+        <Switch
+          label={t.peek.sidetone}
+          checked={draft.sidetone}
+          onChange={(sidetone) => save({ ...draft, sidetone })}
+        />
+      </div>
+      {draft.sidetone && (
+        <Slider
+          value={draft.sidetoneLevel}
+          min={0}
+          max={100}
+          step={5}
+          label={t.peek.sidetoneLevel}
+          valueText={t.percent(draft.sidetoneLevel)}
+          onInput={(sidetoneLevel) => setDraft({ ...draft, sidetoneLevel })}
+          onCommit={() => {
+            if (draft.sidetoneLevel !== props.prefs.sidetoneLevel) save(draft);
+          }}
+        />
+      )}
+      <div className="peek-setting">
+        <div className="peek-title">
+          <div className="peek-name">{t.peek.autoOff}</div>
+          <div className="peek-status">{t.peek.autoOffHint}</div>
+        </div>
+      </div>
+      <div className="peek-chips" role="radiogroup" aria-label={t.peek.autoOff}>
+        {AUTO_OFF.map((minutes) => (
+          <button
+            key={minutes}
+            type="button"
+            role="radio"
+            aria-checked={draft.autoOffMinutes === minutes}
+            className={draft.autoOffMinutes === minutes ? "on" : ""}
+            onClick={() => save({ ...draft, autoOffMinutes: minutes })}
+          >
+            {minutes === 0 ? t.peek.never : t.peek.minutes(minutes)}
+          </button>
+        ))}
+      </div>
+      <div className="peek-setting">
+        <div className="peek-title">
+          <div className="peek-name">{t.peek.voicePrompts}</div>
+          <div className="peek-status">{t.peek.voicePromptsHint}</div>
+        </div>
+        <Switch
+          label={t.peek.voicePrompts}
+          checked={draft.voicePrompts}
+          onChange={(voicePrompts) => save({ ...draft, voicePrompts })}
+        />
+      </div>
+      {error && (
+        <p className="peek-hint peek-error" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
   );
 }
