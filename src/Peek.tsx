@@ -32,6 +32,8 @@ import { Pictogram } from "./components/Pictogram";
 import { RollingNumber } from "./components/RollingNumber";
 import { type Messages, useT } from "./i18n";
 import { status } from "./Summary";
+import { invoke } from "@tauri-apps/api/core";
+import { useScreensT } from "./screens/messages";
 
 const HOUR = 3600;
 /** Fenêtre de temps de la courbe. */
@@ -123,6 +125,7 @@ export default function Peek() {
   const threshold =
     (device && settings?.deviceThresholds?.[device.id]) ?? settings?.lowBatteryThreshold ?? 20;
 
+  const s = useScreensT();
   return (
     <main ref={root} className="peek">
       <div className="peek-body" key={opening}>
@@ -141,6 +144,14 @@ export default function Peek() {
               threshold={threshold}
             />
             {isHeadset && <MicPanel t={t} mic={mic} onChange={setMic} />}
+            <button
+              type="button"
+              className="peek-open"
+              onClick={() => invoke("open_device", { id: device.id })}
+              aria-label={s.mini.openLabel(device.name)}
+            >
+              {s.mini.openDevice}
+            </button>
           </>
         ) : (
           <p className="peek-empty">{t.empty.short}</p>

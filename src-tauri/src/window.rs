@@ -34,6 +34,32 @@ pub const DEVICES_VIEW: &str = "appareils";
 /// Écran « Diagnostic » (qualité de connexion, conseils).
 pub const DIAGNOSTIC_VIEW: &str = "diagnostic";
 
+/// Écran « fiche d'un appareil », onglet Aperçu (`#appareil/<id>/apercu`,
+/// voir `src/router.ts`). L'identifiant est encodé comme le fait
+/// `encodeURIComponent` côté front.
+pub fn device_view(id: &str) -> String {
+    format!("appareil/{}/apercu", encode_component(id))
+}
+
+/// Encodage d'un morceau d'adresse, identique à `encodeURIComponent` :
+/// lettres, chiffres et `-_.!~*'()` gardés, le reste en `%XX` par octet UTF-8.
+pub fn encode_component(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || b"-_.!~*'()".contains(&byte) {
+            out.push(byte as char);
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
+}
+
+/// Ouvre la fenêtre sur la fiche d'un appareil.
+pub fn open_device(app: &AppHandle, id: &str) {
+    open_settings_at(app, Some(&device_view(id)));
+}
+
 /// Ouvre la fenêtre de réglages, ou la remet au premier plan si elle existe déjà.
 pub fn open_settings(app: &AppHandle) {
     open_settings_at(app, None);
@@ -129,5 +155,25 @@ mod windows_impl {
             .trim()
             .parse()
             .unwrap_or(0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn encode_component_comme_le_front() {
+        // Même résultat que encodeURIComponent("hid:1532:00e8/3 é").
+        assert_eq!(
+            encode_component("hid:1532:00e8/3 é"),
+            "hid%3A1532%3A00e8%2F3%20%C3%A9"
+        );
+        assert_eq!(encode_component("bt-AB_cd.(1)"), "bt-AB_cd.(1)");
+    }
+
+    #[test]
+    fn device_view_ouvre_l_apercu() {
+        assert_eq!(device_view("razer:00e8"), "appareil/razer%3A00e8/apercu");
     }
 }
