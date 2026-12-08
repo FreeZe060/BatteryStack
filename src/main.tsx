@@ -6,6 +6,7 @@ import Peek from "./Peek";
 import Summary from "./Summary";
 import { LanguageProvider } from "./i18n";
 import "./styles.css";
+import "./screens/screens.css";
 
 // Sous Windows 11, Rust active le matériau Mica derrière la fenêtre et nous
 // prévient avec cette variable (voir `src-tauri/src/window.rs`). Sans elle
