@@ -42,6 +42,7 @@ import { Slider, Switch } from "./components/controls";
 import { type Messages, useT } from "./i18n";
 import { status } from "./Summary";
 import { invoke } from "@tauri-apps/api/core";
+import { ChevronIcon } from "./screens/icons";
 import { useScreensT } from "./screens/messages";
 
 const HOUR = 3600;
@@ -593,6 +594,7 @@ function HeadsetPanel(props: {
   const { t } = props;
   const [draft, setDraft] = useState(props.prefs);
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   useEffect(() => setDraft(props.prefs), [props.prefs]);
 
   const save = (next: HeadsetPrefs) => {
@@ -608,9 +610,41 @@ function HeadsetPanel(props: {
       });
   };
 
+  // Replié par défaut : avec le micro et ses applis, la carte dépasserait
+  // la hauteur permise et cacherait « Ouvrir la fiche ».
+  if (!open) {
+    return (
+      <section className="peek-mic peek-headset">
+        <button
+          type="button"
+          className="peek-disclosure"
+          aria-expanded={false}
+          onClick={() => setOpen(true)}
+        >
+          <span className="peek-title">
+            <span className="peek-name">{t.peek.headsetTitle}</span>
+            <span className="peek-status">
+              {t.peek.sidetone} · {t.peek.autoOff.toLowerCase()}{" "}
+              {draft.autoOffMinutes === 0 ? t.peek.never.toLowerCase() : t.peek.minutes(draft.autoOffMinutes)}
+            </span>
+          </span>
+          <ChevronIcon />
+        </button>
+      </section>
+    );
+  }
+
   return (
     <section className="peek-mic peek-headset">
-      <div className="peek-apps-title">{t.peek.headsetTitle}</div>
+      <button
+        type="button"
+        className="peek-disclosure open"
+        aria-expanded={true}
+        onClick={() => setOpen(false)}
+      >
+        <span className="peek-apps-title">{t.peek.headsetTitle}</span>
+        <ChevronIcon />
+      </button>
       <div className="peek-setting">
         <div className="peek-title">
           <div className="peek-name">{t.peek.sidetone}</div>
