@@ -859,6 +859,16 @@ const fr = {
     minutes: (n: number) => `${n} min`,
     voicePrompts: "Annonces vocales",
     voicePromptsHint: "« Micro coupé », « Batterie faible »…",
+    emptyAt: "Vide vers",
+    fullAt: "Plein vers",
+    perCharge: "Par charge",
+    health: "Santé",
+    thisWeek: "Cette semaine",
+    /** « 6 h », « 3,2 j » : autonomie d'une charge, heures au départ. */
+    hoursOrDays: (hours: number) =>
+      hours >= 48
+        ? `${(hours / 24).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} j`
+        : `${Math.round(hours)} h`,
   },
 };
 
@@ -1638,6 +1648,15 @@ const en: Messages = {
     minutes: (n) => `${n} min`,
     voicePrompts: "Voice prompts",
     voicePromptsHint: "\"Mic muted\", \"Battery low\"…",
+    emptyAt: "Empty by",
+    fullAt: "Full by",
+    perCharge: "Per charge",
+    health: "Health",
+    thisWeek: "This week",
+    hoursOrDays: (hours) =>
+      hours >= 48
+        ? `${(hours / 24).toLocaleString("en-US", { maximumFractionDigits: 1 })} d`
+        : `${Math.round(hours)} h`,
   },
 };
 

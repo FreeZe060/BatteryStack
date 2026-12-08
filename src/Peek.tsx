@@ -9,8 +9,10 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   type Device,
+  type DeviceWeek,
   type Estimate,
   type HeadsetPrefs,
+  type HealthView,
   type MicApp,
   type MicStatus,
   type Sample,
@@ -18,10 +20,12 @@ import {
   fitPeek,
   getDevices,
   getEstimates,
+  getHealth,
   getHistory,
   getMicStatus,
   getPeekDevice,
   getSettings,
+  getWeekReport,
   onDevicesUpdated,
   onPeekDevice,
   onPeekHidden,
@@ -54,6 +58,8 @@ export default function Peek() {
   const [estimates, setEstimates] = useState<Record<string, Estimate>>({});
   const [history, setHistory] = useState<Record<string, Sample[]>>({});
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [health, setHealth] = useState<Record<string, HealthView>>({});
+  const [week, setWeek] = useState<DeviceWeek[]>([]);
   const [mic, setMic] = useState<MicStatus | null>(null);
   // Chaque ouverture rejoue l'entrée de la carte.
   const [opening, setOpening] = useState(0);
@@ -70,6 +76,12 @@ export default function Peek() {
       .then(setHistory)
       .catch(() => {});
     getSettings().then(setSettings);
+    getHealth()
+      .then(setHealth)
+      .catch(() => {});
+    getWeekReport()
+      .then(setWeek)
+      .catch(() => {});
   };
 
   useEffect(() => {
@@ -145,6 +157,13 @@ export default function Peek() {
               samples={history[device.id] ?? []}
               device={device}
               threshold={threshold}
+            />
+            <Stats
+              t={t}
+              device={device}
+              estimate={estimates[device.id]}
+              health={health[device.id]}
+              week={week.find((w) => w.id === device.id)}
             />
             {isHeadset && <MicPanel t={t} mic={mic} onChange={setMic} />}
             {device.source === "hyperx" && settings?.headset && (
@@ -301,6 +320,51 @@ function MiniChart(props: { t: Messages; samples: Sample[]; device: Device; thre
         <span>{t.peek.now}</span>
       </figcaption>
     </figure>
+  );
+}
+
+/**
+ * Trois chiffres clés sous la courbe, choisis parmi ce qu'on sait déjà :
+ * l'heure où l'appareil sera vide (ou plein), l'autonomie d'une charge,
+ * la santé de la batterie, l'usage de la semaine. Rien n'est calculé ici :
+ * tout vient des modules `estimate`, `health` et `report`.
+ */
+function Stats(props: {
+  t: Messages;
+  device: Device;
+  estimate?: Estimate;
+  health?: HealthView;
+  week?: DeviceWeek;
+}) {
+  const { t, estimate, health, week } = props;
+  const clock = new Intl.DateTimeFormat(t.locale, { hour: "2-digit", minute: "2-digit" });
+  const at = (minutes: number) => clock.format(new Date(Date.now() + minutes * 60_000));
+  const tiles: { value: string; label: string; tone?: string }[] = [];
+  if (estimate?.minutesToFull != null) {
+    tiles.push({ value: at(estimate.minutesToFull), label: t.peek.fullAt, tone: "good" });
+  } else if (estimate?.minutesLeft != null) {
+    tiles.push({ value: at(estimate.minutesLeft), label: t.peek.emptyAt });
+  }
+  if (health?.latestHours != null) {
+    tiles.push({ value: t.peek.hoursOrDays(health.latestHours), label: t.peek.perCharge });
+  }
+  if (health?.health != null) {
+    const tone = health.health >= 85 ? "good" : health.health >= 70 ? "warning" : "critical";
+    tiles.push({ value: t.percent(Math.round(health.health)), label: t.peek.health, tone });
+  }
+  if (week && week.usedHours > 0) {
+    tiles.push({ value: t.peek.hoursOrDays(week.usedHours), label: t.peek.thisWeek });
+  }
+  if (tiles.length === 0) return null;
+  return (
+    <dl className="peek-stats">
+      {tiles.slice(0, 3).map((tile) => (
+        <div key={tile.label} className={tile.tone ?? ""}>
+          <dt>{tile.label}</dt>
+          <dd>{tile.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
