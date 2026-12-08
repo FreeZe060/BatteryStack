@@ -181,7 +181,7 @@ fn build(app: &AppHandle) -> Option<tauri::WebviewWindow> {
     state().height = None;
     let mut builder =
         tauri::WebviewWindowBuilder::new(app, PEEK_WINDOW, WebviewUrl::App("index.html".into()))
-            .title("BatteryStack")
+            .title("Voltine")
             .inner_size(WIDTH, START_HEIGHT)
             .resizable(false)
             .decorations(false)

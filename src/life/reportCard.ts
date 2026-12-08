@@ -58,7 +58,7 @@ export function drawReport(canvas: HTMLCanvasElement, data: ReportData) {
   ctx.fillStyle = "#7fb6ff";
   ctx.font = `600 26px ${FONT}`;
   ctx.textBaseline = "alphabetic";
-  ctx.fillText(`BatteryStack  ·  ${data.heading}`, 72, 96);
+  ctx.fillText(`Voltine  ·  ${data.heading}`, 72, 96);
   ctx.fillStyle = "#ffffff";
   ctx.font = `700 60px ${FONT}`;
   ctx.fillText(ellipsize(ctx, data.device, W - 144), 72, 170);

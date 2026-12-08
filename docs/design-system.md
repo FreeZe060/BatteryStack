@@ -38,11 +38,22 @@ l'appli garde une seule apparence.
    règle `prefers-reduced-motion`) ; d'où l'exigence de mouvements courts,
    sans clignotement ni grand déplacement.
 
+## Identité Voltine
+
+- **Logo** : un V en forme de jauge (bras gauche en réserve, à 50 % d'opacité,
+  bras droit plein) sur un carré arrondi en dégradé menthe `#3BF0B4` → lagon
+  `#1FA8F0`. Composant `src/components/BrandMark.tsx`, source de l'icône
+  `app-icon.png` (régénérer les icônes avec `npx tauri icon app-icon.png`).
+- **Accent** : sarcelle `#0B7A72` en clair, menthe `#3BF0B4` en sombre. Il sert
+  aux contrôles et aux liens, jamais aux niveaux de batterie.
+- **Encre** `#0C1A1F` et **brume** `#EEF6F4` pour les supports de marque (site,
+  images de partage).
+
 ## Jetons (`src/styles.css`, en tête de fichier)
 
 | Groupe | Variables | Usage |
 | --- | --- | --- |
-| Police | `--font`, `--font-display` | Segoe UI Variable Text pour le texte, Display au-dessus de 20 px |
+| Police | `--font`, `--font-display` | Segoe UI Variable Text pour le texte ; Sora (police de marque, embarquée dans `src/assets/fonts`) pour les titres, valeurs et pourcentages de 20 px et plus |
 | Texte | `--text`, `--text-secondary`, `--text-tertiary` | Titres, descriptions, indications |
 | Couches | `--layer`, `--layer-raised`, `--layer-stroke`, `--layer-highlight`, `--divider`, `--subtle` | Cartes, séparateurs, fonds discrets (tuile, piste) |
 | Ombres | `--shadow-layer`, `--shadow-raised` | Carte posée, carte surélevée |
@@ -115,7 +126,7 @@ arrive avec un léger glissement (`.page-enter`), en réponse au clic.
 
 ### `src/components/ReportDevices.tsx` (section « Contribuer »)
 
-En bas de « Tous les appareils » : signaler un appareil que BatteryStack ne
+En bas de « Tous les appareils » : signaler un appareil que Voltine ne
 sait pas encore lire. L'en-tête porte une **balise** (tuile en pointillés
 d'accent dont les ondes s'allument pendant la recherche) et le seul bouton
 d'accent de l'écran (`.button.accent`, « Chercher »). Les résultats sont des

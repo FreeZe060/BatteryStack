@@ -54,6 +54,7 @@ import {
   Switch,
 } from "./components/controls";
 import { type LanguageChoice, useLang, useT } from "./i18n";
+import { BrandMark } from "./components/BrandMark";
 
 const INTERVALS = [30, 60, 300, 900];
 
@@ -298,7 +299,10 @@ export default function App() {
     <main className="app">
       <header className="header">
         <div>
-          <h1>BatteryStack</h1>
+          <h1 className="brand-title">
+            <BrandMark size={32} />
+            Voltine
+          </h1>
           <p className="subtitle" aria-live="polite">
             {t.summaryLine(devices.length, readAt && timeFormat.format(readAt))}
           </p>
