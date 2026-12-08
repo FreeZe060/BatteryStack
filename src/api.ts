@@ -30,7 +30,7 @@ export type KnownDevice = Device & {
 };
 
 /** Écrans de la fenêtre de réglages. */
-export type View = "reglages" | "appareils" | "comparer";
+export type View = "reglages" | "appareils" | "comparer" | "diagnostic";
 
 export type Settings = {
   pollIntervalSecs: number;
@@ -373,3 +373,57 @@ export const onPeekHidden = (cb: () => void): Promise<UnlistenFn> =>
   listen<null>("peek-hidden", () => cb());
 /** Hauteur du contenu, pour que Rust ajuste la fenêtre. */
 export const fitPeek = (height: number) => invoke<void>("peek_fit", { height });
+
+// ---------------------------------------------------------------------------
+// Diagnostic (src-tauri/src/diagnostic/)
+// ---------------------------------------------------------------------------
+
+/** Verdict sur la connexion : `learning` tant qu'il y a trop peu de lectures. */
+export type Quality = "learning" | "good" | "fair" | "poor";
+
+/** Qualité de connexion d'un appareil, mesurée depuis le lancement de l'appli. */
+export type LinkEntry = {
+  id: string;
+  name: string;
+  kind: DeviceKind;
+  connected: boolean;
+  /** Faux pour le Bluetooth et les manettes Xbox, lus dans Windows. */
+  timed: boolean;
+  medianMs: number | null;
+  p90Ms: number | null;
+  bestMs: number | null;
+  /** Derniers temps de réponse, du plus ancien au plus récent. */
+  recentMs: number[];
+  /** Décrochages des dernières 24 h. */
+  drops: number;
+  /** Secondes Unix. */
+  lastDrop: number | null;
+  misses: number;
+  reads: number;
+  slow: boolean;
+  jittery: boolean;
+  quality: Quality;
+};
+
+export type Wifi = { channel: number; band: "ghz24" | "ghz5" | "unknown" };
+
+/** Un conseil ; le texte est dans src/i18n.ts (`diagnostic.advice`). */
+export type Advice =
+  | { code: "wifi24"; channel: number; devices: string[] }
+  | { code: "closer"; devices: string[]; slowOnly: boolean }
+  | { code: "wifi24Calm"; channel: number }
+  | { code: "stable" }
+  | { code: "learning" };
+
+export type Diagnostic = {
+  /** Début des mesures (secondes Unix). */
+  since: number | null;
+  intervalSecs: number;
+  links: LinkEntry[];
+  /** `null` : pas de Wi-Fi connecté (câble Ethernet). */
+  wifi: Wifi | null;
+  overall: Quality;
+  advice: Advice[];
+};
+
+export const getDiagnostic = () => invoke<Diagnostic>("get_diagnostic");

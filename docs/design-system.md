@@ -148,6 +148,17 @@ lignes de `.known-list`, tuile en pointillés (appareil inconnu).
 - `.link-button` : lien discret sous un état vide (« Ton appareil n'est pas
   reconnu ? Signale-le »), qui ouvre l'écran sur cette section.
 
+### `src/Diagnostic.tsx` (écran « Diagnostic »)
+
+Écran secondaire (`#diagnostic`), ouvert par une `.nav-row` sous « Tous les
+appareils » ou par le menu du tray. Son élément phare est le **signal** de
+l'en-tête (`.diag-hero`) : quatre barres qui s'allument selon le verdict
+(4 stable, 2 instable, 1 fragile, balayage pendant l'analyse), dans une tuile
+teintée et un halo de la même couleur (`--diag`). Dessous, les conseils
+(`.diag-advice` : liseré gauche du ton, icône, étapes numérotées) puis une
+ligne par appareil (`.diag-row` : pastille de verdict, mini-courbe des temps de
+réponse avec les réponses lentes en orange).
+
 ### `src/Summary.tsx` (fenêtre « summary »)
 
 Le résumé ouvert par le raccourci clavier. Même page que les réglages,
