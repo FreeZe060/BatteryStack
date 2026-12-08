@@ -853,6 +853,26 @@ const fr = {
     dpiNow: (dpi: string) => `${dpi} DPI en ce moment`,
     dpiUnknown: "Souris endormie : bouge-la pour lire sa sensibilité",
     dpiStage: (dpi: string) => `Passer à ${dpi} DPI`,
+    headsetTitle: "Casque",
+    sidetone: "Retour de voix",
+    sidetoneHint: "T'entendre quand tu parles",
+    sidetoneLevel: "Volume du retour de voix",
+    autoOff: "Extinction auto",
+    autoOffHint: "Après ce délai sans son",
+    never: "Jamais",
+    minutes: (n: number) => `${n} min`,
+    voicePrompts: "Annonces vocales",
+    voicePromptsHint: "« Micro coupé », « Batterie faible »…",
+    emptyAt: "Vide vers",
+    fullAt: "Plein vers",
+    perCharge: "Par charge",
+    health: "Santé",
+    thisWeek: "Cette semaine",
+    /** « 6 h », « 3,2 j » : autonomie d'une charge, heures au départ. */
+    hoursOrDays: (hours: number) =>
+      hours >= 48
+        ? `${(hours / 24).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} j`
+        : `${Math.round(hours)} h`,
   },
 };
 
@@ -1626,6 +1646,25 @@ const en: Messages = {
     dpiNow: (dpi) => `${dpi} DPI right now`,
     dpiUnknown: "Mouse asleep: move it to read its sensitivity",
     dpiStage: (dpi) => `Switch to ${dpi} DPI`,
+    headsetTitle: "Headset",
+    sidetone: "Sidetone",
+    sidetoneHint: "Hear yourself when you talk",
+    sidetoneLevel: "Sidetone volume",
+    autoOff: "Auto power off",
+    autoOffHint: "After this long without sound",
+    never: "Never",
+    minutes: (n) => `${n} min`,
+    voicePrompts: "Voice prompts",
+    voicePromptsHint: "\"Mic muted\", \"Battery low\"…",
+    emptyAt: "Empty by",
+    fullAt: "Full by",
+    perCharge: "Per charge",
+    health: "Health",
+    thisWeek: "This week",
+    hoursOrDays: (hours) =>
+      hours >= 48
+        ? `${(hours / 24).toLocaleString("en-US", { maximumFractionDigits: 1 })} d`
+        : `${Math.round(hours)} h`,
   },
 };
 

@@ -9,7 +9,10 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   type Device,
+  type DeviceWeek,
   type Estimate,
+  type HeadsetPrefs,
+  type HealthView,
   type MicApp,
   type MicStatus,
   type Sample,
@@ -17,21 +20,25 @@ import {
   fitPeek,
   getDevices,
   getEstimates,
+  getHealth,
   getHistory,
   getMicStatus,
   getMouseDpi,
   getPeekDevice,
   getSettings,
+  getWeekReport,
   onDevicesUpdated,
   onPeekDevice,
   onPeekHidden,
   setAppMicMuted,
   setMouseDpi,
+  setHeadset,
   setMicMuted,
 } from "./api";
 import { BoltIcon, batteryLevel } from "./components/DeviceCard";
 import { Pictogram } from "./components/Pictogram";
 import { RollingNumber } from "./components/RollingNumber";
+import { Slider, Switch } from "./components/controls";
 import { type Messages, useT } from "./i18n";
 import { status } from "./Summary";
 import { invoke } from "@tauri-apps/api/core";
@@ -53,6 +60,8 @@ export default function Peek() {
   const [estimates, setEstimates] = useState<Record<string, Estimate>>({});
   const [history, setHistory] = useState<Record<string, Sample[]>>({});
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [health, setHealth] = useState<Record<string, HealthView>>({});
+  const [week, setWeek] = useState<DeviceWeek[]>([]);
   const [mic, setMic] = useState<MicStatus | null>(null);
   // Chaque ouverture rejoue l'entrée de la carte.
   const [opening, setOpening] = useState(0);
@@ -69,6 +78,12 @@ export default function Peek() {
       .then(setHistory)
       .catch(() => {});
     getSettings().then(setSettings);
+    getHealth()
+      .then(setHealth)
+      .catch(() => {});
+    getWeekReport()
+      .then(setWeek)
+      .catch(() => {});
   };
 
   useEffect(() => {
@@ -145,9 +160,19 @@ export default function Peek() {
               device={device}
               threshold={threshold}
             />
+            <Stats
+              t={t}
+              device={device}
+              estimate={estimates[device.id]}
+              health={health[device.id]}
+              week={week.find((w) => w.id === device.id)}
+            />
             {isHeadset && <MicPanel t={t} mic={mic} onChange={setMic} />}
             {device.source === "razer" && device.kind === "mouse" && visible && (
               <DpiPanel t={t} id={device.id} />
+            )}
+            {device.source === "hyperx" && settings?.headset && (
+              <HeadsetPanel t={t} prefs={settings.headset} onSaved={setSettings} />
             )}
             <button
               type="button"
@@ -300,6 +325,51 @@ function MiniChart(props: { t: Messages; samples: Sample[]; device: Device; thre
         <span>{t.peek.now}</span>
       </figcaption>
     </figure>
+  );
+}
+
+/**
+ * Trois chiffres clés sous la courbe, choisis parmi ce qu'on sait déjà :
+ * l'heure où l'appareil sera vide (ou plein), l'autonomie d'une charge,
+ * la santé de la batterie, l'usage de la semaine. Rien n'est calculé ici :
+ * tout vient des modules `estimate`, `health` et `report`.
+ */
+function Stats(props: {
+  t: Messages;
+  device: Device;
+  estimate?: Estimate;
+  health?: HealthView;
+  week?: DeviceWeek;
+}) {
+  const { t, estimate, health, week } = props;
+  const clock = new Intl.DateTimeFormat(t.locale, { hour: "2-digit", minute: "2-digit" });
+  const at = (minutes: number) => clock.format(new Date(Date.now() + minutes * 60_000));
+  const tiles: { value: string; label: string; tone?: string }[] = [];
+  if (estimate?.minutesToFull != null) {
+    tiles.push({ value: at(estimate.minutesToFull), label: t.peek.fullAt, tone: "good" });
+  } else if (estimate?.minutesLeft != null) {
+    tiles.push({ value: at(estimate.minutesLeft), label: t.peek.emptyAt });
+  }
+  if (health?.latestHours != null) {
+    tiles.push({ value: t.peek.hoursOrDays(health.latestHours), label: t.peek.perCharge });
+  }
+  if (health?.health != null) {
+    const tone = health.health >= 85 ? "good" : health.health >= 70 ? "warning" : "critical";
+    tiles.push({ value: t.percent(Math.round(health.health)), label: t.peek.health, tone });
+  }
+  if (week && week.usedHours > 0) {
+    tiles.push({ value: t.peek.hoursOrDays(week.usedHours), label: t.peek.thisWeek });
+  }
+  if (tiles.length === 0) return null;
+  return (
+    <dl className="peek-stats">
+      {tiles.slice(0, 3).map((tile) => (
+        <div key={tile.label} className={tile.tone ?? ""}>
+          <dt>{tile.label}</dt>
+          <dd>{tile.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -498,6 +568,104 @@ function DpiPanel(props: { t: Messages; id: string }) {
             {format(stage)}
           </button>
         ))}
+      </div>
+      {error && (
+        <p className="peek-hint peek-error" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** Extinction automatique proposée, en minutes (0 : jamais). */
+const AUTO_OFF = [0, 10, 20, 30, 60];
+
+/**
+ * Réglages du casque HyperX : retour de voix, extinction, annonces. Le
+ * casque ne sait pas les relire : on affiche la dernière valeur envoyée.
+ */
+function HeadsetPanel(props: {
+  t: Messages;
+  prefs: HeadsetPrefs;
+  onSaved: (settings: Settings) => void;
+}) {
+  const { t } = props;
+  const [draft, setDraft] = useState(props.prefs);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => setDraft(props.prefs), [props.prefs]);
+
+  const save = (next: HeadsetPrefs) => {
+    setDraft(next);
+    setHeadset(next)
+      .then((settings) => {
+        setError(null);
+        props.onSaved(settings);
+      })
+      .catch((e) => {
+        setError(String(e));
+        setDraft(props.prefs);
+      });
+  };
+
+  return (
+    <section className="peek-mic peek-headset">
+      <div className="peek-apps-title">{t.peek.headsetTitle}</div>
+      <div className="peek-setting">
+        <div className="peek-title">
+          <div className="peek-name">{t.peek.sidetone}</div>
+          <div className="peek-status">{t.peek.sidetoneHint}</div>
+        </div>
+        <Switch
+          label={t.peek.sidetone}
+          checked={draft.sidetone}
+          onChange={(sidetone) => save({ ...draft, sidetone })}
+        />
+      </div>
+      {draft.sidetone && (
+        <Slider
+          value={draft.sidetoneLevel}
+          min={0}
+          max={100}
+          step={5}
+          label={t.peek.sidetoneLevel}
+          valueText={t.percent(draft.sidetoneLevel)}
+          onInput={(sidetoneLevel) => setDraft({ ...draft, sidetoneLevel })}
+          onCommit={() => {
+            if (draft.sidetoneLevel !== props.prefs.sidetoneLevel) save(draft);
+          }}
+        />
+      )}
+      <div className="peek-setting">
+        <div className="peek-title">
+          <div className="peek-name">{t.peek.autoOff}</div>
+          <div className="peek-status">{t.peek.autoOffHint}</div>
+        </div>
+      </div>
+      <div className="peek-chips" role="radiogroup" aria-label={t.peek.autoOff}>
+        {AUTO_OFF.map((minutes) => (
+          <button
+            key={minutes}
+            type="button"
+            role="radio"
+            aria-checked={draft.autoOffMinutes === minutes}
+            className={draft.autoOffMinutes === minutes ? "on" : ""}
+            onClick={() => save({ ...draft, autoOffMinutes: minutes })}
+          >
+            {minutes === 0 ? t.peek.never : t.peek.minutes(minutes)}
+          </button>
+        ))}
+      </div>
+      <div className="peek-setting">
+        <div className="peek-title">
+          <div className="peek-name">{t.peek.voicePrompts}</div>
+          <div className="peek-status">{t.peek.voicePromptsHint}</div>
+        </div>
+        <Switch
+          label={t.peek.voicePrompts}
+          checked={draft.voicePrompts}
+          onChange={(voicePrompts) => save({ ...draft, voicePrompts })}
+        />
       </div>
       {error && (
         <p className="peek-hint peek-error" role="alert">

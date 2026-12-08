@@ -433,6 +433,24 @@ pub async fn set_mouse_dpi(id: String, dpi: u16) -> Result<u16, String> {
     .to_string())
 }
 
+/// Change les réglages du casque (pop-up de survol). On écrit d'abord au
+/// casque : s'il est éteint, rien n'est enregistré et l'erreur s'affiche.
+/// `async` : l'écriture HID se fait hors du thread principal.
+#[tauri::command]
+pub async fn set_headset(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    prefs: crate::headset::HeadsetPrefs,
+) -> Result<Settings, String> {
+    let mut settings = state.settings();
+    let prefs = prefs.sanitized();
+    crate::headset::write(&crate::headset::changes(&settings.headset, &prefs))?;
+    settings.headset = prefs;
+    settings::save(&app, &settings)?;
+    state.set_settings(settings.clone());
+    Ok(settings)
+}
+
 /// Ouvre Paramètres > Applications > Démarrage, pour couper le lancement
 /// automatique d'un logiciel de marque (écran « Diagnostic »). Adresse fixe :
 /// la page ne peut rien ouvrir d'autre.
