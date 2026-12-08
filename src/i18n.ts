@@ -730,7 +730,7 @@ const fr = {
     lan: {
       title: "Réseau local",
       description:
-        "Pour Home Assistant ou un autre appareil de la maison. Windows demandera d'autoriser BatteryStack dans le pare-feu, et chaque requête devra porter le jeton.",
+        "Pour Home Assistant ou un autre appareil de la maison. Windows demandera d'autoriser Voltine dans le pare-feu, et chaque requête devra porter le jeton.",
     },
     token: {
       title: "Jeton",
@@ -751,10 +751,10 @@ const fr = {
       script: "Script",
     },
     notes: {
-      rainmeter: "Colle-le dans BatteryStack.ini, puis Actualiser tout dans Rainmeter",
+      rainmeter: "Colle-le dans Voltine.ini, puis Actualiser tout dans Rainmeter",
       homeAssistant: "À ajouter dans configuration.yaml",
       homeAssistantLocal: "Home Assistant est sur un autre appareil ? Active d'abord Réseau local",
-      streamDeck: "Avec le plugin BatteryStack (joint à chaque Release), rien à copier",
+      streamDeck: "Avec le plugin Voltine (joint à chaque Release), rien à copier",
       script: "Dans PowerShell, ou tout outil qui sait lire une adresse web",
     },
   },
@@ -1526,7 +1526,7 @@ const en: Messages = {
     lan: {
       title: "Local network",
       description:
-        "For Home Assistant or another device at home. Windows will ask you to allow BatteryStack through the firewall, and every request must carry the token.",
+        "For Home Assistant or another device at home. Windows will ask you to allow Voltine through the firewall, and every request must carry the token.",
     },
     token: {
       title: "Token",
@@ -1547,10 +1547,10 @@ const en: Messages = {
       script: "Script",
     },
     notes: {
-      rainmeter: "Paste it into BatteryStack.ini, then Refresh all in Rainmeter",
+      rainmeter: "Paste it into Voltine.ini, then Refresh all in Rainmeter",
       homeAssistant: "Add it to configuration.yaml",
       homeAssistantLocal: "Home Assistant on another device? Turn on Local network first",
-      streamDeck: "With the BatteryStack plugin (attached to each release), nothing to copy",
+      streamDeck: "With the Voltine plugin (attached to each release), nothing to copy",
       script: "In PowerShell, or any tool that can read a web address",
     },
   },

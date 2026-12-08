@@ -1,16 +1,16 @@
-# BatteryStack for Stream Deck
+# Voltine for Stream Deck
 
-![Keys: mouse, low headset, charging controller, keyboard, device off, BatteryStack closed](keys.png)
+![Keys: mouse, low headset, charging controller, keyboard, device off, Voltine closed](keys.png)
 
-A **Battery** key for Stream Deck: the battery of one wireless device (or of the lowest one) with its pictogram, a big percentage and a color gauge. Red under the device's alert threshold, lightning bolt while charging, grayed out when the device is off, crossed-out plug when BatteryStack doesn't answer. Press the key to refresh.
+A **Battery** key for Stream Deck: the battery of one wireless device (or of the lowest one) with its pictogram, a big percentage and a color gauge. Red under the device's alert threshold, lightning bolt while charging, grayed out when the device is off, crossed-out plug when Voltine doesn't answer. Press the key to refresh.
 
-The plugin reads the [local API](../../docs/local-api.md) of the BatteryStack app on the same PC: nothing else to configure, no account, no internet.
+The plugin reads the [local API](../../docs/local-api.md) of the Voltine app on the same PC: nothing else to configure, no account, no internet.
 
 ## Install
 
-1. In BatteryStack, open **Settings > Integrations** and turn on **Local API**.
+1. In Voltine, open **Settings > Integrations** and turn on **Local API**.
 2. Download `fr.freeze060.batterystack.streamDeckPlugin` from the [latest release](https://github.com/FreeZe060/BatteryStack/releases/latest) and double-click it.
-3. Drag **BatteryStack > Battery** onto a key, then pick the device in the key settings (or keep **Lowest battery**).
+3. Drag **Voltine > Battery** onto a key, then pick the device in the key settings (or keep **Lowest battery**).
 
 Requires Stream Deck 7.1 or later on Windows.
 
@@ -20,7 +20,7 @@ Requires Stream Deck 7.1 or later on Windows.
 | --- | --- |
 | Device | one of your devices, or the lowest battery (devices that charge come last) |
 | Name | show the device name at the top of the key |
-| API port | only if you changed it in BatteryStack (22880 by default) |
+| API port | only if you changed it in Voltine (22880 by default) |
 
 ## Develop
 
@@ -46,4 +46,4 @@ The pictograms are the same as in the tray and the settings window (`src/compone
 
 ---
 
-**En français** : une touche « Batterie » qui affiche la batterie d'un appareil (ou du plus bas) lue dans BatteryStack. Active **Réglages > Intégrations > API locale** dans BatteryStack, installe `fr.freeze060.batterystack.streamDeckPlugin` depuis la dernière Release, puis glisse **BatteryStack > Batterie** sur une touche et choisis l'appareil.
+**En français** : une touche « Batterie » qui affiche la batterie d'un appareil (ou du plus bas) lue dans Voltine. Active **Réglages > Intégrations > API locale** dans Voltine, installe `fr.freeze060.batterystack.streamDeckPlugin` depuis la dernière Release, puis glisse **Voltine > Batterie** sur une touche et choisis l'appareil.
