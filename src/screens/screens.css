@@ -375,3 +375,44 @@
 .life-embedded > .section:first-of-type {
   margin-top: var(--space-4);
 }
+
+/* ---- Mini-fiches : résumé Ctrl+Alt+B et pop-up du widget --------------- */
+
+/* Bouton invisible qui couvre toute la ligne du résumé : un clic ouvre la
+   fiche. Il passe sous le texte (z-index) mais reçoit le clic et le focus. */
+.cell-open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: none;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.cell-open:hover {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.cell-open:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.cell > :not(.cell-open):not(.cell-fill) {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.peek-open {
+  align-self: center;
+  padding: 6px var(--space-3);
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.peek-open:hover {
+  background: var(--subtle);
+}
