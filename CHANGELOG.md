@@ -28,6 +28,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ### Modifié
 
+- Nouvelle interface organisée par appareil. La fenêtre s'ouvre sur « Mes appareils » : un bloc « À regarder » regroupe les alertes du moment (batterie faible, décharge inhabituelle), puis les appareils connectés, ceux hors ligne et trois chiffres de la semaine. Un clic sur un appareil ouvre sa fiche, avec un grand pourcentage, son temps restant et trois onglets : « Aperçu » (décharge inhabituelle, courbe, sa semaine), « Santé » (santé et garantie, records, énergie, comparaison, journal, revente, pièces) et « Réglages » (son seuil d'alerte, son icône dans la barre des tâches, l'oublier). Les réglages communs (alertes, widget, raccourcis, langue…) passent derrière l'icône en haut à droite. L'écran « Tous les appareils » est fondu dans l'accueil, et chaque écran a son adresse : F5 et le bouton précédent restent au même endroit.
 - Widget : un appareil qui s'éteint ou dont le dongle est débranché ne disparaît plus de la barre des tâches. Il garde sa place, avec son pictogramme estompé et un petit logo rouge « prise débranchée » à la place du pourcentage et de la jauge. Les pastilles suivent l'ordre dans lequel BatteryStack a découvert les appareils, pour que rien ne bouge quand l'un se déconnecte. « Oublier » ou « Masquer » retire la pastille.
 
 ### Corrigé
