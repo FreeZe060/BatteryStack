@@ -10,8 +10,10 @@ import {
   type Diagnostic as Report,
   type LinkEntry,
   type Quality,
+  type Software,
   type Wifi,
   getDiagnostic,
+  openStartupApps,
   refresh,
 } from "./api";
 import { BackIcon } from "./Devices";
@@ -81,6 +83,17 @@ function RouterIcon() {
       <path d="M7 14V9M17 14V9" />
       <path className="wave" d="M9 6.5a4.5 4.5 0 0 1 6 0M6.8 4.2a8 8 0 0 1 10.4 0" />
       <circle cx="7.5" cy="17" r="0.9" className="fill" />
+    </svg>
+  );
+}
+
+/** Fenêtre d'appli : les logiciels des marques. */
+function AppIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+      <rect x="3" y="4.5" width="18" height="15" rx="2.5" />
+      <path d="M3 8.5h18" />
+      <path className="wave" d="m9.5 12 5 5M14.5 12l-5 5" />
     </svg>
   );
 }
@@ -223,7 +236,49 @@ function LinkRow(props: { link: LinkEntry; index: number; now: Date }) {
   );
 }
 
-function AdviceCard(props: { advice: Advice; report: Report; index: number }) {
+function ExternalIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+      <path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3" />
+    </svg>
+  );
+}
+
+/** Monogramme d'un logiciel : deux lettres, faute de logo (marques déposées). */
+function monogram(name: string) {
+  const words = name.split(/\s+/).filter(Boolean);
+  return (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
+}
+
+function SoftwareRow(props: { app: Software; index: number }) {
+  const { app } = props;
+  const t = useT();
+  const s = t.diagnostic.software;
+  const devices = joinNames(t, app.devices);
+  const line = app.status === "noDevice" ? s.status.noDevice : s.status[app.status](devices);
+  return (
+    <li
+      className={`diag-row diag-app ${app.status}`}
+      style={{ "--i": Math.min(props.index, 6) } as CSSProperties}
+    >
+      <div className="known-tile diag-monogram" aria-hidden="true">
+        {monogram(app.name)}
+      </div>
+      <div className="known-text">
+        <div className="known-name">{app.name}</div>
+        <div className="known-meta">{line}</div>
+      </div>
+      <span className={`diag-pill ${app.status}`}>{s.pill[app.status]}</span>
+    </li>
+  );
+}
+
+function AdviceCard(props: {
+  advice: Advice;
+  report: Report;
+  index: number;
+  onError: (message: string) => void;
+}) {
   const { advice, report } = props;
   const t = useT();
   const a = t.diagnostic.advice;
@@ -237,7 +292,30 @@ function AdviceCard(props: { advice: Advice; report: Report; index: number }) {
   let title: string;
   let body: string;
   let steps: string[] = [];
+  let extra: ReactNode = null;
   switch (advice.code) {
+    case "software": {
+      tone = "warning";
+      icon = <AppIcon />;
+      title = a.software.title(advice.name);
+      body = a.software.body(advice.name, joinNames(t, advice.devices));
+      steps = a.software.steps(advice.name);
+      const tip = a.software.tips[advice.app];
+      extra = (
+        <div className="diag-advice-foot">
+          {tip && <p className="diag-tip">{tip}</p>}
+          <button
+            type="button"
+            className="button"
+            onClick={() => openStartupApps().catch(() => props.onError(a.software.startupFailed))}
+          >
+            {a.software.startup}
+            <ExternalIcon />
+          </button>
+        </div>
+      );
+      break;
+    }
     case "wifi24":
       tone = "warning";
       icon = <RouterIcon />;
@@ -287,6 +365,7 @@ function AdviceCard(props: { advice: Advice; report: Report; index: number }) {
           ))}
         </ol>
       )}
+      {extra}
     </article>
   );
 }
@@ -386,9 +465,33 @@ export default function Diagnostic(props: { onBack: () => void }) {
           <Section title={d.adviceSection}>
             <div className="diag-advice-list">
               {report.advice.map((advice, i) => (
-                <AdviceCard key={advice.code} advice={advice} report={report} index={i} />
+                <AdviceCard
+                  key={advice.code === "software" ? advice.app : advice.code}
+                  advice={advice}
+                  report={report}
+                  index={i}
+                  onError={setError}
+                />
               ))}
             </div>
+          </Section>
+
+          <Section title={d.software.section}>
+            {report.software.length === 0 ? (
+              <div className="card diag-none">
+                <CheckBadge />
+                <p>{d.software.none}</p>
+              </div>
+            ) : (
+              <>
+                <ul className="card known-list">
+                  {report.software.map((app, i) => (
+                    <SoftwareRow key={app.key} app={app} index={i} />
+                  ))}
+                </ul>
+                <p className="known-note">{d.software.note}</p>
+              </>
+            )}
           </Section>
 
           {report.links.length > 0 && (

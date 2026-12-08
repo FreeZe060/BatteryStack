@@ -590,7 +590,36 @@ const fr = {
       none: "Pas de Wi-Fi",
       hint24: "Même bande que tes dongles",
     },
+    software: {
+      section: "Logiciels des marques",
+      none: "Aucun logiciel de marque ne tourne : rien ne gêne la lecture des batteries.",
+      status: {
+        blocking: (devices: string) => `Bloque peut-être ${devices}`,
+        coexisting: (devices: string) => `Cohabite : la batterie de ${devices} est lue`,
+        noDevice: "Aucun appareil de la marque branché",
+      },
+      pill: { blocking: "À vérifier", coexisting: "Cohabite", noDevice: "Sans effet" },
+      note: "Les logiciels des marques parlent au même dongle que BatteryStack. La plupart cohabitent ; certains le gardent pour eux ou le questionnent en même temps.",
+    },
     advice: {
+      software: {
+        title: (name: string) => `${name} bloque peut-être la lecture`,
+        body: (name: string, devices: string) =>
+          `${devices} est branché, mais aucune batterie n'en sort pendant que ${name} tourne. Les deux interrogent le même dongle. À moins que l'appareil soit simplement éteint.`,
+        steps: (name: string) => [
+          `Quitte ${name} : clic droit sur son icône dans la zone de notification, puis Quitter.`,
+          "Clique sur Analyser : si la batterie apparaît, c'était bien lui.",
+          `Pour de bon, coupe le lancement de ${name} au démarrage et ouvre-le seulement pour régler ton appareil.`,
+        ],
+        tips: {
+          synapse:
+            "Synapse 4 laisse des processus RazerAppEngine en arrière-plan : vérifie dans le Gestionnaire des tâches qu'il n'en reste plus.",
+          icue: "iCUE garde la main sur les appareils Corsair tant que son service tourne : quitte aussi « Corsair Service » si la batterie ne revient pas.",
+          ghub: "G HUB relance son agent tout seul : quitte-le depuis la zone de notification plutôt que de fermer sa fenêtre.",
+        } as Record<string, string>,
+        startup: "Applis au démarrage",
+        startupFailed: "Les Paramètres ne se sont pas ouverts.",
+      },
       wifi24: {
         title: (many: boolean): string =>
           many
@@ -1284,7 +1313,36 @@ const en: Messages = {
       none: "No Wi-Fi",
       hint24: "Same band as your dongles",
     },
+    software: {
+      section: "Brand software",
+      none: "No brand software is running: nothing gets in the way of battery readings.",
+      status: {
+        blocking: (devices) => `May be blocking ${devices}`,
+        coexisting: (devices) => `Gets along: ${devices} battery is read`,
+        noDevice: "No device of this brand plugged in",
+      },
+      pill: { blocking: "Check", coexisting: "Gets along", noDevice: "No effect" },
+      note: "Brand software talks to the same dongle as BatteryStack. Most get along; some keep it to themselves or query it at the same time.",
+    },
     advice: {
+      software: {
+        title: (name) => `${name} may be blocking the reading`,
+        body: (name, devices) =>
+          `${devices} is plugged in, but no battery comes out of it while ${name} is running. Both query the same dongle. Unless the device is simply off.`,
+        steps: (name) => [
+          `Quit ${name}: right-click its icon in the notification area, then Quit.`,
+          "Click Analyze: if the battery shows up, that was it.",
+          `For good, stop ${name} from starting with Windows and open it only to configure your device.`,
+        ],
+        tips: {
+          synapse:
+            "Synapse 4 leaves RazerAppEngine processes in the background: check Task Manager that none are left.",
+          icue: "iCUE keeps hold of Corsair devices while its service runs: also quit \"Corsair Service\" if the battery doesn't come back.",
+          ghub: "G HUB restarts its agent on its own: quit it from the notification area rather than closing its window.",
+        },
+        startup: "Startup apps",
+        startupFailed: "Settings did not open.",
+      },
       wifi24: {
         title: (many) =>
           many

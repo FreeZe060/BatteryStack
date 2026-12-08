@@ -1,19 +1,22 @@
 //! Écran « Diagnostic » : pourquoi un appareil décroche ou n'est pas lu.
 //!
 //! - `link.rs` : qualité de connexion (décrochages, temps de réponse) ;
-//! - `wifi.rs` : bande du Wi-Fi, qui partage les 2,4 GHz des dongles.
+//! - `wifi.rs` : bande du Wi-Fi, qui partage les 2,4 GHz des dongles ;
+//! - `software.rs` : logiciels des marques qui bloquent la lecture.
 //!
 //! Ce fichier assemble le tout et en tire des conseils. La logique est pure
 //! (testée sur Linux) ; seuls `wifi::current` et [`user_active`] parlent à
 //! Windows.
 
 pub mod link;
+pub mod software;
 pub mod wifi;
 
 use crate::known::KnownDeviceView;
 use crate::sources::DeviceKind;
 use link::{LinkView, Quality};
 use serde::Serialize;
+use software::{SoftwareView, Status};
 use wifi::{Band, Wifi};
 
 /// Un appareil suivi, avec son nom pour l'affichage.
@@ -35,6 +38,14 @@ pub struct LinkEntry {
     rename_all_fields = "camelCase"
 )]
 pub enum Advice {
+    /// Le logiciel d'une marque tourne, son dongle est branché et aucune
+    /// batterie n'en sort : le quitter pour vérifier. `app` : clé de
+    /// `software::APPS`.
+    Software {
+        app: String,
+        name: String,
+        devices: Vec<String>,
+    },
     /// Décrochages ou lenteur, et le PC est en Wi-Fi 2,4 GHz : même bande
     /// que les dongles. Rapprocher le dongle, ou passer le Wi-Fi en 5 GHz.
     Wifi24 { channel: u32, devices: Vec<String> },
@@ -64,6 +75,8 @@ pub struct Diagnostic {
     pub wifi: Option<Wifi>,
     /// Verdict global : le pire des appareils connectés.
     pub overall: Quality,
+    /// Logiciels des marques en cours d'exécution.
+    pub software: Vec<SoftwareView>,
     pub advice: Vec<Advice>,
 }
 
@@ -72,6 +85,7 @@ pub fn build(
     views: Vec<LinkView>,
     known: &[KnownDeviceView],
     wifi: Option<Wifi>,
+    software: Vec<SoftwareView>,
     since: Option<u64>,
     interval_secs: u64,
 ) -> Diagnostic {
@@ -87,15 +101,38 @@ pub fn build(
         })
         .collect();
     let overall = overall(&links);
-    let advice = advise(&links, wifi);
+    let advice = merge_advice(&software, advise(&links, wifi));
     Diagnostic {
         since,
         interval_secs,
         links,
         wifi,
         overall,
+        software,
         advice,
     }
+}
+
+/// Les conseils des logiciels qui bloquent passent devant ceux de la
+/// connexion. « Rien à corriger » serait faux si un logiciel bloque une
+/// lecture : on le retire alors.
+fn merge_advice(software: &[SoftwareView], connection: Vec<Advice>) -> Vec<Advice> {
+    let mut advice: Vec<Advice> = software
+        .iter()
+        .filter(|s| s.status == Status::Blocking)
+        .map(|s| Advice::Software {
+            app: s.key.to_string(),
+            name: s.name.to_string(),
+            devices: s.devices.clone(),
+        })
+        .collect();
+    let blocked = !advice.is_empty();
+    advice.extend(
+        connection
+            .into_iter()
+            .filter(|a| !(blocked && matches!(a, Advice::Stable | Advice::Learning))),
+    );
+    advice
 }
 
 /// Le pire verdict des appareils connectés. Un seul appareil qui apprend
@@ -177,7 +214,8 @@ pub fn user_active() -> bool {
 }
 
 /// Un diagnostic inventé pour le mode démo : une souris stable, un casque
-/// qui a décroché deux fois, un Wi-Fi en 2,4 GHz.
+/// qui a décroché deux fois, un Wi-Fi en 2,4 GHz, Synapse qui cohabite et
+/// iCUE qui bloque un casque Corsair.
 pub fn demo(known: &[KnownDeviceView], now: u64) -> Diagnostic {
     let mut tracker = link::LinkTracker::default();
     let start = now - 50 * 60;
@@ -217,6 +255,22 @@ pub fn demo(known: &[KnownDeviceView], now: u64) -> Diagnostic {
             channel: 6,
             band: Band::Ghz24,
         }),
+        software::detect(
+            &["RazerAppEngine.exe".into(), "iCUE.exe".into()],
+            &[
+                software::Plugged {
+                    vid: 0x1532,
+                    pid: 0x00e8,
+                    name: "Razer Naga V3 Pro".into(),
+                },
+                software::Plugged {
+                    vid: 0x1b1c,
+                    pid: 0x0a14,
+                    name: "Corsair Void RGB Elite".into(),
+                },
+            ],
+            &["razer"],
+        ),
         Some(start),
         60,
     )
@@ -342,5 +396,46 @@ mod tests {
         assert_eq!(json, r#"{"code":"closer","devices":["a"],"slowOnly":true}"#);
         let json = serde_json::to_string(&Advice::Wifi24Calm { channel: 1 }).unwrap();
         assert_eq!(json, r#"{"code":"wifi24Calm","channel":1}"#);
+    }
+
+    fn blocking_synapse() -> Vec<SoftwareView> {
+        software::detect(
+            &["RazerAppEngine.exe".into()],
+            &[software::Plugged {
+                vid: 0x1532,
+                pid: 0x00e8,
+                name: "Razer Naga V3 Pro".into(),
+            }],
+            &[],
+        )
+    }
+
+    #[test]
+    fn un_logiciel_qui_bloque_passe_en_premier() {
+        let d = build(Vec::new(), &[], WIFI_24, blocking_synapse(), None, 60);
+        assert_eq!(
+            d.advice,
+            vec![Advice::Software {
+                app: "synapse".into(),
+                name: "Razer Synapse".into(),
+                devices: vec!["Razer Naga V3 Pro".into()],
+            }]
+        );
+    }
+
+    #[test]
+    fn pas_de_rien_a_corriger_quand_un_logiciel_bloque() {
+        let advice = merge_advice(
+            &blocking_synapse(),
+            vec![Advice::Stable, Advice::Wifi24Calm { channel: 6 }],
+        );
+        assert_eq!(advice.len(), 2);
+        assert!(matches!(advice[0], Advice::Software { .. }));
+        assert_eq!(advice[1], Advice::Wifi24Calm { channel: 6 });
+        // Sans logiciel qui bloque, rien ne change.
+        assert_eq!(
+            merge_advice(&[], vec![Advice::Stable]),
+            vec![Advice::Stable]
+        );
     }
 }
