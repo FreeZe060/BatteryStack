@@ -72,6 +72,11 @@ const fr = {
     title: "Signaler un appareil",
     back: "Retour",
   },
+  /** Pop-up du widget et résumé Ctrl+Alt+B : mini-fiches. */
+  mini: {
+    openDevice: "Ouvrir la fiche",
+    openLabel: (name: string) => `Ouvrir la fiche de ${name}`,
+  },
 };
 
 type ScreensMessages = typeof fr;
@@ -140,6 +145,10 @@ const en: ScreensMessages = {
   report: {
     title: "Report a device",
     back: "Back",
+  },
+  mini: {
+    openDevice: "Open device page",
+    openLabel: (name) => `Open the page for ${name}`,
   },
 };
 

@@ -104,9 +104,22 @@ fn base_builder(app: &AppHandle, id: &str) -> tauri::Result<TrayIconBuilder<taur
                 ..
             } = event
             {
-                crate::window::open_settings(tray.app_handle());
+                // L'icône d'un appareil ouvre sa fiche ; l'icône principale, l'accueil.
+                let app = tray.app_handle();
+                match device_of_icon(app, tray.id().as_ref()) {
+                    Some(id) => crate::window::open_device(app, &id),
+                    None => crate::window::open_settings(app),
+                }
             }
         }))
+}
+
+/// Appareil affiché par l'icône `slot-<i>`, s'il y en a un.
+fn device_of_icon(app: &AppHandle, icon_id: &str) -> Option<String> {
+    let index: usize = icon_id.strip_prefix("slot-")?.parse().ok()?;
+    let state = app.try_state::<TraySlots>()?;
+    let slots = state.inner.lock().unwrap();
+    slots.assigned.get(index).cloned()
 }
 
 /// Menu clic droit, dans la langue active. Chaque icône a son propre menu
@@ -123,7 +136,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let devices = MenuItem::with_id(
         app,
         "devices",
-        tr("Tous les appareils…", "All devices…"),
+        tr("Mes appareils…", "My devices…"),
         true,
         None::<&str>,
     )?;

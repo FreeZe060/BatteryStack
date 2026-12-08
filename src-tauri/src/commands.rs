@@ -103,6 +103,15 @@ pub async fn open_settings(app: AppHandle) {
     crate::window::open_settings(&app);
 }
 
+/// Le résumé ou la pop-up du widget ouvre la fiche d'un appareil.
+/// `async` pour la même raison que `open_settings`.
+#[tauri::command]
+pub async fn open_device(app: AppHandle, id: String) {
+    summary::close(&app);
+    crate::peek::dismiss(&app);
+    crate::window::open_device(&app, &id);
+}
+
 /// Le résumé se ferme (touche Échap).
 #[tauri::command]
 pub fn close_summary(app: AppHandle) {
