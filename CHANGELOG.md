@@ -9,6 +9,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ### Modifié
 
+- La fenêtre ne relit plus que les données de l'écran ouvert à chaque lecture des batteries (par exemple la courbe et la semaine dans l'onglet « Aperçu »), au lieu des 9 registres à chaque fois. Changer d'écran charge ce qui lui manque.
 - BatteryStack devient **Voltine**, avec une nouvelle identité : logo en gélule-pile qui se remplit (mandarine et grenadine), police de marque Outfit embarquée pour les titres, les valeurs et les pourcentages (le texte reste en Segoe UI Variable), accent brique en thème clair et mandarine en thème sombre. Le nom change dans l'infobulle et le menu du tray, les fenêtres, le widget, les rapports d'état, le README et le site. Les réglages, l'historique et le lancement au démarrage ne bougent pas ; le nom de l'installateur et du dossier d'installation suivra dans une mise à jour à part.
 
 ### Ajouté
