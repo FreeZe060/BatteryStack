@@ -316,11 +316,20 @@ pub async fn get_diagnostic(app: AppHandle) -> Diagnostic {
     #[cfg(not(windows))]
     let plugged = Vec::new();
     let software = diag::software::detect(&diag::software::processes(), &plugged, &read_sources);
+    // Emplacement des dongles : hub, façade, voisins.
+    #[cfg(windows)]
+    let placement = diag::placement::windows::ports()
+        .into_iter()
+        .map(diag::placement::view)
+        .collect();
+    #[cfg(not(windows))]
+    let placement = Vec::new();
     diag::build(
         links,
         &known,
         diag::wifi::current(),
         software,
+        placement,
         since,
         state.settings().poll_interval_secs,
     )

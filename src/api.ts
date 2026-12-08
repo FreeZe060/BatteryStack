@@ -408,7 +408,28 @@ export type LinkEntry = {
 export type Wifi = { channel: number; band: "ghz24" | "ghz5" | "unknown" };
 
 /** Un conseil ; le texte est dans src/i18n.ts (`diagnostic.advice`). */
+/** Défaut d'emplacement d'un dongle (voir diagnostic/placement.rs). */
+export type PlacementIssue =
+  | { code: "crowdedHub"; count: number; heavy: string[] }
+  | { code: "frontPanel" }
+  | { code: "nextToStorage"; names: string[] };
+
+export type Panel = "front" | "back" | "side" | "top" | "unknown";
+
+export type NeighborKind = "storage" | "camera" | "audio" | "hub" | "other";
+
+export type Placement = {
+  name: string;
+  /** Branché sur un hub ajouté plutôt que directement sur le PC. */
+  onHub: boolean;
+  hubName: string | null;
+  neighbors: { name: string; kind: NeighborKind }[];
+  panel: Panel;
+  issues: PlacementIssue[];
+};
+
 export type Advice =
+  | { code: "placement"; dongle: string; issue: PlacementIssue }
   | { code: "software"; app: string; name: string; devices: string[] }
   | { code: "wifi24"; channel: number; devices: string[] }
   | { code: "closer"; devices: string[]; slowOnly: boolean }
@@ -438,6 +459,8 @@ export type Diagnostic = {
   overall: Quality;
   /** Logiciels des marques en cours d'exécution. */
   software: Software[];
+  /** Emplacement de chaque dongle lisible branché. */
+  placement: Placement[];
   advice: Advice[];
 };
 
