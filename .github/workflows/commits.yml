@@ -1,7 +1,8 @@
 name: Commits
 
 # Vérifie que chaque commit d'une pull request suit la convention
-# décrite dans CONTRIBUTING.md (Conventional Commits en français).
+# décrite dans CONTRIBUTING.md (Conventional Commits en français)
+# et qu'aucun commit, fusions comprises, n'est signé par un assistant IA.
 on:
   pull_request:
 
@@ -37,4 +38,34 @@ jobs:
               status=1
             fi
           done < <(git rev-list --no-merges "$BASE..$HEAD")
+          exit $status
+
+  identite:
+    name: Identité des commits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Refuser les auteurs et committers d'assistants IA
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          interdit='claude|anthropic|copilot|openai|chatgpt|gemini'
+          status=0
+          while IFS='|' read -r sha author committer; do
+            if printf '%s\n%s' "$author" "$committer" | grep -qiE "$interdit"; then
+              echo "::error::$sha : identité refusée (auteur : $author, committer : $committer)"
+              status=1
+            fi
+            if git log -1 --format=%B "$sha" | grep -qiE "co-authored-by:.*($interdit)|generated with|claude\.ai/code"; then
+              echo "::error::$sha : mention d'un assistant IA dans le message"
+              status=1
+            fi
+          done < <(git log --format='%h|%an <%ae>|%cn <%ce>' "$BASE..$HEAD")
+          if [ "$status" -ne 0 ]; then
+            echo "Corriger avec : git -c user.name='Tim Vannson' -c user.email='118484751+FreeZe060@users.noreply.github.com' commit --amend --reset-author --no-edit"
+          fi
           exit $status
