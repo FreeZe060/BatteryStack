@@ -457,9 +457,25 @@ function MicPanel(props: {
           ))}
         </ul>
       )}
+      {linkedPairs(mic.apps).map(([a, b]) => (
+        <p key={`${a}|${b}`} className="peek-hint">
+          {t.peek.linkedHint(a, b)}
+        </p>
+      ))}
       {mic.muted && <p className="peek-hint">{t.peek.mutedHint}</p>}
     </section>
   );
+}
+
+/** Paires d'applis que Windows coupe ensemble, chacune une seule fois. */
+function linkedPairs(apps: MicApp[]): [string, string][] {
+  const pairs: [string, string][] = [];
+  for (const app of apps) {
+    for (const other of app.linked ?? []) {
+      if (app.name < other) pairs.push([app.name, other]);
+    }
+  }
+  return pairs;
 }
 
 /** « Micro (HyperX Cloud Alpha Wireless) » → « HyperX Cloud Alpha Wireless » :
