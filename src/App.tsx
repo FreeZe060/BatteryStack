@@ -237,6 +237,7 @@ export default function App() {
           update={update}
           autostart={autostart}
           onAutostart={toggleAutostart}
+          devices={devices}
           error={error}
         />
       );

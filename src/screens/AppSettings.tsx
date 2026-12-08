@@ -1,7 +1,8 @@
 // Réglages de l'appli : ce qui vaut pour tous les appareils (alertes, widget,
 // raccourcis, langue…). Ce qui ne concerne qu'un appareil est dans sa fiche.
 import { useState } from "react";
-import type { Settings } from "../api";
+import type { Device, Settings } from "../api";
+import { Integrations } from "../components/Integrations";
 import { ShortcutField } from "../components/ShortcutField";
 import { VoiceButton } from "../components/VoiceButton";
 import { WidgetThemePicker } from "../components/WidgetThemePicker";
@@ -28,6 +29,8 @@ export default function AppSettings(props: {
   update: (patch: Partial<Settings>) => void;
   autostart: boolean;
   onAutostart: (on: boolean) => void;
+  /** Appareils connectés, pour l'aperçu des intégrations. */
+  devices: Device[];
   error: string | null;
 }) {
   const { settings, update } = props;
@@ -251,6 +254,14 @@ export default function AppSettings(props: {
             }
           />
         </div>
+      </Section>
+
+      <Section title={t.sections.integrations}>
+        <Integrations
+          settings={settings}
+          devices={props.devices.filter((d) => !settings.hiddenDevices.includes(d.id))}
+          update={update}
+        />
       </Section>
     </main>
   );
