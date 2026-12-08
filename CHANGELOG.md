@@ -9,7 +9,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ### Modifié
 
-- BatteryStack devient **Voltine**, avec une nouvelle identité : logo en forme de V-jauge (menthe et lagon), police de marque Sora embarquée pour les titres, les valeurs et les pourcentages (le texte reste en Segoe UI Variable), accent sarcelle en thème clair et menthe en thème sombre. Le nom change dans l'infobulle et le menu du tray, les fenêtres, le widget, les rapports d'état, le README et le site. Les réglages, l'historique et le lancement au démarrage ne bougent pas ; le nom de l'installateur et du dossier d'installation suivra dans une mise à jour à part.
+- BatteryStack devient **Voltine**, avec une nouvelle identité : logo en gélule-pile qui se remplit (mandarine et grenadine), police de marque Outfit embarquée pour les titres, les valeurs et les pourcentages (le texte reste en Segoe UI Variable), accent brique en thème clair et mandarine en thème sombre. Le nom change dans l'infobulle et le menu du tray, les fenêtres, le widget, les rapports d'état, le README et le site. Les réglages, l'historique et le lancement au démarrage ne bougent pas ; le nom de l'installateur et du dossier d'installation suivra dans une mise à jour à part.
 
 ### Ajouté
 

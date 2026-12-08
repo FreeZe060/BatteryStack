@@ -14,22 +14,22 @@
 /* Jetons (tokens)                                                          */
 /* ------------------------------------------------------------------------ */
 
-/* Sora, police de marque de Voltine (SIL Open Font License 1.1, voir
+/* Outfit, police de marque de Voltine (SIL Open Font License 1.1, voir
    src/assets/fonts/OFL.txt). Embarquée : aucun appel réseau. */
 @font-face {
-  font-family: "Sora";
+  font-family: "Outfit";
   font-style: normal;
   font-weight: 100 800;
   font-display: swap;
-  src: url("./assets/fonts/sora-latin-variable.woff2") format("woff2-variations");
+  src: url("./assets/fonts/outfit-latin-variable.woff2") format("woff2-variations");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: "Sora";
+  font-family: "Outfit";
   font-style: normal;
   font-weight: 100 800;
   font-display: swap;
-  src: url("./assets/fonts/sora-latin-ext-variable.woff2") format("woff2-variations");
+  src: url("./assets/fonts/outfit-latin-ext-variable.woff2") format("woff2-variations");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
@@ -37,10 +37,10 @@
   color-scheme: light dark;
 
   /* Typographie : la police système de Windows 11 pour le texte (l'appli
-     reste native), Sora, la police de marque de Voltine, pour les titres,
+     reste native), Outfit, la police de marque de Voltine, pour les titres,
      les valeurs et les pourcentages (20 px et plus). */
   --font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-  --font-display: "Sora", "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI",
+  --font-display: "Outfit", "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI",
     system-ui, sans-serif;
 
   /* Fond opaque quand Mica n'est pas là (Windows 10, navigateur). */
@@ -69,9 +69,9 @@
   --control-stroke: rgb(0 0 0 / 0.06);
   --control-stroke-bottom: rgb(0 0 0 / 0.16);
   --control-strong: rgb(0 0 0 / 0.45); /* bord d'un interrupteur éteint */
-  /* Accent de marque Voltine : sarcelle en clair, menthe en sombre. */
-  --accent: #0b7a72;
-  --accent-hover: #0c8077;
+  /* Accent de marque Voltine : brique en clair, mandarine en sombre. */
+  --accent: #c2410c;
+  --accent-hover: #b83a0a;
   --on-accent: #ffffff;
   --focus: #1b1b1b;
 
@@ -131,9 +131,9 @@
     --control-stroke: rgb(255 255 255 / 0.07);
     --control-stroke-bottom: rgb(255 255 255 / 0.04);
     --control-strong: rgb(255 255 255 / 0.6);
-    --accent: #3bf0b4;
-    --accent-hover: #5cf3c3;
-    --on-accent: #002117;
+    --accent: #ff9a4d;
+    --accent-hover: #ffb27a;
+    --on-accent: #2a1b3d;
     --focus: #ffffff;
 
     --good: #6ccb5f;
@@ -241,7 +241,7 @@ h1 {
 .brand-mark {
   flex: none;
   border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(31, 168, 240, 0.25);
+  box-shadow: 0 2px 8px rgba(255, 94, 122, 0.25);
 }
 
 .subtitle {
