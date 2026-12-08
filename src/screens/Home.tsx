@@ -2,6 +2,7 @@
 // appareil. Un clic sur un appareil ouvre sa fiche (DevicePage.tsx), où se
 // trouve tout ce qui le concerne. Les réglages communs sont derrière l'icône
 // en haut à droite (AppSettings.tsx).
+import type { ReactNode } from "react";
 import type { Device } from "../api";
 import {
   BatteryGauge,
@@ -167,6 +168,8 @@ export default function Home(props: {
   refreshing: boolean;
   onRefresh: () => void;
   error: string | null;
+  /** Carte de la découverte (observation en cours, récap prêt). */
+  banner?: ReactNode;
 }) {
   const { data } = props;
   const t = useT();
@@ -214,6 +217,8 @@ export default function Home(props: {
           <strong>{t.saveFailed}</strong> {props.error}
         </div>
       )}
+
+      {props.banner}
 
       <Attention data={data} />
 

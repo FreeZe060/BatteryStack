@@ -11,6 +11,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Découverte automatique : au premier lancement, l'écran « Bienvenue » montre les appareils au fur et à mesure qu'ils sont reconnus (et signale ceux qui sont branchés mais pas encore lus). Pendant 3 jours, BatteryStack observe les sessions et la vitesse de décharge de chaque appareil, puis choisit son seuil d'alerte : ce que coûte une session type, plus 20 % de marge (entre 5 et 40 %). Un seuil réglé à la main n'est jamais écrasé. Une notification annonce le récap : stats d'usage, seuil choisi et sa raison, réglage en un geste. « Relancer la découverte » dans Général recommence sur l'historique déjà là. Les utilisateurs existants reçoivent le récap sans l'écran de bienvenue (`onboarding.json`).
 - Sensibilité des souris Razer dans la pop-up de survol : la valeur actuelle est relue dans la souris, et cinq paliers (400 à 6 400 DPI) la changent en un clic.
 - Réglages du casque HyperX dans la pop-up de survol : retour de voix (avec son volume), extinction automatique (jamais, 10, 20, 30 ou 60 min) et annonces vocales. Le casque ne sait pas relire ces réglages : Voltine affiche la dernière valeur envoyée, et prévient si le casque est éteint.
 - Chiffres clés dans la pop-up de survol : sous la courbe, trois tuiles parmi l'heure où l'appareil sera vide (ou plein s'il charge), l'autonomie d'une charge, la santé de la batterie et l'usage de la semaine.

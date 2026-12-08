@@ -5,6 +5,7 @@ import {
   type HealthView,
   type Estimate,
   type KnownDevice,
+  type Onboarding,
   type RecordsReport,
   type Sample,
   type Settings,
@@ -23,6 +24,11 @@ import {
   type Anomaly,
   getHistory,
   getKnownDevices,
+  getOnboarding,
+  onOnboardingUpdated,
+  onboardingFinish,
+  onboardingRestart,
+  onboardingWelcome,
   getRecords,
   getSettings,
   getWeekReport,
@@ -34,6 +40,7 @@ import {
 } from "./api";
 import Compare from "./Compare";
 import Diagnostic from "./Diagnostic";
+import { DiscoveryCard, Recap, RestartRow, Welcome } from "./Onboarding";
 import { useT } from "./i18n";
 import { type Route, navigate, parseHash, useRoute } from "./router";
 import AppSettings from "./screens/AppSettings";
@@ -66,6 +73,11 @@ export default function App() {
   const [known, setKnown] = useState<KnownDevice[]>([]);
   // Heure de référence des « vu il y a… », avancée chaque minute.
   const [now, setNow] = useState(() => new Date());
+  // Découverte au premier lancement (bienvenue, observation, récap).
+  const [onboarding, setOnboarding] = useState<Onboarding | null>(null);
+  const [restarting, setRestarting] = useState(false);
+  // Une première lecture est arrivée : l'écran de bienvenue arrête de chercher.
+  const [read, setRead] = useState(false);
 
   // Lecteurs de chaque registre (voir src/screens/needs.ts).
   const loaders: Record<Dataset, () => Promise<void>> = {
@@ -91,6 +103,7 @@ export default function App() {
     const receive = (list: Device[]) => {
       setDevices(list);
       setReadAt(new Date());
+      if (list.length > 0) setRead(true);
       setRefreshing(false);
       // Une nouvelle lecture a pu changer la courbe, la santé, le temps
       // restant… : on relit seulement ce que l'écran ouvert affiche.
@@ -102,6 +115,18 @@ export default function App() {
     getAutostart()
       .then(setAutostart)
       .catch(() => setAutostart(false));
+    const loadOnboarding = () =>
+      getOnboarding()
+        .then(setOnboarding)
+        .catch(() => {});
+    loadOnboarding();
+    // Récap prêt : les seuils ont changé côté Rust.
+    const unlistenOnboarding = onOnboardingUpdated(() => {
+      loadOnboarding();
+      getSettings().then(setSettings).catch(() => {});
+    });
+    // Sans appareil, la bienvenue ne cherche pas indéfiniment.
+    const searching = window.setTimeout(() => setRead(true), 6000);
     const unlisten = onDevicesUpdated(receive);
     // Menu du tray « Tous les appareils… » ou « Réglages… », fenêtre déjà ouverte.
     const unlistenView = onShowView((view) => navigate(routeOfView(view)));
@@ -109,7 +134,9 @@ export default function App() {
     return () => {
       unlisten.then((stop) => stop());
       unlistenView.then((stop) => stop());
+      unlistenOnboarding.then((stop) => stop());
       window.clearInterval(tick);
+      window.clearTimeout(searching);
     };
   }, []);
 
@@ -220,6 +247,57 @@ export default function App() {
     forget,
   };
 
+  const restartDiscovery = async () => {
+    setRestarting(true);
+    try {
+      const next = await onboardingRestart();
+      setOnboarding(next);
+      setSettings(await getSettings());
+      if (next.stage === "ready") navigate({ screen: "recap" });
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setRestarting(false);
+    }
+  };
+
+  switch (route.screen) {
+    case "bienvenue":
+      if (!onboarding) break;
+      return (
+        <Welcome
+          devices={devices}
+          read={read}
+          autostart={autostart}
+          onAutostart={toggleAutostart}
+          learnDays={onboarding.learnDays}
+          onReport={() => navigate({ screen: "signaler" })}
+          onDone={(skip) => {
+            onboardingWelcome(skip)
+              .then(setOnboarding)
+              .catch((e) => setError(String(e)));
+            navigate({ screen: "accueil" }, true);
+          }}
+        />
+      );
+    case "recap":
+      if (!onboarding) break;
+      return (
+        <Recap
+          onboarding={onboarding}
+          settings={settings}
+          onThreshold={setDeviceThreshold}
+          onBack={() => navigate({ screen: "accueil" })}
+          onDone={() => {
+            onboardingFinish()
+              .then(setOnboarding)
+              .catch((e) => setError(String(e)));
+            navigate({ screen: "accueil" }, true);
+          }}
+        />
+      );
+  }
+
   switch (route.screen) {
     case "appareil":
       return <DevicePage id={route.id} tab={route.tab} data={data} actions={actions} />;
@@ -232,6 +310,7 @@ export default function App() {
           onAutostart={toggleAutostart}
           devices={devices}
           error={error}
+          generalExtra={<RestartRow onRestart={restartDiscovery} busy={restarting} />}
         />
       );
     case "comparer":
@@ -248,6 +327,15 @@ export default function App() {
           refreshing={refreshing}
           onRefresh={onRefresh}
           error={error}
+          banner={
+            onboarding && (
+              <DiscoveryCard
+                onboarding={onboarding}
+                now={now}
+                onOpenRecap={() => navigate({ screen: "recap" })}
+              />
+            )
+          }
         />
       );
   }

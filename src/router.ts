@@ -14,7 +14,10 @@ export type Route =
   | { screen: "reglages" }
   | { screen: "comparer" }
   | { screen: "diagnostic" }
-  | { screen: "signaler" };
+  | { screen: "signaler" }
+  // Découverte au premier lancement (voir src/Onboarding.tsx).
+  | { screen: "bienvenue" }
+  | { screen: "recap" };
 
 /** Lit une ancre (« #appareil/hid%3A1532/sante ») ; tout l'inconnu mène à l'accueil. */
 export function parseHash(hash: string): Route {
@@ -35,6 +38,8 @@ export function parseHash(hash: string): Route {
     case "comparer":
     case "diagnostic":
     case "signaler":
+    case "bienvenue":
+    case "recap":
       return { screen };
     // « appareils » : ancien écran « Tous les appareils », fondu dans l'accueil.
     default:

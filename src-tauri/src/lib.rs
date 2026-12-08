@@ -16,6 +16,7 @@
 //! - `journal.rs` : journal de chaque appareil (nouveau, firmware, batterie remplacée…) ;
 //! - `i18n.rs`    : langue de l'interface (français ou anglais) ;
 //! - `known.rs`   : appareils déjà vus, affichés « Non connecté » quand ils disparaissent ;
+//! - `onboarding.rs` : découverte au premier lancement (seuils choisis selon l'usage, récap) ;
 //! - `local_api/` : API HTTP locale en lecture seule (Rainmeter, Stream Deck, Home Assistant) ;
 //! - `records.rs`  : records d'autonomie et badges (« 30 jours sans tomber à 0 % ») ;
 //! - `mic.rs`     : couper le micro, en entier ou pour certaines applis ;
@@ -59,6 +60,7 @@ mod journal;
 mod known;
 mod local_api;
 mod mic;
+mod onboarding;
 mod parts;
 mod peek;
 mod poller;
@@ -132,6 +134,10 @@ pub fn run() {
             commands::set_autostart,
             commands::scan_unknown_devices,
             commands::open_device_report,
+            onboarding::get_onboarding,
+            onboarding::onboarding_welcome,
+            onboarding::onboarding_finish,
+            onboarding::onboarding_restart,
             commands::get_diagnostic,
             commands::get_api_status,
             commands::announce_batteries,
@@ -204,9 +210,23 @@ pub fn run() {
             journal::init(&handle, &state.known_devices());
             resale::init(&handle);
             state.set_last_report(report::load_last(&handle));
+            // Découverte : premier lancement, mise à jour, ou état enregistré.
+            let first_sample = state
+                .history()
+                .values()
+                .filter_map(|samples| samples.first().map(|s| s.time()))
+                .min();
+            let discovery = onboarding::initial(&handle, first_sample, history::now());
+            let welcome = discovery.get().pending_view() == Some("bienvenue");
+            app.manage(discovery);
             state.set_warranty_sent(warranty::load(&handle));
             tray::create(&handle)?;
             widget::init(&handle);
+            // Tout premier lancement (pas au démarrage de Windows) : la
+            // fenêtre s'ouvre sur l'écran de bienvenue.
+            if welcome && !autostart::launched_at_startup(&std::env::args().collect::<Vec<_>>()) {
+                window::open_settings(&handle);
+            }
             state.set_waker(poller::start(handle));
             Ok(())
         })

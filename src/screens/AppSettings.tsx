@@ -1,6 +1,6 @@
 // Réglages de l'appli : ce qui vaut pour tous les appareils (alertes, widget,
 // raccourcis, langue…). Ce qui ne concerne qu'un appareil est dans sa fiche.
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { Device, Settings } from "../api";
 import { Integrations } from "../components/Integrations";
 import { ShortcutField } from "../components/ShortcutField";
@@ -32,6 +32,8 @@ export default function AppSettings(props: {
   /** Appareils connectés, pour l'aperçu des intégrations. */
   devices: Device[];
   error: string | null;
+  /** Ligne en plus dans « Général » (relancer la découverte). */
+  generalExtra?: ReactNode;
 }) {
   const { settings, update } = props;
   const t = useT();
@@ -253,6 +255,7 @@ export default function AppSettings(props: {
               <Switch label={t.autostart} checked={props.autostart} onChange={props.onAutostart} />
             }
           />
+          {props.generalExtra}
         </div>
       </Section>
 
