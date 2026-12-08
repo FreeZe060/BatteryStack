@@ -31,6 +31,7 @@
 //! - `state.rs`    : état partagé entre threads ;
 //! - `commands.rs` : fonctions appelées par React ;
 //! - `contribute.rs` : signaler un appareil non reconnu (issue GitHub préremplie) ;
+//! - `diagnostic/` : écran « Diagnostic » (qualité de connexion, conseils) ;
 //! - `widget/`     : widget optionnel posé sur la barre des tâches ;
 //! - `window.rs`   : fenêtre de réglages, créée à la demande.
 //!
@@ -43,6 +44,7 @@ mod autostart;
 mod commands;
 mod compare;
 mod contribute;
+mod diagnostic;
 mod energy;
 mod estimate;
 mod firmware;
@@ -127,6 +129,7 @@ pub fn run() {
             commands::set_autostart,
             commands::scan_unknown_devices,
             commands::open_device_report,
+            commands::get_diagnostic,
             commands::get_api_status,
             commands::announce_batteries,
             commands::share_autonomy,
@@ -140,7 +143,8 @@ pub fn run() {
             resale::set_purchase_price,
             resale::save_resale_report,
             parts::get_parts,
-            parts::open_part_link
+            parts::open_part_link,
+            commands::open_startup_apps
         ])
         .setup(move |app| {
             // `--quit` alors qu'aucune instance ne tournait : rien à fermer,

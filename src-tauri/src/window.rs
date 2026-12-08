@@ -31,6 +31,9 @@ pub const SETTINGS_VIEW: &str = "reglages";
 /// Écran « Tous les appareils » de la fenêtre de réglages.
 pub const DEVICES_VIEW: &str = "appareils";
 
+/// Écran « Diagnostic » (qualité de connexion, conseils).
+pub const DIAGNOSTIC_VIEW: &str = "diagnostic";
+
 /// Ouvre la fenêtre de réglages, ou la remet au premier plan si elle existe déjà.
 pub fn open_settings(app: &AppHandle) {
     open_settings_at(app, None);

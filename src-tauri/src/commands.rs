@@ -7,6 +7,7 @@
 
 use crate::autostart;
 use crate::contribute;
+use crate::diagnostic::{self as diag, Diagnostic};
 use crate::energy::EnergyView;
 use crate::estimate::Estimate;
 use crate::health::HealthView;
@@ -296,6 +297,44 @@ pub async fn open_device_report(url: String) -> Result<(), String> {
     contribute::open_url(&url)
 }
 
+/// Écran « Diagnostic » : qualité de connexion de chaque appareil et
+/// conseils (voir `diagnostic/`). `async` : la lecture du Wi-Fi passe par
+/// un service Windows, hors du thread principal.
+#[tauri::command]
+pub async fn get_diagnostic(app: AppHandle) -> Diagnostic {
+    let state = app.state::<AppState>();
+    let known = state.known_devices();
+    if crate::sources::demo::is_enabled() {
+        return diag::demo(&known, crate::history::now());
+    }
+    let (links, since) = state.links();
+    // Logiciels des marques : qui tourne, et leurs dongles lus ou non.
+    let devices = state.devices();
+    let read_sources: Vec<&str> = devices.iter().map(|d| d.source).collect();
+    #[cfg(windows)]
+    let plugged = diag::software::plugged(&contribute::hid::entries());
+    #[cfg(not(windows))]
+    let plugged = Vec::new();
+    let software = diag::software::detect(&diag::software::processes(), &plugged, &read_sources);
+    // Emplacement des dongles : hub, façade, voisins.
+    #[cfg(windows)]
+    let placement = diag::placement::windows::ports()
+        .into_iter()
+        .map(diag::placement::view)
+        .collect();
+    #[cfg(not(windows))]
+    let placement = Vec::new();
+    diag::build(
+        links,
+        &known,
+        diag::wifi::current(),
+        software,
+        placement,
+        since,
+        state.settings().poll_interval_secs,
+    )
+}
+
 /// État de l'API locale : adresse à copier, ou raison de l'échec.
 #[tauri::command]
 pub fn get_api_status() -> crate::local_api::ApiStatus {
@@ -350,4 +389,12 @@ pub async fn mic_set_all(app: AppHandle, muted: bool) -> Result<crate::mic::MicS
 #[tauri::command]
 pub async fn mic_set_app(key: String, muted: bool) -> Result<crate::mic::MicStatus, String> {
     crate::mic::set_app_muted(&key, muted)
+}
+
+/// Ouvre Paramètres > Applications > Démarrage, pour couper le lancement
+/// automatique d'un logiciel de marque (écran « Diagnostic »). Adresse fixe :
+/// la page ne peut rien ouvrir d'autre.
+#[tauri::command]
+pub async fn open_startup_apps() -> Result<(), String> {
+    contribute::open_url("ms-settings:startupapps")
 }

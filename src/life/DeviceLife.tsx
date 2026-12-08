@@ -6,7 +6,7 @@
 // On y arrive en cliquant un appareil dans « Tous les appareils ».
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import type { KnownDevice } from "../api";
-import { BackIcon } from "../Devices";
+import { BackIcon } from "../screens/icons";
 import { Pictogram } from "../components/Pictogram";
 import { Section } from "../components/controls";
 import { useT } from "../i18n";
@@ -95,7 +95,13 @@ export function currentFirmware(entries: JournalEntry[]): string | null {
 export default function DeviceLife(props: {
   device: KnownDevice;
   now: Date;
-  onBack: () => void;
+  /** Absent avec `embedded`. */
+  onBack?: () => void;
+  /**
+   * Monté dans l'onglet « Santé » de la fiche (src/screens/DevicePage.tsx) :
+   * sans page ni en-tête, la fiche a déjà les siens.
+   */
+  embedded?: boolean;
   /** Sections ajoutées sous le journal (valeur de revente, pièces…). */
   children?: ReactNode;
 }) {
@@ -133,24 +139,8 @@ export default function DeviceLife(props: {
   const span = Math.max(nowSecs - since, DAY);
   const position = (at: number) => Math.min(100, Math.max(0, ((at - since) / span) * 100));
 
-  return (
-    <main className="app page-enter life">
-      <header className="header page-header">
-        <button
-          type="button"
-          className="back-button"
-          onClick={props.onBack}
-          aria-label={life.back}
-          title={life.back}
-        >
-          <BackIcon />
-        </button>
-        <div className="page-title">
-          <h1 title={device.name}>{device.name}</h1>
-          <p className="subtitle">{life.age(ageDays)}</p>
-        </div>
-      </header>
-
+  const body = (
+    <>
       <section className={`card life-hero${device.connected ? " online" : ""}`}>
         <div className="life-id">
           <div className="life-tile">
@@ -224,6 +214,30 @@ export default function DeviceLife(props: {
       </Section>
 
       {props.children}
+    </>
+  );
+
+  if (props.embedded) return <div className="life life-embedded">{body}</div>;
+
+  return (
+    <main className="app page-enter life">
+      <header className="header page-header">
+        <button
+          type="button"
+          className="back-button"
+          onClick={props.onBack}
+          aria-label={life.back}
+          title={life.back}
+        >
+          <BackIcon />
+        </button>
+        <div className="page-title">
+          <h1 title={device.name}>{device.name}</h1>
+          <p className="subtitle">{life.age(ageDays)}</p>
+        </div>
+      </header>
+
+      {body}
     </main>
   );
 }
