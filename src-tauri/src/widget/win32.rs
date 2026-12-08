@@ -1041,8 +1041,14 @@ unsafe extern "system" fn window_proc(
         }
         WM_LBUTTONUP => {
             if let Some(app) = APP.get() {
+                // Un clic sur une pastille ouvre la fiche de cet appareil
+                // (celui que montre la pop-up de survol), sinon l'accueil.
+                let hovered = crate::peek::current();
                 crate::peek::dismiss(app);
-                crate::window::open_settings(app);
+                match hovered {
+                    Some(id) => crate::window::open_device(app, &id),
+                    None => crate::window::open_settings(app),
+                }
             }
             return LRESULT(0);
         }
