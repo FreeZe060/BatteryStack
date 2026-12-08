@@ -246,7 +246,7 @@ pub fn file_name(device: &str, date: &str) -> String {
     } else {
         clean
     };
-    format!("BatteryStack-{clean}-{date}.png")
+    format!("Voltine-{clean}-{date}.png")
 }
 
 /// Enregistre le rapport (image PNG faite par le front) dans le dossier
@@ -321,13 +321,13 @@ mod tests {
     fn nom_de_fichier_sans_caracteres_douteux() {
         assert_eq!(
             file_name("Razer Naga V3 Pro", "2026-12-07"),
-            "BatteryStack-Razer-Naga-V3-Pro-2026-12-07.png"
+            "Voltine-Razer-Naga-V3-Pro-2026-12-07.png"
         );
         assert_eq!(
             file_name("../..\\a:b", "2026-12-07"),
-            "BatteryStack-a-b-2026-12-07.png"
+            "Voltine-a-b-2026-12-07.png"
         );
-        assert_eq!(file_name("///", "x"), "BatteryStack-appareil-x.png");
+        assert_eq!(file_name("///", "x"), "Voltine-appareil-x.png");
     }
 
     #[test]

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Razer mouse and headset battery in the Windows taskbar, without Synapse | BatteryStack</title>
-<meta name="description" content="BatteryStack reads the battery of your Razer wireless mouse straight from the HyperSpeed dongle and shows it next to the clock, with a charging indicator…">
+<title>Razer mouse and headset battery in the Windows taskbar, without Synapse | Voltine</title>
+<meta name="description" content="Voltine reads the battery of your Razer wireless mouse straight from the HyperSpeed dongle and shows it next to the clock, with a charging indicator…">
 <link rel="canonical" href="https://freeze060.github.io/BatteryStack/razer/">
 <meta name="google-site-verification" content="QrqYmZgXofBFNq7Pl7cMoeTFsdpLi71Q74MnxFnEpQg">
 <meta name="color-scheme" content="light dark">
@@ -12,48 +12,48 @@
 <link rel="icon" type="image/png" href="../icon.png">
 <link rel="stylesheet" href="../style.css">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="BatteryStack">
+<meta property="og:site_name" content="Voltine">
 <meta property="og:title" content="Razer mouse and headset battery in the Windows taskbar, without Synapse">
-<meta property="og:description" content="BatteryStack reads the battery of your Razer wireless mouse straight from the HyperSpeed dongle and shows it next to the clock, with a charging indicator…">
+<meta property="og:description" content="Voltine reads the battery of your Razer wireless mouse straight from the HyperSpeed dongle and shows it next to the clock, with a charging indicator…">
 <meta property="og:url" content="https://freeze060.github.io/BatteryStack/razer/">
 <meta property="og:image" content="https://freeze060.github.io/BatteryStack/og-image.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "BatteryStack", "operatingSystem": "Windows 10, Windows 11", "applicationCategory": "UtilitiesApplication", "description": "Battery monitor for wireless mice, headsets, controllers and keyboards in the Windows taskbar.", "url": "https://freeze060.github.io/BatteryStack/", "downloadUrl": "https://github.com/FreeZe060/BatteryStack/releases/latest", "softwareVersion": "0.1.0", "license": "https://opensource.org/licenses/MIT", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@type": "Person", "name": "Tim Vannson", "url": "https://github.com/FreeZe060"}, "codeRepository": "https://github.com/FreeZe060/BatteryStack"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How do I see my Razer mouse battery without Synapse?", "acceptedAnswer": {"@type": "Answer", "text": "Install BatteryStack, keep the HyperSpeed dongle plugged in and turn the mouse on. A mouse icon with the percentage appears in the notification area within a minute. You can then close Synapse, or uninstall it if you only used it for the battery."}}, {"@type": "Question", "name": "Can BatteryStack and Synapse run at the same time?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. BatteryStack only sends the battery request that Synapse also sends, it does not change any setting of the mouse."}}, {"@type": "Question", "name": "My Razer mouse is not listed", "acceptedAnswer": {"@type": "Answer", "text": "Run the hid_scan tool from the repository and open a “Device not detected” issue with its output: most Razer HyperSpeed mice use the same battery command, so adding one is often a single line."}}]}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "BatteryStack", "item": "https://freeze060.github.io/BatteryStack/"}, {"@type": "ListItem", "position": 2, "name": "Razer", "item": "https://freeze060.github.io/BatteryStack/razer/"}]}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "Voltine", "operatingSystem": "Windows 10, Windows 11", "applicationCategory": "UtilitiesApplication", "description": "Battery monitor for wireless mice, headsets, controllers and keyboards in the Windows taskbar.", "url": "https://freeze060.github.io/BatteryStack/", "downloadUrl": "https://github.com/FreeZe060/BatteryStack/releases/latest", "softwareVersion": "0.1.0", "license": "https://opensource.org/licenses/MIT", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@type": "Person", "name": "Tim Vannson", "url": "https://github.com/FreeZe060"}, "codeRepository": "https://github.com/FreeZe060/BatteryStack"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How do I see my Razer mouse battery without Synapse?", "acceptedAnswer": {"@type": "Answer", "text": "Install Voltine, keep the HyperSpeed dongle plugged in and turn the mouse on. A mouse icon with the percentage appears in the notification area within a minute. You can then close Synapse, or uninstall it if you only used it for the battery."}}, {"@type": "Question", "name": "Can Voltine and Synapse run at the same time?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Voltine only sends the battery request that Synapse also sends, it does not change any setting of the mouse."}}, {"@type": "Question", "name": "My Razer mouse is not listed", "acceptedAnswer": {"@type": "Answer", "text": "Run the hid_scan tool from the repository and open a “Device not detected” issue with its output: most Razer HyperSpeed mice use the same battery command, so adding one is often a single line."}}]}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Voltine", "item": "https://freeze060.github.io/BatteryStack/"}, {"@type": "ListItem", "position": 2, "name": "Razer", "item": "https://freeze060.github.io/BatteryStack/razer/"}]}]}</script>
 </head>
 <body>
 <header class="top"><div class="wrap top-in">
-<a class="brand" href="../"><img src="../icon.png" width="28" height="28" alt="">BatteryStack</a>
+<a class="brand" href="../"><img src="../icon.png" width="28" height="28" alt="">Voltine</a>
 <nav aria-label="Brands"><a href="../razer/" aria-current="page">Razer</a><a href="../logitech/">Logitech</a><a href="../hyperx/">HyperX</a><a href="../steelseries/">SteelSeries</a><a href="../corsair/">Corsair</a><a href="../controllers/">Controllers</a><a href="../battery-life/">Battery life</a></nav>
 <a class="gh" href="https://github.com/FreeZe060/BatteryStack">GitHub</a>
 </div></header>
 <main>
 <section class="hero"><div class="wrap">
 <h1>See your Razer battery in the Windows taskbar</h1>
-<p class="lead">BatteryStack reads the battery of your Razer wireless mouse straight from the HyperSpeed dongle and shows it next to the clock, with a charging indicator and a low battery alert. Synapse can stay closed.</p>
+<p class="lead">Voltine reads the battery of your Razer wireless mouse straight from the HyperSpeed dongle and shows it next to the clock, with a charging indicator and a low battery alert. Synapse can stay closed.</p>
 <div class="cta"><a class="btn primary" href="https://github.com/FreeZe060/BatteryStack/releases/latest">Download for Windows</a><a class="btn" href="https://github.com/FreeZe060/BatteryStack">View on GitHub</a></div>
 <p class="fine">Free, open source, Windows 10 and 11 (x64). Installs for your user only, no admin rights.</p>
-</div><div class="desk" aria-label="Windows taskbar with BatteryStack"><div class="taskbar"><div class="pills"><div class="pill good" role="img" aria-label="mouse battery 72 percent"><svg class="picto" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="6"/><path d="M12 2.5v6"/></svg><div class="pill-text"><span class="pct">72&#8201;%</span><span class="gauge"><span style="--v:72%"></span></span></div></div></div><div class="tray" aria-hidden="true"><span>^</span><span>ENG</span><span class="clock">16:48<br>03/12/2026</span></div></div></div></section>
+</div><div class="desk" aria-label="Windows taskbar with Voltine"><div class="taskbar"><div class="pills"><div class="pill good" role="img" aria-label="mouse battery 72 percent"><svg class="picto" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="6"/><path d="M12 2.5v6"/></svg><div class="pill-text"><span class="pct">72&#8201;%</span><span class="gauge"><span style="--v:72%"></span></span></div></div></div><div class="tray" aria-hidden="true"><span>^</span><span>ENG</span><span class="clock">16:48<br>03/12/2026</span></div></div></div></section>
 <section class="wrap block"><h2>Supported Razer devices</h2>
 <div class="table"><table><thead><tr><th>Model</th><th>Connection</th><th>Charging state</th><th>Status</th></tr></thead><tbody><tr><td>Naga V3 Pro</td><td>HyperSpeed dongle</td><td>Yes</td><td><span class="status ok">Tested</span></td></tr><tr><td>Naga Pro</td><td>HyperSpeed dongle</td><td>Yes</td><td><span class="status todo">Not tested</span></td></tr></tbody></table></div>
 
 <p>Tested means confirmed on real hardware. Not tested means written from public protocol documentation and covered by unit tests. Own one? <a href="https://github.com/FreeZe060/BatteryStack/issues/new/choose">Tell us if it works</a>.</p>
 </section>
 <section class="wrap block"><h2>Why not just keep Razer Synapse?</h2>
-<p>Keep it if you use it for lighting, macros or the equalizer. But if it only runs all day to tell you a battery level, BatteryStack does that with no window when idle: a single thread wakes up once a minute, reads every device and goes back to sleep. Native Rust, no Electron, no account, no telemetry.</p>
+<p>Keep it if you use it for lighting, macros or the equalizer. But if it only runs all day to tell you a battery level, Voltine does that with no window when idle: a single thread wakes up once a minute, reads every device and goes back to sleep. Native Rust, no Electron, no account, no telemetry.</p>
 </section>
 <section class="wrap block"><h2>Set up in a minute</h2>
 <ol class="steps">
-<li><strong>Install BatteryStack.</strong> Download the installer from the latest release and run it. If SmartScreen warns you, choose More info, then Run anyway: the app is not code-signed yet.</li>
-<li><strong>Plug in the Razer dongle.</strong> Turn the device on. BatteryStack reads it within a minute, then once a minute by default.</li>
+<li><strong>Install Voltine.</strong> Download the installer from the latest release and run it. If SmartScreen warns you, choose More info, then Run anyway: the app is not code-signed yet.</li>
+<li><strong>Plug in the Razer dongle.</strong> Turn the device on. Voltine reads it within a minute, then once a minute by default.</li>
 <li><strong>Pin the icon.</strong> Windows 11 hides new tray icons: drag it from the <kbd>^</kbd> arrow onto the taskbar once, it keeps its place afterwards.</li>
 </ol></section>
-<section class="wrap block"><h2>Questions</h2><div class="faq"><details><summary>How do I see my Razer mouse battery without Synapse?</summary><p>Install BatteryStack, keep the HyperSpeed dongle plugged in and turn the mouse on. A mouse icon with the percentage appears in the notification area within a minute. You can then close Synapse, or uninstall it if you only used it for the battery.</p></details><details><summary>Can BatteryStack and Synapse run at the same time?</summary><p>Yes. BatteryStack only sends the battery request that Synapse also sends, it does not change any setting of the mouse.</p></details><details><summary>My Razer mouse is not listed</summary><p>Run the hid_scan tool from the repository and open a “Device not detected” issue with its output: most Razer HyperSpeed mice use the same battery command, so adding one is often a single line.</p></details></div></section>
+<section class="wrap block"><h2>Questions</h2><div class="faq"><details><summary>How do I see my Razer mouse battery without Synapse?</summary><p>Install Voltine, keep the HyperSpeed dongle plugged in and turn the mouse on. A mouse icon with the percentage appears in the notification area within a minute. You can then close Synapse, or uninstall it if you only used it for the battery.</p></details><details><summary>Can Voltine and Synapse run at the same time?</summary><p>Yes. Voltine only sends the battery request that Synapse also sends, it does not change any setting of the mouse.</p></details><details><summary>My Razer mouse is not listed</summary><p>Run the hid_scan tool from the repository and open a “Device not detected” issue with its output: most Razer HyperSpeed mice use the same battery command, so adding one is often a single line.</p></details></div></section>
 <section class="wrap block"><h2>Other brands</h2><div class="others"><a class="other" href="../logitech/">Logitech</a><a class="other" href="../hyperx/">HyperX</a><a class="other" href="../steelseries/">SteelSeries</a><a class="other" href="../corsair/">Corsair</a><a class="other" href="../controllers/">Xbox and PlayStation controllers</a><a class="other" href="https://github.com/FreeZe060/BatteryStack#supported-devices">Bluetooth devices</a></div></section>
 </main>
 <footer class="foot"><div class="wrap">
-<p>BatteryStack is free and open source (MIT), made by <a href="https://github.com/FreeZe060">Tim Vannson</a>. Not affiliated with Razer, Logitech, HyperX, SteelSeries, Corsair, Microsoft or Sony.</p>
+<p>Voltine is free and open source (MIT), made by <a href="https://github.com/FreeZe060">Tim Vannson</a>. Not affiliated with Razer, Logitech, HyperX, SteelSeries, Corsair, Microsoft or Sony.</p>
 <p><a href="https://github.com/FreeZe060/BatteryStack">Source code</a> <a href="https://github.com/FreeZe060/BatteryStack/releases/latest">Download</a> <a href="https://github.com/FreeZe060/BatteryStack/issues/new/choose">Report a device</a></p>
 </div></footer>
 </body>

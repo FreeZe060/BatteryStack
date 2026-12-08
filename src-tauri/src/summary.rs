@@ -146,7 +146,7 @@ fn open(app: &AppHandle) {
 
     let mut builder =
         WebviewWindowBuilder::new(app, SUMMARY_WINDOW, WebviewUrl::App("index.html".into()))
-            .title("BatteryStack")
+            .title("Voltine")
             .inner_size(WIDTH, height)
             .resizable(false)
             .decorations(false)

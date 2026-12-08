@@ -195,7 +195,7 @@ pub fn run() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("impossible de démarrer BatteryStack");
+        .expect("impossible de démarrer Voltine");
 
     app.run(|app, event| {
         // Juste avant de quitter : on écrit les derniers points de l'historique
