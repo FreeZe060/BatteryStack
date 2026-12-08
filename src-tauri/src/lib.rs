@@ -7,6 +7,7 @@
 //! - `estimate.rs` : temps restant « à ton rythme », appris sur l'historique ;
 //! - `firmware.rs` : version du firmware de chaque appareil, notée par les sources ;
 //! - `game_mode.rs` : retenir les notifications pendant le plein écran ;
+//! - `headset.rs` : réglages du casque (retour de voix, extinction, annonces) ;
 //! - `health.rs`  : santé de la batterie, autonomie par charge mois après mois ;
 //! - `warranty.rs` : date d'achat, fin de garantie et usure anormale ;
 //! - `anomaly.rs` : décharge inhabituelle et sa cause probable ;
@@ -49,6 +50,7 @@ mod energy;
 mod estimate;
 mod firmware;
 mod game_mode;
+mod headset;
 mod health;
 mod history;
 mod i18n;
@@ -139,6 +141,7 @@ pub fn run() {
             commands::mic_status,
             commands::mic_set_all,
             commands::mic_set_app,
+            commands::set_headset,
             journal::get_journal,
             resale::get_resale,
             resale::set_purchase_price,
