@@ -121,7 +121,7 @@ export function HourglassIcon() {
  * suffit, c'est le temps restant « à ton rythme » (ou avant la fin de la
  * charge) ; sinon, le type d'appareil et sa source.
  */
-function DeviceMeta(props: { device: Device; level: Level; estimate?: Estimate }) {
+export function DeviceMeta(props: { device: Device; level: Level; estimate?: Estimate }) {
   const { device, level, estimate } = props;
   const t = useT();
   const toFull = estimate?.minutesToFull ?? null;
@@ -275,7 +275,7 @@ export function DeviceCard(props: {
  * barres comparent la vitesse d'habitude et celle des 3 dernières heures,
  * puis la cause probable (voir src-tauri/src/anomaly.rs).
  */
-function AnomalyNote(props: { device: Device; anomaly: Anomaly }) {
+export function AnomalyNote(props: { device: Device; anomaly: Anomaly }) {
   const { device, anomaly } = props;
   const t = useT();
   const a = t.anomaly;
