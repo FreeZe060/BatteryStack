@@ -10,13 +10,15 @@
 
 use crate::alerts::{FullChargeAlerts, LowBatteryAlerts};
 use crate::anomaly::{self, Anomaly, AnomalyAlerts};
+use crate::diagnostic::link::{LinkTracker, LinkView, SourceRead};
 use crate::energy::{EnergyStore, EnergyView};
 use crate::estimate::{self, Estimate};
 use crate::game_mode::{Pending, PendingQueue};
 use crate::health::{HealthStore, HealthView};
 use crate::history::{HistoryStore, Sample};
 use crate::icon::Style;
-use crate::known::{KnownDeviceView, KnownStore};
+use crate::known::{KnownDeviceView, KnownStore, Slot};
+use crate::records::{RecordsReport, RecordsStore};
 use crate::report::{self, DeviceWeek};
 use crate::settings::Settings;
 use crate::sources::Device;
@@ -36,6 +38,8 @@ pub struct Shown {
     pub estimates: Vec<Estimate>,
     pub style: Style,
     pub widget: bool,
+    /// Pastilles du widget, appareils déconnectés compris.
+    pub widget_items: Vec<(String, crate::widget::render::Item)>,
     /// Langue des infobulles : une nouvelle langue les fait réécrire.
     pub lang: crate::i18n::Lang,
 }
@@ -59,6 +63,8 @@ pub struct AppState {
     history: Mutex<HistoryStore>,
     /// Autonomie par charge, mois après mois (voir `health.rs`).
     health: Mutex<HealthStore>,
+    /// Records et badges (voir `records.rs`).
+    records: Mutex<RecordsStore>,
     /// Recharges et électricité, mois après mois (voir `energy.rs`).
     energy: Mutex<EnergyStore>,
     /// Appareils déjà vus, même déconnectés (voir `known.rs`).
@@ -69,6 +75,8 @@ pub struct AppState {
     last_report: Mutex<Option<String>>,
     /// Permet de réveiller le thread de lecture (voir `poller.rs`).
     wake: Mutex<Option<Sender<()>>>,
+    /// Qualité de connexion de chaque appareil (voir `diagnostic/link.rs`).
+    links: Mutex<LinkTracker>,
 }
 
 impl AppState {
@@ -165,12 +173,14 @@ impl AppState {
             .collect();
         let save = store.record(devices, now);
         let mut health = self.health.lock().unwrap();
+        let mut records = self.records.lock().unwrap();
         let mut energy = self.energy.lock().unwrap();
         for (device, before) in devices.iter().zip(before) {
             let after = store.history.samples(&device.id).last().copied();
             if let (Some(a), Some(b)) = (before, after) {
                 if a != b {
                     health.observe(&device.id, a, b);
+                    records.observe(&device.id, a, b);
                     energy.observe(&device.id, a, b);
                 }
             }
@@ -198,9 +208,43 @@ impl AppState {
         self.health.lock().unwrap().health.views()
     }
 
+    /// Mesure d'autonomie d'un appareil déjà vu, prête à partager avec le
+    /// comparateur (voir `compare.rs`). `None` tant qu'aucun mois n'est mesuré.
+    pub fn autonomy_share(&self, id: &str) -> Option<crate::compare::Share> {
+        let device = self
+            .known_devices()
+            .into_iter()
+            .find(|d| d.device.id == id)?
+            .device;
+        let store = self.health.lock().unwrap();
+        let months = store.health.months(id)?;
+        let health = store.health.views().get(id).and_then(|v| v.health);
+        crate::compare::share_for(&device.name, device.kind, &device.source, months, health)
+    }
+
     /// Oublie la santé d'un appareil.
     pub fn forget_health(&self, id: &str) {
         self.health.lock().unwrap().forget(id);
+    }
+
+    /// Remplace les carnets de records (au démarrage).
+    pub fn set_records(&self, store: RecordsStore) {
+        *self.records.lock().unwrap() = store;
+    }
+
+    /// Le JSON des records s'il est temps de l'écrire (`force` : à la fermeture).
+    pub fn pending_records_json(&self, force: bool) -> Option<String> {
+        self.records.lock().unwrap().take_pending_json(force)
+    }
+
+    /// Records de chaque appareil et badges, pour les réglages.
+    pub fn records(&self, now: u64) -> RecordsReport {
+        self.records.lock().unwrap().report(now)
+    }
+
+    /// Oublie les records d'un appareil.
+    pub fn forget_records(&self, id: &str) {
+        self.records.lock().unwrap().forget(id);
     }
 
     /// Remplace le registre énergie (au démarrage).
@@ -287,7 +331,28 @@ impl AppState {
         self.known.lock().unwrap().take_pending_json()
     }
 
+    /// Les places du widget (voir `KnownDevices::slots`), passées à `f`
+    /// sans recopier les fiches.
+    pub fn with_widget_slots<R>(&self, connected: &[Device], f: impl FnOnce(&[Slot]) -> R) -> R {
+        let store = self.known.lock().unwrap();
+        f(&store.known.slots(connected))
+    }
+
     /// Tous les appareils déjà vus, connectés ou non.
+    /// Note les temps de réponse et absences d'une lecture.
+    pub fn record_links(&self, reads: &[SourceRead], now: u64, interval_secs: u64, active: bool) {
+        self.links
+            .lock()
+            .unwrap()
+            .observe(reads, now, interval_secs, active);
+    }
+
+    /// Qualité de connexion de chaque appareil suivi, et début des mesures.
+    pub fn links(&self) -> (Vec<LinkView>, Option<u64>) {
+        let links = self.links.lock().unwrap();
+        (links.views(), links.since())
+    }
+
     pub fn known_devices(&self) -> Vec<KnownDeviceView> {
         let connected = self.devices();
         self.known.lock().unwrap().known.views(&connected)

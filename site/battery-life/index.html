@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Real-world battery life of wireless mice and headsets, measured by users | Voltine</title>
+<meta name="description" content="Real-world battery life of wireless mice, headsets and controllers, measured by Voltine users: median hours per full charge and the spread between users, model by model.">
+<link rel="canonical" href="https://freeze060.github.io/BatteryStack/battery-life/">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#1a1d2e">
+<link rel="icon" type="image/png" href="../icon.png">
+<link rel="stylesheet" href="../style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Voltine">
+<meta property="og:title" content="Real-world battery life, measured by users">
+<meta property="og:description" content="Real-world battery life of wireless mice, headsets and controllers, measured by Voltine users: median hours per full charge and the spread between users, model by model.">
+<meta property="og:url" content="https://freeze060.github.io/BatteryStack/battery-life/">
+<meta property="og:image" content="https://freeze060.github.io/BatteryStack/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* Classement des autonomies (données : data/autonomy.json, voir scripts/autonomy.mjs). */
+.bl-tools { display: flex; flex-wrap: wrap; gap: 10px; margin: 28px 0 16px; }
+.bl-tools input { flex: 1 1 260px; height: 36px; padding: 0 12px; font: inherit; color: var(--text); background: var(--layer); border: 1px solid var(--layer-stroke); border-bottom: 1px solid var(--divider); border-radius: var(--radius-control); }
+.bl-tools input:focus { outline: none; border-bottom: 2px solid var(--accent); }
+.bl-chip { height: 36px; padding: 0 14px; font: inherit; color: var(--text); background: var(--layer); border: 1px solid var(--layer-stroke); border-radius: 18px; cursor: pointer; }
+.bl-chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+#bl-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.bl-list { list-style: none; margin: 0; padding: 0; background: var(--layer); border: 1px solid var(--layer-stroke); border-radius: var(--radius-card); box-shadow: var(--shadow); }
+.bl-row { display: grid; grid-template-columns: 2.2rem 1fr auto; gap: 4px 14px; align-items: center; padding: 14px 18px; }
+.bl-row + .bl-row { border-top: 1px solid var(--divider); }
+.bl-rank { grid-row: span 2; color: var(--text-secondary); font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+.bl-row:nth-child(-n + 3) .bl-rank { color: var(--accent); }
+.bl-name { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bl-hours { font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.bl-meta { color: var(--text-secondary); font-size: 0.8125rem; }
+.bl-bar { position: relative; height: 6px; border-radius: 3px; background: var(--divider); }
+.bl-bar span { position: absolute; inset: 0 auto 0 var(--from); width: max(6px, calc(var(--to) - var(--from))); border-radius: 3px; background: var(--accent); }
+.bl-bar i { position: absolute; top: -3px; bottom: -3px; left: var(--at); width: 2px; background: var(--text); }
+.bl-empty { padding: 24px; color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap top-in">
+<a class="brand" href="../"><img src="../icon.png" width="28" height="28" alt="">Voltine</a>
+<nav aria-label="Brands"><a href="../razer/">Razer</a><a href="../logitech/">Logitech</a><a href="../hyperx/">HyperX</a><a href="../steelseries/">SteelSeries</a><a href="../corsair/">Corsair</a><a href="../controllers/">Controllers</a><a href="../battery-life/" aria-current="page">Battery life</a></nav>
+<a class="gh" href="https://github.com/FreeZe060/BatteryStack">GitHub</a>
+</div></header>
+<main>
+<section class="hero"><div class="wrap">
+<h1>Real-world battery life, measured by users</h1>
+<p class="lead">How long does a wireless headset or mouse really last on a charge? Voltine measures it on each user's PC, month after month. Users who choose to share their measurement build this ranking: the median runtime per full charge, and the bar shows where half of the users are.</p>
+<p class="fine" id="bl-status">Loading…</p>
+</div></section>
+<section class="wrap block">
+<div class="bl-tools" role="search"><input id="bl-q" type="search" placeholder="Search a model or brand…" aria-label="Search a model"><span id="bl-kinds"></span></div>
+<ol class="bl-list" id="bl-list"></ol>
+<p class="fine">One measurement per person and model, over their last three measured months. Lighting, polling rate and volume change battery life a lot. Want to add yours? In Voltine, open Settings, then “Compare with other users”, then “Share my measurement”.</p>
+</section>
+</main>
+<footer class="foot"><div class="wrap">
+<p>Voltine is free and open source (MIT), made by <a href="https://github.com/FreeZe060">Tim Vannson</a>. Not affiliated with Razer, Logitech, HyperX, SteelSeries, Corsair, Microsoft or Sony.</p>
+<p><a href="https://github.com/FreeZe060/BatteryStack">Source code</a> <a href="https://github.com/FreeZe060/BatteryStack/releases/latest">Download</a> <a href="https://github.com/FreeZe060/BatteryStack/issues?q=label%3Aautonomy">All shared measurements</a></p>
+</div></footer>
+<script>
+(async () => {
+  const KINDS = { all: "All", headset: "Headsets", mouse: "Mice", controller: "Controllers", keyboard: "Keyboards", other: "Other" };
+  const status = document.getElementById("bl-status");
+  const list = document.getElementById("bl-list");
+  const q = document.getElementById("bl-q");
+  const kindsBox = document.getElementById("bl-kinds");
+  let data;
+  try {
+    data = await (await fetch("../data/autonomy.json", { cache: "no-cache" })).json();
+  } catch {
+    status.textContent = "The ranking could not be loaded. Try again later.";
+    return;
+  }
+  const models = data.models || [];
+  status.textContent = models.length
+    ? `${data.contributors} users, ${models.length} models. Updated ${new Date(data.updated).toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" })}.`
+    : "Nobody has shared a measurement yet: be the first, from the app.";
+  const key = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const h = (x) => (x < 10 ? x.toFixed(1) : Math.round(x)) + " h";
+  let kind = "all";
+  const present = ["all", ...Object.keys(KINDS).filter((k) => k !== "all" && models.some((m) => m.kind === k))];
+  for (const k of present.length > 2 ? present : []) {
+    const b = document.createElement("button");
+    b.className = "bl-chip"; b.type = "button"; b.textContent = KINDS[k];
+    b.setAttribute("aria-pressed", String(k === kind));
+    b.onclick = () => { kind = k; kindsBox.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); render(); };
+    kindsBox.append(b);
+  }
+  const topOf = {};
+  for (const m of models) topOf[m.kind] = Math.max(topOf[m.kind] || 1, m.p75 * 1.08);
+  function render() {
+    const words = key(q.value).split(" ").filter(Boolean);
+    const rows = models
+      .filter((m) => (kind === "all" || m.kind === kind) && words.every((w) => m.key.includes(w)))
+      .sort((a, b) => b.median - a.median || b.reports - a.reports);
+    list.replaceChildren();
+    if (!rows.length) {
+      const li = document.createElement("li"); li.className = "bl-empty";
+      li.textContent = models.length ? "No model matches your search." : "No measurement yet.";
+      list.append(li); return;
+    }
+    rows.forEach((m, i) => {
+      const pct = (x) => Math.min(100, (x / topOf[m.kind]) * 100) + "%";
+      const li = document.createElement("li"); li.className = "bl-row";
+      const rank = document.createElement("span"); rank.className = "bl-rank"; rank.textContent = i + 1;
+      const name = document.createElement("span"); name.className = "bl-name"; name.textContent = m.name;
+      const hours = document.createElement("span"); hours.className = "bl-hours"; hours.textContent = h(m.median);
+      const bar = document.createElement("div"); bar.className = "bl-bar";
+      bar.title = `Half of users: ${h(m.p25)} to ${h(m.p75)}`;
+      bar.style.setProperty("--from", pct(m.p25)); bar.style.setProperty("--to", pct(m.p75)); bar.style.setProperty("--at", pct(m.median));
+      bar.append(document.createElement("span"), document.createElement("i"));
+      const meta = document.createElement("span"); meta.className = "bl-meta";
+      meta.textContent = `${KINDS[m.kind] ? KINDS[m.kind].replace(/s$/, "").replace(/Mice/, "Mouse") : ""} · ${m.reports} measurement${m.reports > 1 ? "s" : ""}${m.health != null ? ` · health ${m.health}%` : ""} · per charge`;
+      li.append(rank, name, hours, bar, meta);
+      bar.style.gridColumn = "2"; meta.style.gridColumn = "3"; meta.style.textAlign = "right";
+      list.append(li);
+    });
+  }
+  q.addEventListener("input", render);
+  render();
+})();
+</script>
+</body>
+</html>
