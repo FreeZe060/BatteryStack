@@ -36,6 +36,7 @@ BatteryStack reads the battery straight from the USB dongle or from Windows, and
 - **Ctrl+Alt+V** (configurable) has Windows say "Headset, 40 percent. Mouse, 15 percent." aloud, handy in game without leaving the screen.
 - **7-day history**: battery curve per device, real-world battery life, number of charges and a wear trend.
 - **Report a missing device in one click**: "All devices" > Contribute lists the plugged-in devices BatteryStack can't read yet and opens a prefilled GitHub issue with their USB IDs. You review it and send it yourself; no serial number, no user name.
+- **Local API for your other tools**: Rainmeter, Stream Deck, Home Assistant or a script can read your batteries over a small read-only HTTP API (off by default, localhost only unless you allow your network). The settings write ready-to-copy examples with your own devices, and a [Stream Deck plugin](integrations/streamdeck/README.md) puts a battery on a key. See [docs/local-api.md](docs/local-api.md).
 - **Settings window** in the Windows 11 style: native Mica background, light and dark themes, keyboard accessible, high contrast supported.
 
 <table>
@@ -137,7 +138,7 @@ It should not: BatteryStack only sends the battery request that the vendor app a
 
 ### Does it send data anywhere?
 
-No. BatteryStack has no network access, no telemetry and no account. The only exception is up to you: **Report** on an unrecognized device opens a GitHub page in your browser, and nothing is sent until you press Create there. Settings and history stay in `%APPDATA%\fr.freeze060.batterystack`.
+No. BatteryStack has no telemetry and no account, and it never connects to the internet. The optional local API (off by default) only answers requests from your own PC, or from your home network with a token if you allow it. The only exception is up to you: **Report** on an unrecognized device opens a GitHub page in your browser, and nothing is sent until you press Create there. Settings and history stay in `%APPDATA%\fr.freeze060.batterystack`.
 
 ## Build from source
 
