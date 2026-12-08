@@ -1,4 +1,4 @@
-# Architecture de BatteryStack
+# Architecture de Voltine
 
 Ce document explique comment l'appli est construite, pour qu'un nouveau développeur s'y retrouve en quelques minutes. Pour lancer le projet, voir le [README](../README.md).
 

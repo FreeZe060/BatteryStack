@@ -1,6 +1,6 @@
 //! Les icônes de la zone de notification : une par appareil, avec son
 //! pictogramme (casque, souris, manette…) et son pourcentage, plus une
-//! icône « BatteryStack » quand aucun appareil n'est visible.
+//! icône « Voltine » quand aucun appareil n'est visible.
 //!
 //! ## Pourquoi des « emplacements » (slots) ?
 //!
@@ -84,8 +84,8 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         // Une batterie sans pourcentage le temps de la première lecture.
         .icon(placeholder_image(crate::taskbar::current_style()))
         .tooltip(tr(
-            "BatteryStack\nRecherche des appareils…",
-            "BatteryStack\nLooking for devices…",
+            "Voltine\nRecherche des appareils…",
+            "Voltine\nLooking for devices…",
         ))
         .build(app)?;
     Ok(())
@@ -268,8 +268,8 @@ pub fn update(
 fn main_tooltip(devices: &[Device], estimates: &[Estimate]) -> String {
     if devices.is_empty() {
         return tr(
-            "BatteryStack\nAucun appareil avec batterie détecté",
-            "BatteryStack\nNo device with a battery found",
+            "Voltine\nAucun appareil avec batterie détecté",
+            "Voltine\nNo device with a battery found",
         )
         .to_string();
     }

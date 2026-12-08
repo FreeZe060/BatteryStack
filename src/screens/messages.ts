@@ -66,7 +66,7 @@ const fr = {
     intro: "Valables pour tous les appareils. Chaque fiche peut changer le seuil pour un seul.",
     back: "Retour à Mes appareils",
     shortcuts: "Raccourcis",
-    about: (version: string) => `BatteryStack ${version}`,
+    about: (version: string) => `Voltine ${version}`,
   },
   report: {
     title: "Signaler un appareil",
@@ -135,7 +135,7 @@ const en: ScreensMessages = {
     intro: "These apply to every device. Each device page can set its own alert level.",
     back: "Back to My devices",
     shortcuts: "Shortcuts",
-    about: (version) => `BatteryStack ${version}`,
+    about: (version) => `Voltine ${version}`,
   },
   report: {
     title: "Report a device",

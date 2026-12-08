@@ -1,4 +1,4 @@
-# Contribuer à BatteryStack
+# Contribuer à Voltine
 
 ## Branches
 

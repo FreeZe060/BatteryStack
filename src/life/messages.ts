@@ -72,7 +72,7 @@ const fr = {
     batteryKeep: (keep: number, health: number) => `garde ${keep} % (santé ${health} %)`,
     batteryUnknown: "pas encore mesurée, fourchette plus large",
     gaugeLabel: (estimate: string, price: string) => `Vaut environ ${estimate} sur ${price} payés`,
-    note: "Ordre de grandeur du marché de l'occasion, pas une cote. L'âge part de la première détection par BatteryStack.",
+    note: "Ordre de grandeur du marché de l'occasion, pas une cote. L'âge part de la première détection par Voltine.",
     report: "Créer le rapport d'état",
     reportHint: "Une image à joindre à ton annonce : santé mesurée, autonomie, âge et estimation.",
     copy: "Copier l'image",
@@ -91,7 +91,7 @@ const fr = {
       value: "Valeur estimée",
       unknown: "Non mesurée",
       footer: (date: string) =>
-        `Mesuré par BatteryStack le ${date}. Santé = autonomie du dernier mois ÷ meilleur mois.`,
+        `Mesuré par Voltine le ${date}. Santé = autonomie du dernier mois ÷ meilleur mois.`,
     },
     days: (n: number) =>
       n < 60
@@ -174,7 +174,7 @@ const en: LifeMessages = {
     batteryKeep: (keep, health) => `keeps ${keep}% (health ${health}%)`,
     batteryUnknown: "not measured yet, wider range",
     gaugeLabel: (estimate, price) => `Worth about ${estimate} of the ${price} paid`,
-    note: "A rough idea of the used market, not a price guide. Age starts when BatteryStack first saw it.",
+    note: "A rough idea of the used market, not a price guide. Age starts when Voltine first saw it.",
     report: "Create condition report",
     reportHint: "An image for your listing: measured health, runtime, age and estimate.",
     copy: "Copy image",
@@ -193,7 +193,7 @@ const en: LifeMessages = {
       value: "Estimated value",
       unknown: "Not measured",
       footer: (date) =>
-        `Measured by BatteryStack on ${date}. Health = last month runtime ÷ best month.`,
+        `Measured by Voltine on ${date}. Health = last month runtime ÷ best month.`,
     },
     days: (n) =>
       n < 60

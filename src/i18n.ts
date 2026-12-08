@@ -226,7 +226,7 @@ const fr = {
 
   history: {
     empty:
-      "La courbe apparaît après quelques lectures. BatteryStack garde les 7 derniers jours de chaque appareil, sans rien envoyer nulle part.",
+      "La courbe apparaît après quelques lectures. Voltine garde les 7 derniers jours de chaque appareil, sans rien envoyer nulle part.",
     tabs: "Appareil",
     charging: ", en charge",
     runtime: "Autonomie en usage",
@@ -250,7 +250,7 @@ const fr = {
 
   health: {
     empty:
-      "La santé se mesure au fil des mois : BatteryStack note combien de temps chaque batterie tient sur une charge et te prévient quand elle commence à s'user.",
+      "La santé se mesure au fil des mois : Voltine note combien de temps chaque batterie tient sur une charge et te prévient quand elle commence à s'user.",
     note: "Autonomie réelle par charge complète, mesurée chaque mois. Ton usage compte aussi (éclairage, fréquence) : c'est une estimation.",
     measuring: "En cours de mesure, il faut quelques heures d'usage ce mois-ci",
     firstMonth: (h: string) => `Tient ${h} par charge, la santé s'affiche dès le 2e mois`,
@@ -359,7 +359,7 @@ const fr = {
     tipGood: "Bonnes habitudes : continue de le rebrancher avant qu'il soit vide et de le débrancher une fois plein.",
     noCharge: "Pas encore de recharge mesurée",
     note: (capacity: string) =>
-      `Estimations : la capacité exacte des batteries n'est pas connue, BatteryStack prend celle d'un appareil typique (${capacity}) et un rendement de recharge de 85 %. La durée de vie compte 500 cycles complets avant de perdre 20 % de capacité.`,
+      `Estimations : la capacité exacte des batteries n'est pas connue, Voltine prend celle d'un appareil typique (${capacity}) et un rendement de recharge de 85 %. La durée de vie compte 500 cycles complets avant de perdre 20 % de capacité.`,
     capacityOf: (kind: string, wh: string) => `${kind} ${wh}`,
     kinds: { headset: "casque", mouse: "souris", keyboard: "clavier", controller: "manette", other: "autre" } as Record<DeviceKind, string>,
   },
@@ -477,7 +477,7 @@ const fr = {
     },
     emptyTitle: "Aucun appareil pour l'instant",
     emptyBody:
-      "Dès qu'un casque, une souris ou une manette est détecté, BatteryStack s'en souvient et l'affiche ici, même quand il est éteint.",
+      "Dès qu'un casque, une souris ou une manette est détecté, Voltine s'en souvient et l'affiche ici, même quand il est éteint.",
     noneConnected:
       "Aucun appareil connecté. Allume-le ou branche son dongle, il passe ici à la prochaine lecture.",
     note: "La batterie affichée est la dernière lue. Un appareil oublié revient tout seul s'il est de nouveau détecté.",
@@ -504,7 +504,7 @@ const fr = {
   report: {
     section: "Contribuer",
     title: "Un appareil manque à l'appel ?",
-    body: "BatteryStack apprend de nouvelles marques grâce à ceux qui l'utilisent. Cherche les appareils branchés qu'il ne sait pas encore lire, puis envoie leurs identifiants en un clic.",
+    body: "Voltine apprend de nouvelles marques grâce à ceux qui l'utilisent. Cherche les appareils branchés qu'il ne sait pas encore lire, puis envoie leurs identifiants en un clic.",
     tip: "Allume l'appareil et branche son dongle avant de chercher.",
     scan: "Chercher",
     scanning: "Recherche…",
@@ -562,7 +562,7 @@ const fr = {
       fair: "Instable",
       poor: "Fragile",
     },
-    verdictLearning: "Encore quelques lectures et BatteryStack pourra juger tes connexions.",
+    verdictLearning: "Encore quelques lectures et Voltine pourra juger tes connexions.",
     verdictGood: (n: number): string =>
       n === 1
         ? "Ton appareil répond vite et sans coupure."
@@ -599,11 +599,11 @@ const fr = {
         noDevice: "Aucun appareil de la marque branché",
       },
       pill: { blocking: "À vérifier", coexisting: "Cohabite", noDevice: "Sans effet" },
-      note: "Les logiciels des marques parlent au même dongle que BatteryStack. La plupart cohabitent ; certains le gardent pour eux ou le questionnent en même temps.",
+      note: "Les logiciels des marques parlent au même dongle que Voltine. La plupart cohabitent ; certains le gardent pour eux ou le questionnent en même temps.",
     },
     placement: {
       section: "Emplacement des dongles",
-      none: "Aucun dongle branché que BatteryStack sait lire.",
+      none: "Aucun dongle branché que Voltine sait lire.",
       direct: "Directement sur le PC",
       onHub: (hub: string | null, count: number) =>
         `Sur ${hub ?? "un hub USB"}${count === 0 ? "" : ` avec ${count} autre${count > 1 ? "s" : ""} appareil${count > 1 ? "s" : ""}`}`,
@@ -708,7 +708,7 @@ const fr = {
         body: "Le diagnostic s'appuie sur les lectures de batterie. Allume tes appareils et utilise-les quelques minutes : chaque lecture ajoute une mesure.",
       },
     },
-    note: "Mesuré depuis le lancement de BatteryStack avec les lectures de batterie habituelles : rien de plus n'est envoyé à tes appareils. Un décrochage, c'est un appareil qui ne répond plus pendant que tu utilises le PC, puis revient peu après.",
+    note: "Mesuré depuis le lancement de Voltine avec les lectures de batterie habituelles : rien de plus n'est envoyé à tes appareils. Un décrochage, c'est un appareil qui ne répond plus pendant que tu utilises le PC, puis revient peu après.",
   },
   integrations: {
     api: {
@@ -778,7 +778,7 @@ const fr = {
     back: "Retour aux réglages",
     subtitle: (people: number, models: number) =>
       people === 0
-        ? "Mesurée par les utilisateurs de BatteryStack"
+        ? "Mesurée par les utilisateurs de Voltine"
         : `Mesurée chez ${people} utilisateur${people > 1 ? "s" : ""}, ${models} modèle${models > 1 ? "s" : ""}`,
     loadingSubtitle: "Chargement de la base…",
     mineTitle: "Tes appareils",
@@ -826,7 +826,7 @@ const fr = {
     offline: (date: string) => `Hors ligne : base du ${date}`,
     updated: (date: string) => `Mise à jour le ${date}`,
     note:
-      "Autonomie par charge complète, mesurée par BatteryStack sur les trois derniers mois de chaque utilisateur. L'éclairage, la fréquence et le volume changent beaucoup le résultat : la barre montre l'écart entre utilisateurs. Une mesure par personne et par modèle. Aussi sur freeze060.github.io/BatteryStack/battery-life.",
+      "Autonomie par charge complète, mesurée par Voltine sur les trois derniers mois de chaque utilisateur. L'éclairage, la fréquence et le volume changent beaucoup le résultat : la barre montre l'écart entre utilisateurs. Une mesure par personne et par modèle. Aussi sur freeze060.github.io/Voltine/battery-life.",
   },
 
   /** Pop-up qui s'ouvre au survol d'une pastille du widget. */
@@ -1037,7 +1037,7 @@ const en: Messages = {
 
   history: {
     empty:
-      "The chart shows up after a few readings. BatteryStack keeps the last 7 days of each device, without sending anything anywhere.",
+      "The chart shows up after a few readings. Voltine keeps the last 7 days of each device, without sending anything anywhere.",
     tabs: "Device",
     charging: ", charging",
     runtime: "Battery life in use",
@@ -1060,7 +1060,7 @@ const en: Messages = {
 
   health: {
     empty:
-      "Health is measured over months: BatteryStack tracks how long each battery lasts on a charge and tells you when it starts to wear out.",
+      "Health is measured over months: Voltine tracks how long each battery lasts on a charge and tells you when it starts to wear out.",
     note: "Real runtime per full charge, measured every month. How you use it matters too (lighting, polling rate): this is an estimate.",
     measuring: "Measuring, it needs a few hours of use this month",
     firstMonth: (h) => `Lasts ${h} per charge, health shows from the 2nd month`,
@@ -1157,7 +1157,7 @@ const en: Messages = {
     tipGood: "Good habits: keep plugging it in before it's empty and unplugging it once it's full.",
     noCharge: "No charge measured yet",
     note: (capacity) =>
-      `Estimates: the exact battery capacity isn't known, so BatteryStack uses a typical device's (${capacity}) and 85% charging efficiency. Lifespan counts 500 full cycles before losing 20% of capacity.`,
+      `Estimates: the exact battery capacity isn't known, so Voltine uses a typical device's (${capacity}) and 85% charging efficiency. Lifespan counts 500 full cycles before losing 20% of capacity.`,
     capacityOf: (kind, wh) => `${kind} ${wh}`,
     kinds: { headset: "headset", mouse: "mouse", keyboard: "keyboard", controller: "controller", other: "other" },
   },
@@ -1261,7 +1261,7 @@ const en: Messages = {
     },
     emptyTitle: "No devices yet",
     emptyBody:
-      "As soon as a headset, mouse or controller is found, BatteryStack remembers it and shows it here, even when it's off.",
+      "As soon as a headset, mouse or controller is found, Voltine remembers it and shows it here, even when it's off.",
     noneConnected:
       "No device connected. Turn it on or plug in its dongle, it moves here at the next reading.",
     note: "The battery shown is the last one read. A forgotten device comes back on its own if it's found again.",
@@ -1287,7 +1287,7 @@ const en: Messages = {
   report: {
     section: "Contribute",
     title: "Missing a device?",
-    body: "BatteryStack learns new brands from the people who use it. Look for plugged-in devices it can't read yet, then send their IDs in one click.",
+    body: "Voltine learns new brands from the people who use it. Look for plugged-in devices it can't read yet, then send their IDs in one click.",
     tip: "Turn the device on and plug in its dongle before you look.",
     scan: "Look for devices",
     scanning: "Looking…",
@@ -1338,7 +1338,7 @@ const en: Messages = {
       fair: "Unstable",
       poor: "Weak",
     },
-    verdictLearning: "A few more readings and BatteryStack will be able to judge your connections.",
+    verdictLearning: "A few more readings and Voltine will be able to judge your connections.",
     verdictGood: (n) =>
       n === 1
         ? "Your device answers quickly, with no dropouts."
@@ -1371,11 +1371,11 @@ const en: Messages = {
         noDevice: "No device of this brand plugged in",
       },
       pill: { blocking: "Check", coexisting: "Gets along", noDevice: "No effect" },
-      note: "Brand software talks to the same dongle as BatteryStack. Most get along; some keep it to themselves or query it at the same time.",
+      note: "Brand software talks to the same dongle as Voltine. Most get along; some keep it to themselves or query it at the same time.",
     },
     placement: {
       section: "Dongle placement",
-      none: "No dongle that BatteryStack can read is plugged in.",
+      none: "No dongle that Voltine can read is plugged in.",
       direct: "Plugged directly into the PC",
       onHub: (hub, count) =>
         `On ${hub ?? "a USB hub"}${count === 0 ? "" : ` with ${count} other device${count > 1 ? "s" : ""}`}`,
@@ -1480,7 +1480,7 @@ const en: Messages = {
         body: "Diagnostics rely on battery readings. Turn your devices on and use them for a few minutes: each reading adds a measurement.",
       },
     },
-    note: "Measured since BatteryStack started, from the usual battery readings: nothing extra is sent to your devices. A dropout is a device that stops answering while you are using the PC, then comes back shortly after.",
+    note: "Measured since Voltine started, from the usual battery readings: nothing extra is sent to your devices. A dropout is a device that stops answering while you are using the PC, then comes back shortly after.",
   },
   integrations: {
     api: {
@@ -1548,7 +1548,7 @@ const en: Messages = {
     back: "Back to settings",
     subtitle: (people, models) =>
       people === 0
-        ? "Measured by BatteryStack users"
+        ? "Measured by Voltine users"
         : `Measured by ${people} user${people > 1 ? "s" : ""}, ${models} model${models > 1 ? "s" : ""}`,
     loadingSubtitle: "Loading the database…",
     mineTitle: "Your devices",
@@ -1596,7 +1596,7 @@ const en: Messages = {
     offline: (date) => `Offline: database from ${date}`,
     updated: (date) => `Updated on ${date}`,
     note:
-      "Runtime per full charge, measured by BatteryStack over each user's last three months. Lighting, polling rate and volume change it a lot: the bar shows the spread between users. One measurement per person and model. Also on freeze060.github.io/BatteryStack/battery-life.",
+      "Runtime per full charge, measured by Voltine over each user's last three months. Lighting, polling rate and volume change it a lot: the bar shows the spread between users. One measurement per person and model. Also on freeze060.github.io/Voltine/battery-life.",
   },
 
   peek: {
