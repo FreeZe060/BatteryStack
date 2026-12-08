@@ -57,3 +57,18 @@ jobs:
           releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: true
           prerelease: false
+
+      # Plugin Stream Deck, joint à la même Release (integrations/streamdeck).
+      - name: Empaqueter le plugin Stream Deck
+        working-directory: integrations/streamdeck
+        shell: bash
+        run: |
+          npm ci
+          npm run build
+          npx streamdeck pack fr.freeze060.batterystack.sdPlugin --output dist --force
+
+      - name: Joindre le plugin Stream Deck à la Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ github.ref_name }}" integrations/streamdeck/dist/*.streamDeckPlugin --clobber

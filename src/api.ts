@@ -53,6 +53,13 @@ export type Settings = {
   language: LanguageChoice;
   /** Notification du dimanche soir qui résume la semaine. */
   weeklyReport: boolean;
+  /** API locale en lecture seule pour d'autres outils (voir src-tauri/src/local_api/). */
+  localApi: boolean;
+  localApiPort: number;
+  /** Écouter aussi le réseau local : le jeton devient obligatoire. */
+  localApiLan: boolean;
+  /** Vide à l'enregistrement : Rust en tire un nouveau au sort. */
+  localApiToken: string;
   /** Prévenir quand un appareil se vide bien plus vite que d'habitude. */
   notifyAnomaly: boolean;
   /** Date d'achat et garantie de certains appareils : identifiant → achat. */
@@ -311,6 +318,18 @@ export const scanUnknownDevices = () => invoke<UnknownDevice[]>("scan_unknown_de
 /** Ouvre l'issue préremplie dans le navigateur (seulement sur le dépôt). */
 export const openDeviceReport = (url: string) => invoke<void>("open_device_report", { url });
 
+/** État de l'API locale (voir src-tauri/src/local_api/mod.rs). */
+export type ApiStatus = {
+  running: boolean;
+  /** « http://127.0.0.1:22880 ». */
+  url: string | null;
+  /** Adresse vue depuis le réseau local, si l'option est active. */
+  lanUrl: string | null;
+  /** Port déjà pris, par exemple. */
+  error: string | null;
+};
+
+export const getApiStatus = () => invoke<ApiStatus>("get_api_status");
 /**
  * Partage l'autonomie mesurée d'un appareil avec le comparateur : ouvre
  * l'issue préremplie dans le navigateur (voir src-tauri/src/compare.rs).

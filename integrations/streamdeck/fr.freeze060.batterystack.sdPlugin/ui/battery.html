@@ -1,0 +1,304 @@
+<!doctype html>
+<!--
+	Inspecteur de la touche « Batterie » : choix de l'appareil, nom affiché,
+	port de l'API locale. Sans bibliothèque : le protocole de Stream Deck tient
+	en quelques messages WebSocket (connectElgatoStreamDeckSocket plus bas).
+-->
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>BatteryStack</title>
+		<style>
+			:root {
+				color-scheme: dark;
+				--text: #d8d8d8;
+				--muted: #969696;
+				--field: #3d3d3d;
+				--field-hover: #454545;
+				--stroke: rgba(255, 255, 255, 0.08);
+				--accent: #60cdff;
+				--good: #6ccb5f;
+				--critical: #ff7b88;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				padding: 12px 8px 12px 0;
+				background: #2d2d2d;
+				color: var(--text);
+				font: 9pt "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+			}
+			.row {
+				display: grid;
+				grid-template-columns: 96px 1fr;
+				align-items: center;
+				gap: 8px;
+				min-height: 32px;
+			}
+			.row > label:first-child {
+				text-align: right;
+				color: var(--muted);
+			}
+			.field {
+				display: flex;
+				gap: 6px;
+				min-width: 0;
+			}
+			select,
+			input[type="text"] {
+				flex: 1;
+				min-width: 0;
+				height: 26px;
+				padding: 0 8px;
+				border: 1px solid var(--stroke);
+				border-radius: 4px;
+				background: var(--field);
+				color: var(--text);
+				font: inherit;
+				outline: none;
+			}
+			select:hover,
+			input[type="text"]:hover {
+				background: var(--field-hover);
+			}
+			select:focus-visible,
+			input[type="text"]:focus-visible,
+			button:focus-visible,
+			input[type="checkbox"]:focus-visible {
+				outline: 2px solid var(--accent);
+				outline-offset: 1px;
+			}
+			.field .port {
+				flex: 0 0 72px;
+				text-align: center;
+			}
+			button {
+				flex: none;
+				display: grid;
+				place-items: center;
+				width: 26px;
+				height: 26px;
+				padding: 0;
+				border: 1px solid var(--stroke);
+				border-radius: 4px;
+				background: var(--field);
+				color: var(--text);
+				cursor: pointer;
+			}
+			button:hover {
+				background: var(--field-hover);
+			}
+			button svg {
+				fill: none;
+				stroke: currentColor;
+				stroke-width: 1.4;
+				stroke-linecap: round;
+				stroke-linejoin: round;
+			}
+			button.spinning svg {
+				animation: spin 0.8s linear infinite;
+			}
+			@keyframes spin {
+				to {
+					transform: rotate(360deg);
+				}
+			}
+			.check {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+			}
+			input[type="checkbox"] {
+				margin: 0;
+				accent-color: var(--accent);
+			}
+			/* État de la connexion à BatteryStack : un point et une phrase. */
+			.status {
+				display: flex;
+				gap: 8px;
+				margin: 8px 0 0 104px;
+				line-height: 1.4;
+				color: var(--muted);
+			}
+			.status::before {
+				content: "";
+				flex: none;
+				width: 7px;
+				height: 7px;
+				margin-top: 0.45em;
+				border-radius: 50%;
+				background: var(--muted);
+			}
+			.status.online::before {
+				background: var(--good);
+			}
+			.status.offline::before {
+				background: var(--critical);
+			}
+			.status strong {
+				color: var(--text);
+				font-weight: 600;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="row">
+			<label for="device" data-t="device"></label>
+			<div class="field">
+				<select id="device"></select>
+				<button id="reload" type="button">
+					<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+						<path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9" />
+						<path d="M12.5 1.8v2.6H9.9" />
+					</svg>
+				</button>
+			</div>
+		</div>
+		<div class="row">
+			<label for="showName" data-t="name"></label>
+			<label class="check"><input id="showName" type="checkbox" /><span data-t="showName"></span></label>
+		</div>
+		<div class="row">
+			<label for="port" data-t="port"></label>
+			<div class="field">
+				<input id="port" class="port" type="text" inputmode="numeric" maxlength="5" placeholder="22880" />
+			</div>
+		</div>
+		<p id="status" class="status" role="status"></p>
+
+		<script>
+			const TEXTS = {
+				en: {
+					device: "Device",
+					lowest: "Lowest battery",
+					name: "Name",
+					showName: "Show on the key",
+					port: "API port",
+					reload: "Reload the devices",
+					loading: "Looking for BatteryStack…",
+					online: (n) =>
+						n === 0
+							? "BatteryStack answers, but no device is connected."
+							: `Connected to BatteryStack: ${n} device${n > 1 ? "s" : ""}.`,
+					offline:
+						"BatteryStack doesn't answer. Open <strong>BatteryStack › Settings › Integrations</strong> and turn on <strong>Local API</strong>.",
+					away: "(off)",
+				},
+				fr: {
+					device: "Appareil",
+					lowest: "Le plus bas",
+					name: "Nom",
+					showName: "Afficher sur la touche",
+					port: "Port de l'API",
+					reload: "Relire les appareils",
+					loading: "Recherche de BatteryStack…",
+					online: (n) =>
+						n === 0
+							? "BatteryStack répond, mais aucun appareil n'est connecté."
+							: `Connecté à BatteryStack : ${n} appareil${n > 1 ? "s" : ""}.`,
+					offline:
+						"BatteryStack ne répond pas. Ouvre <strong>BatteryStack › Réglages › Intégrations</strong> et active <strong>API locale</strong>.",
+					away: "(éteint)",
+				},
+			};
+
+			let socket = null;
+			let context = null;
+			let actionUuid = null;
+			let settings = {};
+			let t = TEXTS.en;
+
+			const $ = (id) => document.getElementById(id);
+
+			function translate() {
+				document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = t[el.dataset.t]));
+				$("reload").title = t.reload;
+				$("reload").setAttribute("aria-label", t.reload);
+			}
+
+			function send(event, payload) {
+				socket?.send(JSON.stringify({ event, action: actionUuid, context, payload }));
+			}
+
+			function save(patch) {
+				settings = { ...settings, ...patch };
+				send("setSettings", settings);
+			}
+
+			function requestDevices() {
+				$("reload").classList.add("spinning");
+				send("sendToPlugin", { event: "getDevices" });
+			}
+
+			/** Remplit la liste ; l'appareil choisi reste listé même s'il est éteint. */
+			function fillDevices(items, online) {
+				$("reload").classList.remove("spinning");
+				const select = $("device");
+				const chosen = settings.device ?? "lowest";
+				const options = [{ value: "lowest", label: t.lowest }];
+				for (const item of items) options.push({ value: item.value, label: `${item.label} · ${item.percent} %` });
+				if (chosen !== "lowest" && !items.some((i) => i.value === chosen)) {
+					options.push({ value: chosen, label: `${settings.lastName ?? chosen} ${t.away}` });
+				}
+				select.replaceChildren(
+					...options.map((o) => Object.assign(document.createElement("option"), { value: o.value, textContent: o.label })),
+				);
+				select.value = chosen;
+				const status = $("status");
+				status.className = `status ${online ? "online" : "offline"}`;
+				status.innerHTML = online ? t.online(items.length) : t.offline;
+			}
+
+			function showSettings() {
+				$("showName").checked = settings.showName ?? (settings.device ?? "lowest") === "lowest";
+				$("port").value = settings.port ?? "";
+			}
+
+			$("device").addEventListener("change", (e) => {
+				save({ device: e.target.value });
+				showSettings();
+			});
+			$("showName").addEventListener("change", (e) => save({ showName: e.target.checked }));
+			$("port").addEventListener("input", (e) => (e.target.value = e.target.value.replace(/\D/g, "")));
+			$("port").addEventListener("change", (e) => {
+				const port = Number(e.target.value);
+				save({ port: port >= 1024 && port <= 65535 ? port : undefined });
+				requestDevices();
+			});
+			$("reload").addEventListener("click", requestDevices);
+
+			// Appelé par Stream Deck une fois la page chargée.
+			window.connectElgatoStreamDeckSocket = (port, uuid, registerEvent, info, actionInfo) => {
+				const lang = JSON.parse(info)?.application?.language;
+				t = TEXTS[lang] ?? TEXTS.en;
+				document.documentElement.lang = lang === "fr" ? "fr" : "en";
+				translate();
+				const action = JSON.parse(actionInfo);
+				context = uuid;
+				actionUuid = action.action;
+				settings = action.payload?.settings ?? {};
+				showSettings();
+				$("status").textContent = t.loading;
+
+				socket = new WebSocket(`ws://127.0.0.1:${port}`);
+				socket.onopen = () => {
+					socket.send(JSON.stringify({ event: registerEvent, uuid }));
+					requestDevices();
+				};
+				socket.onmessage = (message) => {
+					const data = JSON.parse(message.data);
+					if (data.event === "sendToPropertyInspector" && data.payload?.event === "getDevices") {
+						fillDevices(data.payload.items ?? [], data.payload.online);
+					} else if (data.event === "didReceiveSettings") {
+						settings = data.payload?.settings ?? settings;
+						showSettings();
+					}
+				};
+			};
+
+			translate();
+		</script>
+	</body>
+</html>

@@ -73,6 +73,7 @@ const fr = {
     alerts: "Alertes",
     display: "Affichage",
     general: "Général",
+    integrations: "Intégrations",
   },
 
   empty: {
@@ -631,6 +632,54 @@ const fr = {
     },
     note: "Mesuré depuis le lancement de BatteryStack avec les lectures de batterie habituelles : rien de plus n'est envoyé à tes appareils. Un décrochage, c'est un appareil qui ne répond plus pendant que tu utilises le PC, puis revient peu après.",
   },
+  integrations: {
+    api: {
+      title: "API locale",
+      description:
+        "D'autres outils lisent tes batteries : Rainmeter, Stream Deck, Home Assistant, un script. En lecture seule, rien ne peut être modifié.",
+    },
+    address: "Adresse",
+    lanUrl: (url: string) => `Depuis le réseau : ${url}`,
+    failed: (error: string) => `Pas démarrée : ${error}. Choisis un autre port.`,
+    copy: "Copier",
+    copied: "Copié",
+    copyAddress: "Copier l'adresse",
+    copyExample: "Copier l'exemple",
+    port: {
+      title: "Port",
+      description: "Entre 1024 et 65535. Change-le si une autre appli utilise déjà celui-ci.",
+    },
+    lan: {
+      title: "Réseau local",
+      description:
+        "Pour Home Assistant ou un autre appareil de la maison. Windows demandera d'autoriser BatteryStack dans le pare-feu, et chaque requête devra porter le jeton.",
+    },
+    token: {
+      title: "Jeton",
+      description: "Garde-le pour toi : il donne accès à tes batteries depuis le réseau.",
+      show: "Afficher",
+      hide: "Masquer",
+      copy: "Copier le jeton",
+      renew: "Nouveau jeton",
+    },
+    examples: {
+      title: "Exemples prêts à copier",
+      description: "Écrits avec tes appareils : colle-les tels quels.",
+    },
+    tools: {
+      rainmeter: "Rainmeter",
+      homeAssistant: "Home Assistant",
+      streamDeck: "Stream Deck",
+      script: "Script",
+    },
+    notes: {
+      rainmeter: "Colle-le dans BatteryStack.ini, puis Actualiser tout dans Rainmeter",
+      homeAssistant: "À ajouter dans configuration.yaml",
+      homeAssistantLocal: "Home Assistant est sur un autre appareil ? Active d'abord Réseau local",
+      streamDeck: "Avec le plugin BatteryStack (joint à chaque Release), rien à copier",
+      script: "Dans PowerShell, ou tout outil qui sait lire une adresse web",
+    },
+  },
   summary: {
     title: "Batteries",
     toCharge: (name: string) => `${name} à recharger`,
@@ -767,6 +816,7 @@ const en: Messages = {
     alerts: "Alerts",
     display: "Display",
     general: "General",
+    integrations: "Integrations",
   },
 
   empty: {
@@ -1275,6 +1325,54 @@ const en: Messages = {
       },
     },
     note: "Measured since BatteryStack started, from the usual battery readings: nothing extra is sent to your devices. A dropout is a device that stops answering while you are using the PC, then comes back shortly after.",
+  },
+  integrations: {
+    api: {
+      title: "Local API",
+      description:
+        "Let other tools read your batteries: Rainmeter, Stream Deck, Home Assistant, a script. Read-only, nothing can be changed.",
+    },
+    address: "Address",
+    lanUrl: (url) => `From your network: ${url}`,
+    failed: (error) => `Not started: ${error}. Pick another port.`,
+    copy: "Copy",
+    copied: "Copied",
+    copyAddress: "Copy the address",
+    copyExample: "Copy the example",
+    port: {
+      title: "Port",
+      description: "Between 1024 and 65535. Change it if another app already uses this one.",
+    },
+    lan: {
+      title: "Local network",
+      description:
+        "For Home Assistant or another device at home. Windows will ask you to allow BatteryStack through the firewall, and every request must carry the token.",
+    },
+    token: {
+      title: "Token",
+      description: "Keep it to yourself: it gives access to your batteries from the network.",
+      show: "Show",
+      hide: "Hide",
+      copy: "Copy the token",
+      renew: "New token",
+    },
+    examples: {
+      title: "Ready-to-copy examples",
+      description: "Written with your devices: paste them as they are.",
+    },
+    tools: {
+      rainmeter: "Rainmeter",
+      homeAssistant: "Home Assistant",
+      streamDeck: "Stream Deck",
+      script: "Script",
+    },
+    notes: {
+      rainmeter: "Paste it into BatteryStack.ini, then Refresh all in Rainmeter",
+      homeAssistant: "Add it to configuration.yaml",
+      homeAssistantLocal: "Home Assistant on another device? Turn on Local network first",
+      streamDeck: "With the BatteryStack plugin (attached to each release), nothing to copy",
+      script: "In PowerShell, or any tool that can read a web address",
+    },
   },
   summary: {
     title: "Batteries",

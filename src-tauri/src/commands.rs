@@ -53,6 +53,8 @@ pub fn save_settings(
     }
     settings::save(&app, &settings)?;
     state.set_settings(settings.clone());
+    // API locale allumée, éteinte, ou port / réseau / jeton changés.
+    crate::local_api::apply(&app, &settings);
     // Nouvelle langue : menu du tray, titre de la fenêtre, et les fenêtres
     // ouvertes (réglages, résumé) qui écoutent l'événement. Les infobulles
     // suivent avec `refresh_display` juste en dessous.
@@ -313,6 +315,12 @@ pub async fn get_diagnostic(app: AppHandle) -> Diagnostic {
         since,
         state.settings().poll_interval_secs,
     )
+}
+
+/// État de l'API locale : adresse à copier, ou raison de l'échec.
+#[tauri::command]
+pub fn get_api_status() -> crate::local_api::ApiStatus {
+    crate::local_api::status()
 }
 
 /// Partage la mesure d'autonomie d'un appareil avec le comparateur : ouvre
