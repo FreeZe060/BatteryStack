@@ -1,0 +1,377 @@
+/* Accueil, fiche d'un appareil et réglages de l'appli (src/screens/).
+   Mêmes jetons que styles.css (docs/design-system.md) : verre, Mica,
+   rayons et décélération Fluent. */
+
+/* ---- En-tête de l'accueil : deux boutons-icônes à droite ---------------- */
+
+.header-actions {
+  display: flex;
+  gap: var(--space-1);
+  flex: none;
+}
+.header-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--control-stroke);
+  border-bottom-color: var(--control-stroke-bottom);
+  border-radius: var(--radius-control);
+  background: var(--control);
+  color: var(--text);
+  cursor: pointer;
+}
+.header-icon:hover:not(:disabled) {
+  background: var(--control-hover);
+}
+.header-icon svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.header-icon.spinning svg {
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- Bloc « À regarder » ------------------------------------------------ */
+
+.attention {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.attention li + li {
+  border-top: 1px solid var(--divider);
+}
+.attention-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease);
+}
+.attention-row:hover {
+  background: var(--control-hover);
+}
+.attention-row > svg {
+  flex: none;
+  color: var(--text-secondary);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.attention-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-card);
+}
+.attention-icon svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.attention-row.critical .attention-icon {
+  background: color-mix(in srgb, var(--critical-fill) 16%, transparent);
+  color: var(--critical);
+}
+.attention-row.warning .attention-icon {
+  background: color-mix(in srgb, var(--warning-fill) 16%, transparent);
+  color: var(--warning);
+}
+.attention-text {
+  flex: 1;
+  min-width: 0;
+}
+.attention-text > span {
+  display: block;
+}
+
+/* ---- Cartes des appareils connectés : toute la carte ouvre la fiche ---- */
+
+.home-devices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.home-device {
+  display: block;
+  width: 100%;
+  padding: var(--space-4);
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.2s var(--ease),
+    border-color 0.3s var(--ease),
+    transform 0.2s var(--ease);
+}
+.home-device:hover {
+  background: var(--layer-raised);
+}
+.home-device:active {
+  transform: scale(0.99);
+}
+.home-device .device-text,
+.home-device .device-name,
+.home-device .device-meta {
+  display: block;
+}
+.home-device.critical .device-percent {
+  color: var(--critical);
+}
+.home-device.critical .device-tile {
+  background: color-mix(in srgb, var(--critical-fill) 16%, transparent);
+  color: var(--critical);
+}
+.home-device.muted .device-head,
+.home-device.muted .gauge {
+  opacity: 0.45;
+}
+.home-devices li {
+  animation: flyout-in 0.5s var(--ease) both;
+}
+.home-devices li:nth-child(2) {
+  animation-delay: 60ms;
+}
+.home-devices li:nth-child(n + 3) {
+  animation-delay: 120ms;
+}
+
+/* ---- Trois chiffres de la semaine ------------------------------------- */
+
+.stat-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: var(--space-3) 0;
+}
+.stat-strip > div {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--space-4);
+}
+.stat-strip > div + div {
+  border-left: 1px solid var(--divider);
+}
+.stat-strip strong {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.stat-strip span {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.home-foot {
+  margin-top: var(--space-6);
+  padding: 0 var(--space-1);
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.home-foot .link-button {
+  font-size: 13px;
+}
+
+/* ---- Fiche d'un appareil ---------------------------------------------- */
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.crumb-link {
+  padding: 2px 4px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.crumb-link:hover {
+  color: var(--text);
+  background: var(--subtle);
+}
+
+.device-hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0 var(--space-1);
+}
+.hero-id {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.hero-tile {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-raised);
+}
+.device-hero.critical .hero-tile {
+  background: color-mix(in srgb, var(--critical-fill) 16%, transparent);
+  color: var(--critical);
+}
+.device-hero.away .hero-tile {
+  background: transparent;
+  outline: 1px dashed var(--control-strong);
+  outline-offset: -1px;
+  color: var(--text-secondary);
+}
+.hero-text {
+  min-width: 0;
+}
+.hero-text h1 {
+  font-size: 20px;
+  line-height: 26px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hero-level {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.hero-percent {
+  font-family: var(--font-display);
+  font-size: 56px;
+  line-height: 56px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.3s;
+}
+.hero-percent .unit {
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+  margin-left: 4px;
+}
+.device-hero.critical .hero-percent {
+  color: var(--critical);
+}
+.device-hero.away .hero-percent {
+  color: var(--text-tertiary);
+}
+.hero-meta {
+  padding-bottom: 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+.device-hero .gauge {
+  margin-top: 0;
+}
+.device-hero.away .gauge {
+  --fill: var(--text-tertiary);
+  opacity: 0.5;
+}
+
+/* Onglets façon Windows 11 : texte, trait d'accent arrondi sous l'actif. */
+.device-tabs {
+  display: flex;
+  gap: var(--space-1);
+  margin: var(--space-5) calc(-1 * var(--space-5)) var(--space-5);
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--divider);
+}
+.device-tab {
+  position: relative;
+  padding: var(--space-2) var(--space-3) 10px;
+  border: none;
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: color 0.2s var(--ease);
+}
+.device-tab:hover {
+  color: var(--text);
+  background: var(--subtle);
+}
+.device-tab[aria-selected="true"] {
+  color: var(--text);
+  font-weight: 600;
+}
+.device-tab::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -1px;
+  width: 16px;
+  height: 3px;
+  margin-left: -8px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transition: transform 0.3s var(--ease);
+}
+.device-tab[aria-selected="true"]::after {
+  transform: scaleX(1);
+}
+
+.device-panel {
+  animation: flyout-in 0.35s var(--ease) both;
+}
+.overview-anomaly {
+  margin-bottom: var(--space-6);
+}
+.overview-anomaly .anomaly {
+  margin-top: 0;
+}
+
+/* Dans la fiche, l'appareil est déjà nommé en haut : les blocs réutilisés
+   (santé, records, semaine, vie) n'ont pas besoin de le répéter. */
+.device-panel .health-head .device-tile,
+.device-panel .health-head .device-name,
+.device-panel .records-head .device-tile,
+.device-panel .records-head .device-name,
+.device-panel .week-device .device-tile,
+.device-panel .week-device .device-name,
+.life-embedded .life-tile {
+  display: none;
+}
+
+/* La vie de l'appareil, montée dans l'onglet Santé. */
+.life-embedded > .section:first-of-type {
+  margin-top: var(--space-4);
+}

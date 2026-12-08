@@ -17,7 +17,7 @@ import {
   openStartupApps,
   refresh,
 } from "./api";
-import { BackIcon } from "./Devices";
+import { BackIcon } from "./screens/icons";
 import { Pictogram } from "./components/Pictogram";
 import { Section } from "./components/controls";
 import { seenAgo } from "./known";
