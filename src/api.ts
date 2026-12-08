@@ -59,6 +59,8 @@ export type Settings = {
   language: LanguageChoice;
   /** Notification du dimanche soir qui résume la semaine. */
   weeklyReport: boolean;
+  /** Derniers réglages envoyés au casque (voir src-tauri/src/headset.rs). */
+  headset: HeadsetPrefs;
   /** API locale en lecture seule pour d'autres outils (voir src-tauri/src/local_api/). */
   localApi: boolean;
   localApiPort: number;
@@ -78,6 +80,18 @@ export type Purchase = {
   date: string;
   warrantyMonths: number;
 };
+
+export type HeadsetPrefs = {
+  sidetone: boolean;
+  /** Volume du retour de voix, 0 à 100. */
+  sidetoneLevel: number;
+  /** Extinction automatique, en minutes (0 : jamais). */
+  autoOffMinutes: number;
+  voicePrompts: boolean;
+};
+
+/** Écrit les réglages du casque ; erreur lisible si le casque est éteint. */
+export const setHeadset = (prefs: HeadsetPrefs) => invoke<Settings>("set_headset", { prefs });
 
 /** Un point d'historique : `[horodatage Unix en s, pourcentage, 1 si en charge]`. */
 export type Sample = [number, number, number];
