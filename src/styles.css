@@ -4743,3 +4743,50 @@ html.mica .diag-dot {
 .diag-none.muted {
   color: var(--text-secondary);
 }
+
+/* Chiffres clés sous la courbe : trois petites tuiles. */
+.peek-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+}
+.peek-stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 6px 8px;
+  border-radius: var(--radius-card);
+  background: var(--layer);
+  border: 1px solid var(--layer-stroke);
+  animation: flyout-in 0.24s var(--ease) both;
+}
+.peek-stats > div:nth-child(2) {
+  animation-delay: 0.04s;
+}
+.peek-stats > div:nth-child(3) {
+  animation-delay: 0.08s;
+}
+.peek-stats dt {
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+.peek-stats dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.peek-stats .good dd {
+  color: var(--good);
+}
+.peek-stats .warning dd {
+  color: var(--warning);
+}
+.peek-stats .critical dd {
+  color: var(--critical);
+}

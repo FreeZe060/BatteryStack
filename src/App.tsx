@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   type Device,
   type DeviceWeek,
@@ -35,19 +35,16 @@ import {
 import Compare from "./Compare";
 import Diagnostic from "./Diagnostic";
 import { useT } from "./i18n";
-import { type Route, navigate, useRoute } from "./router";
+import { type Route, navigate, parseHash, useRoute } from "./router";
 import AppSettings from "./screens/AppSettings";
 import DevicePage, { type DeviceActions } from "./screens/DevicePage";
 import Home from "./screens/Home";
 import ReportScreen from "./screens/ReportScreen";
 import type { AppData } from "./screens/data";
-import "./screens/screens.css";
+import { type Dataset, needsOf } from "./screens/needs";
 
 /** Écran demandé par Rust (menu du tray, voir window.rs) → écran de la fenêtre. */
-const routeOfView = (view: View): Route =>
-  view === "comparer" || view === "diagnostic" || view === "reglages"
-    ? { screen: view }
-    : { screen: "accueil" };
+const routeOfView = (view: View): Route => parseHash(`#${view}`);
 
 export default function App() {
   const t = useT();
@@ -70,44 +67,34 @@ export default function App() {
   // Heure de référence des « vu il y a… », avancée chaque minute.
   const [now, setNow] = useState(() => new Date());
 
+  // Lecteurs de chaque registre (voir src/screens/needs.ts).
+  const loaders: Record<Dataset, () => Promise<void>> = {
+    known: () => getKnownDevices().then(setKnown),
+    history: () => getHistory().then(setHistory),
+    health: () => getHealth().then(setHealth),
+    warranties: () => getWarranties().then(setWarranties),
+    energy: () => getEnergy().then(setEnergy),
+    estimates: () => getEstimates().then(setEstimates),
+    anomalies: () => getAnomalies().then(setAnomalies),
+    weeks: () => getWeekReport().then(setWeeks),
+    records: () => getRecords().then(setRecords),
+  };
+  const load = (route: Route) => {
+    for (const dataset of needsOf(route)) loaders[dataset]().catch(() => {});
+  };
+  // L'écran courant, lu par l'écouteur des lectures (installé une seule fois).
+  const routeRef = useRef(route);
+  routeRef.current = route;
+
   // Chargement initial + écoute des mises à jour envoyées par Rust.
   useEffect(() => {
     const receive = (list: Device[]) => {
       setDevices(list);
       setReadAt(new Date());
       setRefreshing(false);
-      // Une nouvelle lecture a peut-être ajouté un point à la courbe.
-      getHistory()
-        .then(setHistory)
-        .catch(() => {});
-      // Et peut-être complété le mois en cours du registre de santé.
-      getHealth()
-        .then(setHealth)
-        .catch(() => {});
-      // Et peut-être compté une recharge dans le bilan énergie.
-      getEnergy()
-        .then(setEnergy)
-        .catch(() => {});
-      // Et donc changé le temps restant appris sur cette courbe.
-      getEstimates()
-        .then(setEstimates)
-        .catch(() => {});
-      // Et peut-être révélé une décharge inhabituelle.
-      getAnomalies()
-        .then(setAnomalies)
-        .catch(() => {});
-      // Et le bilan de la semaine, calculé sur la même courbe.
-      getWeekReport()
-        .then(setWeeks)
-        .catch(() => {});
-      // Et peut-être battu un record ou débloqué un badge.
-      getRecords()
-        .then(setRecords)
-        .catch(() => {});
-      // Un appareil vient peut-être d'apparaître ou de disparaître.
-      getKnownDevices()
-        .then(setKnown)
-        .catch(() => {});
+      // Une nouvelle lecture a pu changer la courbe, la santé, le temps
+      // restant… : on relit seulement ce que l'écran ouvert affiche.
+      load(routeRef.current);
       setNow(new Date());
     };
     getSettings().then(setSettings).catch((e) => setError(String(e)));
@@ -131,10 +118,17 @@ export default function App() {
     if (route.screen !== "appareil") window.scrollTo(0, 0);
   }, [route.screen]);
 
+  // Nouvel écran ou nouvel onglet : on charge ce qu'il affiche.
+  const routeKey = needsOf(route).join(",");
+  useEffect(() => {
+    load(route);
+  }, [routeKey]);
+
   // Chaque modification est enregistrée tout de suite : pas de bouton « Valider ».
   // Garantie : recalculée par Rust quand une date d'achat change ou que la
   // santé bouge (nouvelle lecture).
   useEffect(() => {
+    if (!needsOf(routeRef.current).includes("warranties")) return;
     getWarranties()
       .then(setWarranties)
       .catch(() => {});
