@@ -1,0 +1,7 @@
+{
+	"Description": "La batterie de ton casque, ta souris, ton clavier ou ta manette sans fil sur une touche, lue dans l'appli BatteryStack.",
+	"fr.freeze060.batterystack.battery": {
+		"Name": "Batterie",
+		"Tooltip": "Affiche la batterie d'un appareil, ou du plus bas. Appuie pour relire."
+	}
+}

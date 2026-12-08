@@ -15,6 +15,7 @@
 //! - `journal.rs` : journal de chaque appareil (nouveau, firmware, batterie remplacée…) ;
 //! - `i18n.rs`    : langue de l'interface (français ou anglais) ;
 //! - `known.rs`   : appareils déjà vus, affichés « Non connecté » quand ils disparaissent ;
+//! - `local_api/` : API HTTP locale en lecture seule (Rainmeter, Stream Deck, Home Assistant) ;
 //! - `records.rs`  : records d'autonomie et badges (« 30 jours sans tomber à 0 % ») ;
 //! - `mic.rs`     : couper le micro, en entier ou pour certaines applis ;
 //! - `peek.rs`    : pop-up qui s'ouvre au survol d'une pastille du widget ;
@@ -54,6 +55,7 @@ mod i18n;
 mod icon;
 mod journal;
 mod known;
+mod local_api;
 mod mic;
 mod parts;
 mod peek;
@@ -128,6 +130,7 @@ pub fn run() {
             commands::scan_unknown_devices,
             commands::open_device_report,
             commands::get_diagnostic,
+            commands::get_api_status,
             commands::announce_batteries,
             commands::share_autonomy,
             commands::peek_device,
@@ -181,6 +184,9 @@ pub fn run() {
                     ))
                     .show();
             }
+            // API locale (si elle est activée) : elle lit l'état à chaque
+            // requête, elle peut donc démarrer avant la première lecture.
+            local_api::apply(&handle, &settings);
             state.set_settings(settings);
             let history = load_history(&handle);
             state.set_health(load_health(&handle, &history.history));

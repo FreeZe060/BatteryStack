@@ -4015,6 +4015,148 @@ html.peek-window:not(.mica) {
 }
 
 /* ------------------------------------------------------------------------ */
+/* Intégrations (API locale)                                                */
+/* ------------------------------------------------------------------------ */
+
+/* Adresse de l'API : un témoin qui « émet » tant que le serveur répond,
+   l'adresse en police à chasse fixe, puis le bouton Copier. */
+.api-address {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.api-pulse {
+  position: relative;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 2px;
+  border-radius: 50%;
+  background: var(--text-tertiary);
+  transition: background 0.3s var(--ease);
+}
+.api-pulse.live {
+  background: var(--good-fill);
+}
+.api-pulse.live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--good-fill);
+  animation: api-signal 2.4s var(--ease) infinite;
+}
+.api-pulse.down {
+  background: var(--critical-fill);
+}
+@keyframes api-signal {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  70%,
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+.api-url {
+  font-family: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 16px;
+  padding: 4px var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--subtle);
+  user-select: all;
+}
+.api-address .api-url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.api-error {
+  color: var(--critical);
+}
+
+/* Champ texte façon TextBox de WinUI : souligné d'accent quand il a le focus. */
+.text-field {
+  font: inherit;
+  color: var(--text);
+  height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--control-stroke);
+  border-bottom-color: var(--control-strong);
+  background: var(--control);
+  outline: none;
+}
+.text-field:hover {
+  background: var(--control-hover);
+}
+.text-field:focus {
+  background: var(--layer-raised);
+  border-bottom: 2px solid var(--accent);
+}
+.port-field {
+  width: 88px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.api-token {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.token-value {
+  flex: 1 1 100%;
+  min-width: 0;
+  padding: 7px var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.copy-button.copied {
+  color: var(--good);
+}
+.copy-button.copied svg {
+  animation: check-in 0.3s var(--ease) both;
+}
+
+.api-examples {
+  display: grid;
+  gap: var(--space-3);
+}
+.api-ticket {
+  animation: flyout-in 0.3s var(--ease) both;
+}
+.api-ticket .report-ticket-head {
+  padding: 4px 4px 4px var(--space-3);
+}
+.api-ticket-note {
+  line-height: 16px;
+  flex: 1;
+  min-width: 0;
+}
+.api-ticket .copy-button {
+  height: 28px;
+}
+.api-code {
+  max-height: 260px;
+  user-select: text;
+}
+@media (forced-colors: active) {
+  .api-pulse.live,
+  .api-pulse.live::after {
+    background: Highlight;
+    border-color: Highlight;
+  }
+}
+
+/* ------------------------------------------------------------------------ */
 /* Diagnostic (src/Diagnostic.tsx, src-tauri/src/diagnostic/)               */
 /* ------------------------------------------------------------------------ */
 
