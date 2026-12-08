@@ -98,7 +98,7 @@ jobs:
       - name: Publier le plugin
         uses: actions/upload-artifact@v4
         with:
-          name: BatteryStack-StreamDeck-${{ github.sha }}
+          name: Voltine-StreamDeck-${{ github.sha }}
           path: integrations/streamdeck/dist/*.streamDeckPlugin
           retention-days: 14
 
@@ -132,8 +132,8 @@ jobs:
       - name: Publier l'exe et l'installateur
         uses: actions/upload-artifact@v4
         with:
-          name: BatteryStack-${{ github.sha }}
+          name: Voltine-${{ github.sha }}
           path: |
-            src-tauri/target/release/battery-stack.exe
+            src-tauri/target/release/voltine.exe
             src-tauri/target/release/bundle/nsis/*.exe
           retention-days: 14

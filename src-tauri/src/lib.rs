@@ -318,8 +318,8 @@ mod tests {
 
     #[test]
     fn quit_seulement_avec_l_argument_exact() {
-        assert!(asks_to_quit(&["battery-stack.exe", "--quit"]));
-        assert!(!asks_to_quit(&["battery-stack.exe", "--autostart"]));
-        assert!(!asks_to_quit(&["battery-stack.exe", "--quitter"]));
+        assert!(asks_to_quit(&["voltine.exe", "--quit"]));
+        assert!(!asks_to_quit(&["voltine.exe", "--autostart"]));
+        assert!(!asks_to_quit(&["voltine.exe", "--quitter"]));
     }
 }

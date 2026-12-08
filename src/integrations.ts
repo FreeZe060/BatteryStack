@@ -100,7 +100,7 @@ BarOrientation=Horizontal
 BarColor=96,205,255,255
 SolidColor=255,255,255,40`;
   });
-  return `; Documents\\Rainmeter\\Skins\\BatteryStack\\BatteryStack.ini
+  return `; Documents\\Rainmeter\\Skins\\Voltine\\Voltine.ini
 [Rainmeter]
 Update=1000
 BackgroundMode=2
@@ -109,8 +109,8 @@ W=220
 H=${height}
 
 [Metadata]
-Name=BatteryStack
-Information=${fr ? "Batteries lues par l'API locale de BatteryStack" : "Batteries read from the BatteryStack local API"}
+Name=Voltine
+Information=${fr ? "Batteries lues par l'API locale de Voltine" : "Batteries read from the Voltine local API"}
 
 ${blocks.join("\n\n")}
 `;
@@ -126,7 +126,7 @@ function homeAssistant({ url, token, devices, fr }: SnippetInput): string {
   const auth = token ? `\n    headers:\n      Authorization: "Bearer ${token}"` : "";
   const sensors = list.length
     ? list.map((d) => ({ name: clean(d.name), path: `devices/${deviceKey(d.id)}`, id: deviceKey(d.id) }))
-    : [{ name: "BatteryStack", path: "lowest", id: "lowest" }];
+    : [{ name: "Voltine", path: "lowest", id: "lowest" }];
   const blocks = sensors.map(
     (s) => `  - resource: ${url}/api/v1/${s.path}${auth}
     scan_interval: 60
@@ -149,7 +149,7 @@ ${blocks.join("\n")}
 }
 
 /**
- * Stream Deck : le plugin BatteryStack (integrations/streamdeck) d'abord,
+ * Stream Deck : le plugin Voltine (integrations/streamdeck) d'abord,
  * puis les adresses en texte brut pour un autre plugin.
  */
 function streamDeck({ url, token, devices, fr }: SnippetInput): string {
@@ -157,10 +157,10 @@ function streamDeck({ url, token, devices, fr }: SnippetInput): string {
   const lines = pick(devices).map(
     (d) => `${clean(d.name)}\n  ${url}/api/v1/devices/${deviceKey(d.id)}/percent${query}`,
   );
-  return `${fr ? "# Plugin BatteryStack pour Stream Deck" : "# BatteryStack plugin for Stream Deck"}
+  return `${fr ? "# Plugin Voltine pour Stream Deck" : "# Voltine plugin for Stream Deck"}
 #   ${fr ? "1. Télécharge fr.freeze060.batterystack.streamDeckPlugin" : "1. Download fr.freeze060.batterystack.streamDeckPlugin"}
 #      https://github.com/FreeZe060/BatteryStack/releases/latest
-#   ${fr ? "2. Double-clique dessus, puis glisse BatteryStack > Batterie sur une touche" : "2. Double-click it, then drag BatteryStack > Battery onto a key"}
+#   ${fr ? "2. Double-clique dessus, puis glisse Voltine > Batterie sur une touche" : "2. Double-click it, then drag Voltine > Battery onto a key"}
 #   ${fr ? "3. Choisis l'appareil dans les réglages de la touche" : "3. Pick the device in the key settings"}
 
 ${fr ? "# Autre plugin : adresses en texte brut (le pourcentage seul, ex. 82)" : "# Another plugin: plain text addresses (just the percentage, e.g. 82)"}

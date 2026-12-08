@@ -7,7 +7,7 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<title>BatteryStack</title>
+		<title>Voltine</title>
 		<style>
 			:root {
 				color-scheme: dark;
@@ -114,7 +114,7 @@
 				margin: 0;
 				accent-color: var(--accent);
 			}
-			/* État de la connexion à BatteryStack : un point et une phrase. */
+			/* État de la connexion à Voltine : un point et une phrase. */
 			.status {
 				display: flex;
 				gap: 8px;
@@ -177,13 +177,13 @@
 					showName: "Show on the key",
 					port: "API port",
 					reload: "Reload the devices",
-					loading: "Looking for BatteryStack…",
+					loading: "Looking for Voltine…",
 					online: (n) =>
 						n === 0
-							? "BatteryStack answers, but no device is connected."
-							: `Connected to BatteryStack: ${n} device${n > 1 ? "s" : ""}.`,
+							? "Voltine answers, but no device is connected."
+							: `Connected to Voltine: ${n} device${n > 1 ? "s" : ""}.`,
 					offline:
-						"BatteryStack doesn't answer. Open <strong>BatteryStack › Settings › Integrations</strong> and turn on <strong>Local API</strong>.",
+						"Voltine doesn't answer. Open <strong>Voltine › Settings › Integrations</strong> and turn on <strong>Local API</strong>.",
 					away: "(off)",
 				},
 				fr: {
@@ -193,13 +193,13 @@
 					showName: "Afficher sur la touche",
 					port: "Port de l'API",
 					reload: "Relire les appareils",
-					loading: "Recherche de BatteryStack…",
+					loading: "Recherche de Voltine…",
 					online: (n) =>
 						n === 0
-							? "BatteryStack répond, mais aucun appareil n'est connecté."
-							: `Connecté à BatteryStack : ${n} appareil${n > 1 ? "s" : ""}.`,
+							? "Voltine répond, mais aucun appareil n'est connecté."
+							: `Connecté à Voltine : ${n} appareil${n > 1 ? "s" : ""}.`,
 					offline:
-						"BatteryStack ne répond pas. Ouvre <strong>BatteryStack › Réglages › Intégrations</strong> et active <strong>API locale</strong>.",
+						"Voltine ne répond pas. Ouvre <strong>Voltine › Réglages › Intégrations</strong> et active <strong>API locale</strong>.",
 					away: "(éteint)",
 				},
 			};

@@ -74,7 +74,7 @@ La batterie évolue lentement, donc Voltine dort presque tout le temps : un seul
 
 ## Installer
 
-1. Télécharge `BatteryStack_x.y.z_x64-setup.exe` dans la [dernière version](https://github.com/FreeZe060/BatteryStack/releases/latest).
+1. Télécharge `Voltine_x.y.z_x64-setup.exe` dans la [dernière version](https://github.com/FreeZe060/BatteryStack/releases/latest).
 2. Lance-le. Il s'installe pour ton utilisateur seulement, sans droits administrateur. Si Windows affiche une fenêtre bleue SmartScreen, voir la [FAQ](#windows-a-protégé-votre-ordinateur-smartscreen).
 3. Voltine démarre dans la zone de notification. Clic gauche : réglages. Clic droit : menu.
 4. Pour le lancer avec Windows : dans les réglages, active **Général > Lancer au démarrage de Windows**.

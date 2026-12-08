@@ -1,9 +1,9 @@
 {
 	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
-	"Name": "BatteryStack",
+	"Name": "Voltine",
 	"Version": "0.1.0.0",
 	"Author": "Tim Vannson",
-	"Description": "Battery level of your wireless headset, mouse, keyboard or controller on a key, read from the BatteryStack app.",
+	"Description": "Battery level of your wireless headset, mouse, keyboard or controller on a key, read from the Voltine app.",
 	"URL": "https://github.com/FreeZe060/BatteryStack",
 	"Actions": [
 		{
@@ -24,7 +24,7 @@
 			]
 		}
 	],
-	"Category": "BatteryStack",
+	"Category": "Voltine",
 	"CategoryIcon": "imgs/plugin/category-icon",
 	"CodePath": "bin/plugin.js",
 	"Icon": "imgs/plugin/marketplace",
