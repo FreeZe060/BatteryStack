@@ -849,6 +849,16 @@ const fr = {
     muteApp: (name: string) => `Couper le micro pour ${name}`,
     unmuteApp: (name: string) => `Réactiver le micro pour ${name}`,
     mutedHint: "Les applis reçoivent du silence.",
+    emptyAt: "Vide vers",
+    fullAt: "Plein vers",
+    perCharge: "Par charge",
+    health: "Santé",
+    thisWeek: "Cette semaine",
+    /** « 6 h », « 3,2 j » : autonomie d'une charge, heures au départ. */
+    hoursOrDays: (hours: number) =>
+      hours >= 48
+        ? `${(hours / 24).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} j`
+        : `${Math.round(hours)} h`,
   },
 };
 
@@ -1618,6 +1628,15 @@ const en: Messages = {
     muteApp: (name) => `Mute the mic for ${name}`,
     unmuteApp: (name) => `Unmute the mic for ${name}`,
     mutedHint: "Apps receive silence.",
+    emptyAt: "Empty by",
+    fullAt: "Full by",
+    perCharge: "Per charge",
+    health: "Health",
+    thisWeek: "This week",
+    hoursOrDays: (hours) =>
+      hours >= 48
+        ? `${(hours / 24).toLocaleString("en-US", { maximumFractionDigits: 1 })} d`
+        : `${Math.round(hours)} h`,
   },
 };
 
