@@ -18,7 +18,7 @@ pub const SETTINGS_WINDOW: &str = "settings";
 
 /// Titre de la fenêtre de réglages, dans la langue active.
 pub fn title() -> String {
-    format!("BatteryStack – {}", crate::i18n::tr("Réglages", "Settings"))
+    format!("Voltine – {}", crate::i18n::tr("Réglages", "Settings"))
 }
 
 /// Événement envoyé à une fenêtre de réglages déjà ouverte pour changer

@@ -1,11 +1,15 @@
 # Changelog
 
-Toutes les évolutions notables de BatteryStack sont notées ici.
+Toutes les évolutions notables de Voltine (anciennement BatteryStack) sont notées ici.
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
+
+### Modifié
+
+- BatteryStack devient **Voltine**, avec une nouvelle identité : logo en gélule-pile qui se remplit (mandarine et grenadine), police de marque Outfit embarquée pour les titres, les valeurs et les pourcentages (le texte reste en Segoe UI Variable), accent brique en thème clair et mandarine en thème sombre. Le nom change dans l'infobulle et le menu du tray, les fenêtres, le widget, les rapports d'état, le README et le site. Les réglages, l'historique et le lancement au démarrage ne bougent pas ; le nom de l'installateur et du dossier d'installation suivra dans une mise à jour à part.
 
 ### Ajouté
 

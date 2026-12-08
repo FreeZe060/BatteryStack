@@ -1,6 +1,6 @@
 # Local API
 
-BatteryStack can share your battery levels with other tools on your PC (Rainmeter, Stream Deck, a script) or on your home network (Home Assistant). The API is **read-only** and **off by default**.
+Voltine can share your battery levels with other tools on your PC (Rainmeter, Stream Deck, a script) or on your home network (Home Assistant). The API is **read-only** and **off by default**.
 
 Turn it on in **Settings > Integrations > Local API**. The same section gives ready-to-copy examples written with your own devices.
 
@@ -15,7 +15,7 @@ Every route answers `GET` only.
 | Route | Answer |
 | --- | --- |
 | `/` | the list of routes |
-| `/api/v1/devices` | every connected device shown by BatteryStack (hidden devices are left out) |
+| `/api/v1/devices` | every connected device shown by Voltine (hidden devices are left out) |
 | `/api/v1/devices/{key}` | one device |
 | `/api/v1/devices/{key}/percent` | its percentage as plain text, e.g. `82` |
 | `/api/v1/lowest` | the device with the lowest battery (devices that charge come last) |
@@ -67,7 +67,7 @@ GET /api/v1/devices
 
 By default the API only listens on `127.0.0.1`: nothing outside your PC can reach it, and requests whose `Host` header isn't `localhost` or `127.0.0.1` are refused, so a web page can't read it either (no CORS headers, DNS rebinding blocked).
 
-**Local network** (in the settings) makes it listen on every network card, for Home Assistant on another machine. Windows asks once to allow BatteryStack through the firewall. Every request then needs the token shown in the settings, in a header:
+**Local network** (in the settings) makes it listen on every network card, for Home Assistant on another machine. Windows asks once to allow BatteryStack (the program name until the installer is renamed) through the firewall. Every request then needs the token shown in the settings, in a header:
 
 ```http
 Authorization: Bearer <token>

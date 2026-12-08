@@ -9,6 +9,7 @@ import {
   DeviceMeta,
   batteryLevel,
 } from "../components/DeviceCard";
+import { BrandMark } from "../components/BrandMark";
 import { KnownDeviceRow } from "../components/KnownDeviceRow";
 import { Pictogram } from "../components/Pictogram";
 import { RollingNumber } from "../components/RollingNumber";
@@ -177,7 +178,10 @@ export default function Home(props: {
     <main className="app home">
       <header className="header">
         <div className="page-title">
-          <h1>{s.home.title}</h1>
+          <h1 className="brand-title">
+            <BrandMark size={32} />
+            {s.home.title}
+          </h1>
           <p className="subtitle" aria-live="polite">
             {t.summaryLine(data.devices.length, props.readAt && timeFormat.format(props.readAt))}
           </p>

@@ -370,7 +370,7 @@ unsafe fn create_window(taskbar: HWND) -> Option<(HWND, bool)> {
     let child = CreateWindowExW(
         WS_EX_LAYERED | WS_EX_NOACTIVATE,
         CLASS_NAME,
-        w!("BatteryStack"),
+        w!("Voltine"),
         WS_CHILD | WS_CLIPSIBLINGS,
         0,
         0,
@@ -389,7 +389,7 @@ unsafe fn create_window(taskbar: HWND) -> Option<(HWND, bool)> {
             CreateWindowExW(
                 WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST,
                 CLASS_NAME,
-                w!("BatteryStack"),
+                w!("Voltine"),
                 WS_POPUP,
                 0,
                 0,
