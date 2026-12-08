@@ -221,6 +221,19 @@ icônes du tray. Ils prennent la couleur du texte (`currentColor`).
 - Mode Contraste élevé de Windows (`forced-colors`) et réduction des animations
   pris en charge.
 
+### `src/components/Integrations.tsx` (section « Intégrations »)
+
+- Adresse de l'API locale : témoin `.api-pulse` (vert avec une onde qui
+  s'élargit tant que le serveur répond, rouge s'il n'a pas démarré), adresse
+  en police à chasse fixe (`.api-url`) et `CopyButton`.
+- `CopyButton` : bouton « Copier » qui devient « Copié » (coche verte) pendant
+  deux secondes. À réutiliser pour tout texte à copier.
+- `.text-field` : champ texte façon TextBox de WinUI (souligné d'accent au
+  focus). `PortField` l'utilise : enregistré au départ du champ ou sur Entrée.
+- Exemples : un `Segmented` à quatre outils au-dessus d'un ticket
+  (`.report-ticket` + `.report-preview`) dont le contenu est généré par
+  `src/integrations.ts` avec les vrais appareils.
+
 ### `src/Compare.tsx` (écran « Comparer », `#comparer`)
 
 Autonomie réelle des autres utilisateurs. Ouvert par une `.nav-row` sous la
