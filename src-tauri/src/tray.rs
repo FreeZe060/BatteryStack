@@ -72,6 +72,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     // identifiants) : un seul gestionnaire, au niveau de l'appli, suffit.
     app.on_menu_event(|app, event| match event.id.as_ref() {
         "refresh" => crate::poller::refresh_now(app),
+        "announce" => crate::voice::toggle(app),
         "settings" => crate::window::open_settings_at(app, Some(crate::window::SETTINGS_VIEW)),
         "devices" => crate::window::open_settings_at(app, Some(crate::window::DEVICES_VIEW)),
         "diagnostic" => crate::window::open_settings_at(app, Some(crate::window::DIAGNOSTIC_VIEW)),
@@ -140,12 +141,20 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         true,
         None::<&str>,
     )?;
+    let announce = MenuItem::with_id(
+        app,
+        "announce",
+        tr("Annoncer les batteries", "Read batteries aloud"),
+        true,
+        None::<&str>,
+    )?;
     let separator = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, "quit", tr("Quitter", "Quit"), true, None::<&str>)?;
     Menu::with_items(
         app,
         &[
             &refresh,
+            &announce,
             &devices,
             &diagnostic,
             &settings,

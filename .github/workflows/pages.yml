@@ -5,14 +5,24 @@ name: Site
 # Une page par marque pour répondre aux recherches précises
 # (« razer battery taskbar », « dualsense battery pc »…).
 # Une nouvelle page = l'ajouter aussi au menu de chaque page et à sitemap.xml.
+#
+# Le site publie aussi data/autonomy.json, la synthèse des autonomies
+# partagées depuis l'appli (issues étiquetées « autonomy », voir
+# scripts/autonomy.mjs). Elle est recalculée quand une telle issue bouge
+# (ouverte, modifiée, fermée, étiquetée invalid…) et chaque jour.
 on:
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "scripts/autonomy.mjs", ".github/workflows/pages.yml"]
+  issues:
+    types: [opened, edited, closed, reopened, labeled, unlabeled, deleted]
+  schedule:
+    - cron: "17 4 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
+  issues: read
   pages: write
   id-token: write
 
@@ -23,12 +33,26 @@ concurrency:
 jobs:
   deploy:
     name: Publier le site
+    # Une issue qui n'a rien à voir avec l'autonomie ne republie pas le site.
+    if: >-
+      github.event_name != 'issues' ||
+      contains(github.event.issue.labels.*.name, 'autonomy') ||
+      github.event.label.name == 'autonomy'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # En cas d'échec (API GitHub indisponible), le job s'arrête et le site
+      # déjà publié reste en ligne avec l'ancienne synthèse.
+      - name: Synthèse des autonomies partagées
+        run: node scripts/autonomy.mjs site/data/autonomy.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

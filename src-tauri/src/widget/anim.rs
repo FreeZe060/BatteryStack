@@ -98,6 +98,7 @@ impl Tween {
 #[derive(Debug, Clone)]
 struct ChipMotion {
     kind: DeviceKind,
+    connected: bool,
     percent: u8,
     hover: Tween,
     gauge: Tween,
@@ -111,6 +112,7 @@ impl ChipMotion {
     fn new(item: &Item, now: Instant) -> Self {
         ChipMotion {
             kind: item.kind,
+            connected: item.connected,
             percent: item.percent,
             hover: Tween::still(0.0, now),
             gauge: Tween::still(item.percent as f32, now),
@@ -171,13 +173,14 @@ impl Motion {
 
     /// Nouvelle liste d'appareils. Une pastille qui garde le même type
     /// d'appareil à la même place anime son changement ; les autres
-    /// repartent de zéro.
+    /// repartent de zéro (comme celle d'un appareil qui se déconnecte ou
+    /// revient : pas de chiffres qui roulent depuis l'ancienne valeur).
     pub fn sync(&mut self, items: &[Item], now: Instant) {
         let (roll, gauge) = (self.enabled, self.duration(GAUGE));
         let mut chips = Vec::with_capacity(items.len());
         for (i, item) in items.iter().enumerate() {
             let chip = match self.chips.get(i) {
-                Some(old) if old.kind == item.kind => {
+                Some(old) if old.kind == item.kind && old.connected == item.connected => {
                     let mut chip = old.clone();
                     if chip.percent != item.percent {
                         if roll {
@@ -285,6 +288,8 @@ mod tests {
             kind,
             percent,
             charging,
+            connected: true,
+            mic_muted: false,
         }
     }
 
@@ -346,6 +351,21 @@ mod tests {
         assert!(m.looks(end)[0].roll.is_none());
         assert_eq!(m.looks(end)[0].gauge, 38.0);
         assert_eq!(m.next_frame(end), None);
+    }
+
+    #[test]
+    fn un_appareil_qui_revient_ne_roule_pas() {
+        let t0 = Instant::now();
+        let mut m = Motion::new(true, t0);
+        let offline = Item {
+            connected: false,
+            ..item(DeviceKind::Headset, 60, false)
+        };
+        m.sync(&[offline], t0);
+        m.sync(&[item(DeviceKind::Headset, 55, false)], t0);
+        let look = &m.looks(t0)[0];
+        assert!(look.roll.is_none());
+        assert_eq!(look.gauge, 55.0);
     }
 
     #[test]

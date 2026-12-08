@@ -28,11 +28,12 @@ BatteryStack reads the battery straight from the USB dongle or from Windows, and
 ## Features
 
 - **One tray icon per device**, drawn like the native Windows 11 icons: a big line pictogram (headset, mouse, controller, keyboard) with the percentage in small, color-coded digits. Sharp at every display scale (100 %, 125 %, 150 %…), white or black depending on the taskbar theme.
-- **Optional taskbar widget**: translucent pills next to the tray, like the Windows weather widget. Hidden when a game or video is fullscreen.
+- **Optional taskbar widget**: translucent pills next to the tray, like the Windows weather widget. A device that turns off keeps its spot with a red disconnected icon. Hidden when a game or video is fullscreen. Five themes: classic, Windows accent, neon, mono, or a color picked from your wallpaper.
 - **Low battery alerts** with a threshold per device (15 % for the mouse, 30 % for the headset…), and a "fully charged" notification so you know when to unplug.
 - **Charging indicator**: a small lightning bolt on the icon while the device charges.
 - **Game mode**: no notification while a game, a video or a presentation is fullscreen. They arrive grouped when you exit.
 - **Ctrl+Alt+B** (configurable) opens a glass panel with every battery at once.
+- **Ctrl+Alt+V** (configurable) has Windows say "Headset, 40 percent. Mouse, 15 percent." aloud, handy in game without leaving the screen.
 - **7-day history**: battery curve per device, real-world battery life, number of charges and a wear trend.
 - **Report a missing device in one click**: "All devices" > Contribute lists the plugged-in devices BatteryStack can't read yet and opens a prefilled GitHub issue with their USB IDs. You review it and send it yourself; no serial number, no user name.
 - **Settings window** in the Windows 11 style: native Mica background, light and dark themes, keyboard accessible, high contrast supported.
