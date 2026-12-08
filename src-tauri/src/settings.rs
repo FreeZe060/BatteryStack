@@ -38,6 +38,9 @@ pub struct Settings {
     /// Raccourci clavier global qui ouvre le résumé des batteries
     /// (ex. « Ctrl+Alt+B »). Vide : pas de raccourci.
     pub summary_shortcut: String,
+    /// Raccourci clavier global qui annonce les batteries à voix haute
+    /// (ex. « Ctrl+Alt+V », voir `voice.rs`). Vide : pas d'annonce.
+    pub voice_shortcut: String,
     /// Mode jeu : retenir les notifications tant qu'une appli est en plein
     /// écran, et les envoyer (regroupées) à la sortie.
     pub quiet_in_fullscreen: bool,
@@ -46,11 +49,23 @@ pub struct Settings {
     /// Afficher les batteries dans un widget sur la barre des tâches
     /// au lieu d'une icône par appareil dans la zone de notification.
     pub taskbar_widget: bool,
+    /// Couleurs du widget (voir `widget/theme.rs`).
+    pub widget_theme: crate::widget::theme::WidgetTheme,
     /// Langue de l'interface : celle de Windows (`auto`), ou forcée en
     /// français ou en anglais (voir `i18n.rs`).
     pub language: crate::i18n::LanguageChoice,
     /// Notification du dimanche soir qui résume la semaine (voir `report.rs`).
     pub weekly_report: bool,
+    /// API locale en lecture seule pour d'autres outils (voir `local_api/`).
+    pub local_api: bool,
+    /// Port de l'API locale.
+    pub local_api_port: u16,
+    /// Écouter aussi le réseau local (Home Assistant sur un autre appareil) :
+    /// le jeton devient alors obligatoire.
+    pub local_api_lan: bool,
+    /// Jeton exigé depuis le réseau local. Vide : un nouveau est tiré au
+    /// sort (bouton « Nouveau jeton » des réglages).
+    pub local_api_token: String,
     /// Date d'achat et durée de garantie de certains appareils
     /// (identifiant → achat), voir `warranty.rs`.
     pub purchases: BTreeMap<String, crate::warranty::Purchase>,
@@ -68,11 +83,17 @@ impl Default for Settings {
             notify_low_battery: true,
             notify_full_charge: true,
             summary_shortcut: crate::summary::DEFAULT_SHORTCUT.to_string(),
+            voice_shortcut: crate::voice::DEFAULT_SHORTCUT.to_string(),
             quiet_in_fullscreen: true,
             hidden_devices: Vec::new(),
             taskbar_widget: false,
+            widget_theme: Default::default(),
             language: crate::i18n::LanguageChoice::Auto,
             weekly_report: true,
+            local_api: false,
+            local_api_port: crate::local_api::DEFAULT_PORT,
+            local_api_lan: false,
+            local_api_token: String::new(),
             purchases: BTreeMap::new(),
             notify_anomaly: true,
         }
@@ -87,6 +108,14 @@ impl Settings {
         // `values_mut` donne accès en écriture à chaque valeur du dictionnaire.
         for threshold in self.device_thresholds.values_mut() {
             *threshold = (*threshold).min(100);
+        }
+        // Les ports sous 1024 sont réservés au système.
+        if self.local_api_port < 1024 {
+            self.local_api_port = crate::local_api::DEFAULT_PORT;
+        }
+        // Jeton absent ou trop court pour être sûr : on en tire un nouveau.
+        if self.local_api_token.len() < 16 {
+            self.local_api_token = crate::local_api::new_token();
         }
         // Une date d'achat illisible ne sert à rien : on la retire.
         self.purchases
@@ -149,6 +178,7 @@ mod tests {
         let s: Settings = serde_json::from_str(r#"{ "lowBatteryThreshold": 10 }"#).unwrap();
         assert_eq!(s.low_battery_threshold, 10);
         assert_eq!(s.poll_interval_secs, 60);
+        assert_eq!(s.widget_theme, crate::widget::theme::WidgetTheme::Classic);
     }
 
     #[test]
@@ -188,5 +218,20 @@ mod tests {
         }
         .sanitized();
         assert_eq!(s.poll_interval_secs, MIN_POLL_SECS);
+    }
+
+    #[test]
+    fn l_api_locale_a_toujours_un_port_et_un_jeton_valides() {
+        let s = Settings {
+            local_api_port: 80,
+            ..Default::default()
+        }
+        .sanitized();
+        assert_eq!(s.local_api_port, crate::local_api::DEFAULT_PORT);
+        assert_eq!(s.local_api_token.len(), 32);
+        // Un jeton existant est gardé tel quel.
+        let again = s.clone().sanitized();
+        assert_eq!(again.local_api_token, s.local_api_token);
+        assert!(!Settings::default().local_api);
     }
 }

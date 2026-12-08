@@ -7,6 +7,7 @@
 
 use crate::autostart;
 use crate::contribute;
+use crate::diagnostic::{self as diag, Diagnostic};
 use crate::energy::EnergyView;
 use crate::estimate::Estimate;
 use crate::health::HealthView;
@@ -14,6 +15,7 @@ use crate::history::Sample;
 use crate::i18n;
 use crate::known::{self, KnownDeviceView};
 use crate::poller;
+use crate::records::RecordsReport;
 use crate::report::DeviceWeek;
 use crate::settings::{self, Settings};
 use crate::sources::Device;
@@ -38,15 +40,21 @@ pub fn save_settings(
     let previous = state.settings();
     // Nouveau raccourci : on l'enregistre auprès de Windows avant de
     // sauvegarder, pour refuser tout de suite un raccourci déjà pris.
-    if settings.summary_shortcut != previous.summary_shortcut {
-        if let Err(error) = summary::apply(&app, &settings.summary_shortcut) {
-            // On remet l'ancien, qui marchait.
-            let _ = summary::apply(&app, &previous.summary_shortcut);
+    if settings.summary_shortcut != previous.summary_shortcut
+        || settings.voice_shortcut != previous.voice_shortcut
+    {
+        if let Err(error) =
+            summary::apply(&app, &settings.summary_shortcut, &settings.voice_shortcut)
+        {
+            // On remet les anciens, qui marchaient.
+            let _ = summary::apply(&app, &previous.summary_shortcut, &previous.voice_shortcut);
             return Err(error);
         }
     }
     settings::save(&app, &settings)?;
     state.set_settings(settings.clone());
+    // API locale allumée, éteinte, ou port / réseau / jeton changés.
+    crate::local_api::apply(&app, &settings);
     // Nouvelle langue : menu du tray, titre de la fenêtre, et les fenêtres
     // ouvertes (réglages, résumé) qui écoutent l'événement. Les infobulles
     // suivent avec `refresh_display` juste en dessous.
@@ -78,6 +86,13 @@ pub fn refresh(state: State<AppState>) {
     state.wake_poller();
 }
 
+/// Bouton « Écouter » des réglages : annonce les batteries à voix haute
+/// (ou coupe l'annonce en cours), comme le raccourci.
+#[tauri::command]
+pub fn announce_batteries(app: AppHandle) {
+    crate::voice::toggle(&app);
+}
+
 /// Le résumé demande l'ouverture des réglages (bouton en bas du panneau).
 /// `async` : Tauri l'exécute alors hors du thread principal. Une commande
 /// synchrone qui crée une fenêtre bloque l'appli sous Windows (WebView2).
@@ -88,6 +103,15 @@ pub async fn open_settings(app: AppHandle) {
     crate::window::open_settings(&app);
 }
 
+/// Le résumé ou la pop-up du widget ouvre la fiche d'un appareil.
+/// `async` pour la même raison que `open_settings`.
+#[tauri::command]
+pub async fn open_device(app: AppHandle, id: String) {
+    summary::close(&app);
+    crate::peek::dismiss(&app);
+    crate::window::open_device(&app, &id);
+}
+
 /// Le résumé se ferme (touche Échap).
 #[tauri::command]
 pub fn close_summary(app: AppHandle) {
@@ -95,6 +119,14 @@ pub fn close_summary(app: AppHandle) {
 }
 
 /// La case « Lancer au démarrage de Windows » est-elle active ?
+/// Couleurs de chaque thème du widget, pour les aperçus des réglages.
+/// `async` : la lecture du fond d'écran peut prendre un instant, elle ne
+/// doit pas bloquer le thread principal.
+#[tauri::command]
+pub async fn get_widget_previews() -> crate::widget::Previews {
+    crate::widget::previews()
+}
+
 #[tauri::command]
 pub fn get_autostart() -> bool {
     autostart::is_enabled()
@@ -124,6 +156,12 @@ pub fn get_history(state: State<AppState>) -> BTreeMap<String, Vec<Sample>> {
 #[tauri::command]
 pub fn get_health(state: State<AppState>) -> BTreeMap<String, HealthView> {
     state.health()
+}
+
+/// Records d'autonomie de chaque appareil et badges (voir `records.rs`).
+#[tauri::command]
+pub fn get_records(state: State<AppState>) -> RecordsReport {
+    state.records(crate::history::now())
 }
 
 /// Bilan énergie de chaque appareil : recharges, électricité et durée de
@@ -205,8 +243,14 @@ pub fn forget_device(
         known::save(&app, &json);
     }
     state.forget_health(&id);
+    crate::journal::forget(&app, &id);
+    crate::resale::forget(&app, &id);
     if let Some(json) = state.pending_health_json(false) {
         crate::health::save(&app, &json);
+    }
+    state.forget_records(&id);
+    if let Some(json) = state.pending_records_json(false) {
+        crate::records::save(&app, &json);
     }
     state.forget_energy(&id);
     if let Some(json) = state.pending_energy_json(false) {
@@ -221,6 +265,8 @@ pub fn forget_device(
         settings::save(&app, &settings)?;
         state.set_settings(settings);
     }
+    // Il avait sa place (déconnectée) dans le widget : on la retire.
+    poller::refresh_display(&app);
     Ok(state.known_devices())
 }
 
@@ -258,6 +304,66 @@ pub async fn open_device_report(url: String) -> Result<(), String> {
         return Err("adresse refusée".to_string());
     }
     contribute::open_url(&url)
+}
+
+/// Écran « Diagnostic » : qualité de connexion de chaque appareil et
+/// conseils (voir `diagnostic/`). `async` : la lecture du Wi-Fi passe par
+/// un service Windows, hors du thread principal.
+#[tauri::command]
+pub async fn get_diagnostic(app: AppHandle) -> Diagnostic {
+    let state = app.state::<AppState>();
+    let known = state.known_devices();
+    if crate::sources::demo::is_enabled() {
+        return diag::demo(&known, crate::history::now());
+    }
+    let (links, since) = state.links();
+    // Logiciels des marques : qui tourne, et leurs dongles lus ou non.
+    let devices = state.devices();
+    let read_sources: Vec<&str> = devices.iter().map(|d| d.source).collect();
+    #[cfg(windows)]
+    let plugged = diag::software::plugged(&contribute::hid::entries());
+    #[cfg(not(windows))]
+    let plugged = Vec::new();
+    let software = diag::software::detect(&diag::software::processes(), &plugged, &read_sources);
+    // Emplacement des dongles : hub, façade, voisins.
+    #[cfg(windows)]
+    let placement = diag::placement::windows::ports()
+        .into_iter()
+        .map(diag::placement::view)
+        .collect();
+    #[cfg(not(windows))]
+    let placement = Vec::new();
+    diag::build(
+        links,
+        &known,
+        diag::wifi::current(),
+        software,
+        placement,
+        since,
+        state.settings().poll_interval_secs,
+    )
+}
+
+/// État de l'API locale : adresse à copier, ou raison de l'échec.
+#[tauri::command]
+pub fn get_api_status() -> crate::local_api::ApiStatus {
+    crate::local_api::status()
+}
+
+/// Partage la mesure d'autonomie d'un appareil avec le comparateur : ouvre
+/// l'issue préremplie dans le navigateur (voir `compare.rs`). L'adresse est
+/// fabriquée ici à partir du registre de santé, la page ne choisit que
+/// l'appareil.
+#[tauri::command]
+pub async fn share_autonomy(state: State<'_, AppState>, id: String) -> Result<(), String> {
+    let share = state
+        .autonomy_share(&id)
+        .ok_or_else(|| "pas encore de mesure".to_string())?;
+    let env = contribute::Env {
+        app_version: env!("CARGO_PKG_VERSION").to_string(),
+        windows: String::new(),
+    };
+    contribute::open_url(&crate::compare::issue_url(&share, &env))
 }
 
 /// Appareil montré par la pop-up de survol du widget (voir `peek.rs`).
@@ -325,4 +431,12 @@ pub async fn set_mouse_dpi(id: String, dpi: u16) -> Result<u16, String> {
         "mouse off or not supported",
     )
     .to_string())
+}
+
+/// Ouvre Paramètres > Applications > Démarrage, pour couper le lancement
+/// automatique d'un logiciel de marque (écran « Diagnostic »). Adresse fixe :
+/// la page ne peut rien ouvrir d'autre.
+#[tauri::command]
+pub async fn open_startup_apps() -> Result<(), String> {
+    contribute::open_url("ms-settings:startupapps")
 }
