@@ -28,11 +28,12 @@ BatteryStack lit la batterie directement sur le dongle USB ou auprès de Windows
 ## Fonctionnalités
 
 - **Une icône par appareil** dans la zone de notification, dessinée comme les icônes de Windows 11 : grand pictogramme au trait (casque, souris, manette, clavier) et pourcentage en petit, coloré selon le niveau. Nette à toutes les échelles d'écran (100 %, 125 %, 150 %…), blanche ou noire selon le thème de la barre des tâches.
-- **Widget optionnel dans la barre des tâches** : des pastilles translucides à côté de la zone de notification, comme le widget météo. Caché quand un jeu ou une vidéo est en plein écran.
+- **Widget optionnel dans la barre des tâches** : des pastilles translucides à côté de la zone de notification, comme le widget météo. Un appareil éteint garde sa place avec un logo rouge de déconnexion. Caché quand un jeu ou une vidéo est en plein écran. Cinq thèmes : classique, accent Windows, néon, mono, ou la couleur de ton fond d'écran.
 - **Alertes de batterie faible** avec un seuil par appareil (15 % pour la souris, 30 % pour le casque…), et une notification « Charge terminée » pour savoir quand débrancher.
 - **Indicateur de charge** : un petit éclair sur l'icône pendant la charge.
 - **Mode jeu** : aucune notification pendant un jeu, une vidéo ou une présentation en plein écran. Elles arrivent regroupées à la sortie.
 - **Ctrl+Alt+B** (modifiable) ouvre un panneau en verre avec toutes les batteries d'un coup.
+- **Ctrl+Alt+V** (modifiable) fait dire à Windows « Casque, 40 pour cent. Souris, 15 pour cent. », pratique en jeu sans quitter l'écran.
 - **Historique sur 7 jours** : courbe de batterie par appareil, autonomie réelle, nombre de recharges et tendance d'usure.
 - **Signaler un appareil manquant en un clic** : « Tous les appareils » > Contribuer liste les appareils branchés que BatteryStack ne sait pas encore lire et ouvre une issue GitHub préremplie avec leurs identifiants USB. Tu la relis et l'envoies toi-même ; ni numéro de série, ni nom d'utilisateur.
 - **API locale pour tes autres outils** : Rainmeter, Stream Deck, Home Assistant ou un script lisent tes batteries via une petite API HTTP en lecture seule (coupée par défaut, limitée au PC sauf si tu autorises ton réseau). Les réglages écrivent des exemples prêts à copier avec tes appareils, et un [plugin Stream Deck](integrations/streamdeck/README.md) met une batterie sur une touche. Voir [docs/local-api.md](docs/local-api.md) (en anglais).

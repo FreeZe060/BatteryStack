@@ -38,6 +38,9 @@ pub struct Settings {
     /// Raccourci clavier global qui ouvre le résumé des batteries
     /// (ex. « Ctrl+Alt+B »). Vide : pas de raccourci.
     pub summary_shortcut: String,
+    /// Raccourci clavier global qui annonce les batteries à voix haute
+    /// (ex. « Ctrl+Alt+V », voir `voice.rs`). Vide : pas d'annonce.
+    pub voice_shortcut: String,
     /// Mode jeu : retenir les notifications tant qu'une appli est en plein
     /// écran, et les envoyer (regroupées) à la sortie.
     pub quiet_in_fullscreen: bool,
@@ -46,6 +49,8 @@ pub struct Settings {
     /// Afficher les batteries dans un widget sur la barre des tâches
     /// au lieu d'une icône par appareil dans la zone de notification.
     pub taskbar_widget: bool,
+    /// Couleurs du widget (voir `widget/theme.rs`).
+    pub widget_theme: crate::widget::theme::WidgetTheme,
     /// Langue de l'interface : celle de Windows (`auto`), ou forcée en
     /// français ou en anglais (voir `i18n.rs`).
     pub language: crate::i18n::LanguageChoice,
@@ -61,6 +66,12 @@ pub struct Settings {
     /// Jeton exigé depuis le réseau local. Vide : un nouveau est tiré au
     /// sort (bouton « Nouveau jeton » des réglages).
     pub local_api_token: String,
+    /// Date d'achat et durée de garantie de certains appareils
+    /// (identifiant → achat), voir `warranty.rs`.
+    pub purchases: BTreeMap<String, crate::warranty::Purchase>,
+    /// Prévenir quand un appareil se vide bien plus vite que d'habitude
+    /// (voir `anomaly.rs`).
+    pub notify_anomaly: bool,
 }
 
 impl Default for Settings {
@@ -72,15 +83,19 @@ impl Default for Settings {
             notify_low_battery: true,
             notify_full_charge: true,
             summary_shortcut: crate::summary::DEFAULT_SHORTCUT.to_string(),
+            voice_shortcut: crate::voice::DEFAULT_SHORTCUT.to_string(),
             quiet_in_fullscreen: true,
             hidden_devices: Vec::new(),
             taskbar_widget: false,
+            widget_theme: Default::default(),
             language: crate::i18n::LanguageChoice::Auto,
             weekly_report: true,
             local_api: false,
             local_api_port: crate::local_api::DEFAULT_PORT,
             local_api_lan: false,
             local_api_token: String::new(),
+            purchases: BTreeMap::new(),
+            notify_anomaly: true,
         }
     }
 }
@@ -101,6 +116,12 @@ impl Settings {
         // Jeton absent ou trop court pour être sûr : on en tire un nouveau.
         if self.local_api_token.len() < 16 {
             self.local_api_token = crate::local_api::new_token();
+        }
+        // Une date d'achat illisible ne sert à rien : on la retire.
+        self.purchases
+            .retain(|_, p| crate::warranty::parse_date(&p.date).is_some());
+        for purchase in self.purchases.values_mut() {
+            purchase.warranty_months = purchase.warranty_months.clamp(1, 120);
         }
         self
     }
@@ -157,6 +178,7 @@ mod tests {
         let s: Settings = serde_json::from_str(r#"{ "lowBatteryThreshold": 10 }"#).unwrap();
         assert_eq!(s.low_battery_threshold, 10);
         assert_eq!(s.poll_interval_secs, 60);
+        assert_eq!(s.widget_theme, crate::widget::theme::WidgetTheme::Classic);
     }
 
     #[test]
@@ -175,6 +197,17 @@ mod tests {
         let mut s = Settings::default();
         s.device_thresholds.insert("x".into(), 250);
         assert_eq!(s.sanitized().threshold_for("x"), 100);
+    }
+
+    #[test]
+    fn une_date_d_achat_illisible_est_retiree() {
+        let s: Settings = serde_json::from_str(
+            r#"{ "purchases": { "a": { "date": "2025-02-30" }, "b": { "date": "2025-02-28", "warrantyMonths": 0 } } }"#,
+        )
+        .unwrap();
+        let s = s.sanitized();
+        assert!(!s.purchases.contains_key("a"));
+        assert_eq!(s.purchases["b"].warranty_months, 1);
     }
 
     #[test]

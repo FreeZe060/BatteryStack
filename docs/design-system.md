@@ -176,6 +176,23 @@ se remplissent l'une après l'autre à l'ouverture.
 - `healthGrade(health)` : `"new" | "good" | "tired" | "worn"` (95, 85, 75 %),
   colorés avec les niveaux de batterie (vert, vert, orange, rouge).
 
+### `src/components/Records.tsx`
+
+- `Records` : section « Records et badges ». En haut, l'**étagère des
+  badges** (`.badge-shelf`) : les deux records (« Jamais à plat »,
+  « Marathon ») en grand sur la première ligne, les trois habitudes plus
+  compactes dessous. Chaque badge prend la couleur de son palier (jetons
+  `--bronze`, `--silver`, `--gold` et leurs `-fill`, clair et sombre) et
+  porte une **petite pile** à trois cellules qui se remplit palier après
+  palier, la cellule en cours à hauteur de la progression. À l'ouverture, les
+  cellules se chargent l'une après l'autre (`cell-charge`), le seul
+  mouvement de la section. Un badge verrouillé est au trait, en pointillés.
+  Dessous, une ligne par appareil (`.records-device`) : plus longue charge,
+  série sans 0 %, utilisation, en trois colonnes (`.records-facts`) ; une
+  pastille verte « en cours » (`.record-live`) quand la charge actuelle bat
+  déjà le record.
+- `cellFills(badge)` : remplissage (0 à 1) de chaque cellule.
+
 ### `src/components/Pictogram.tsx`
 
 Pictogrammes au trait des types d'appareil, sur la même grille 24 × 24 que les
@@ -216,3 +233,23 @@ icônes du tray. Ils prennent la couleur du texte (`currentColor`).
 - Exemples : un `Segmented` à quatre outils au-dessus d'un ticket
   (`.report-ticket` + `.report-preview`) dont le contenu est généré par
   `src/integrations.ts` avec les vrais appareils.
+
+### `src/Compare.tsx` (écran « Comparer », `#comparer`)
+
+Autonomie réelle des autres utilisateurs. Ouvert par une `.nav-row` sous la
+santé de la batterie. Styles dans `src/Compare.css`.
+
+- `.spectrum` : la plage d'un modèle sur une échelle en heures. Moustache
+  min-max, bande p25-p75 en dégradé d'accent qui se déploie à l'ouverture,
+  trait de la médiane, et repère « toi » (pastille cerclée + étiquette) sur
+  les cartes de tes appareils. Bande hachurée quand il y a moins de 3 mesures.
+- `.compare-card` : carte surélevée d'un de tes appareils (valeur en grand à
+  droite, plage avec graduations, bouton d'accent « Partager ma mesure »).
+- `.compare-row` : ligne du classement (rang, podium en accent, plage sans
+  graduations). Une échelle par type d'appareil, pour que les casques ne
+  tassent pas les souris.
+- `.search-field` (champ de recherche WinUI, liseré d'accent au focus) et
+  `.chips` (filtres en pastilles avec compteur) : réutilisables ailleurs.
+- États : squelette pendant le chargement, base vide, base injoignable avec
+  « Réessayer », bandeau « hors ligne » quand on affiche le cache.
+
