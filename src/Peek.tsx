@@ -23,6 +23,7 @@ import {
   getHealth,
   getHistory,
   getMicStatus,
+  getMouseDpi,
   getPeekDevice,
   getSettings,
   getWeekReport,
@@ -30,6 +31,7 @@ import {
   onPeekDevice,
   onPeekHidden,
   setAppMicMuted,
+  setMouseDpi,
   setHeadset,
   setMicMuted,
 } from "./api";
@@ -166,6 +168,9 @@ export default function Peek() {
               week={week.find((w) => w.id === device.id)}
             />
             {isHeadset && <MicPanel t={t} mic={mic} onChange={setMic} />}
+            {device.source === "razer" && device.kind === "mouse" && visible && (
+              <DpiPanel t={t} id={device.id} />
+            )}
             {device.source === "hyperx" && settings?.headset && (
               <HeadsetPanel t={t} prefs={settings.headset} onSaved={setSettings} />
             )}
@@ -501,6 +506,75 @@ function AppRow(props: { t: Messages; app: MicApp; allMuted: boolean; onToggle: 
         <MicIcon off={app.muted} />
       </button>
     </li>
+  );
+}
+
+/** Paliers de sensibilité proposés, en DPI. */
+const DPI_STAGES = [400, 800, 1600, 3200, 6400];
+
+/**
+ * Sensibilité de la souris Razer en un clic. La valeur est relue dans la
+ * souris à chaque ouverture : un changement fait ailleurs (bouton DPI,
+ * Synapse) s'affiche tel quel.
+ */
+function DpiPanel(props: { t: Messages; id: string }) {
+  const { t, id } = props;
+  const [dpi, setDpi] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const format = (n: number) => n.toLocaleString(t.locale);
+  useEffect(() => {
+    let alive = true;
+    getMouseDpi(id)
+      .then((value) => alive && setDpi(value))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+  const choose = (value: number) => {
+    const before = dpi;
+    setDpi(value);
+    setMouseDpi(id, value)
+      .then((actual) => {
+        setError(null);
+        setDpi(actual);
+      })
+      .catch((e) => {
+        setError(String(e));
+        setDpi(before);
+      });
+  };
+  return (
+    <section className="peek-mic peek-dpi">
+      <div className="peek-setting">
+        <div className="peek-title">
+          <div className="peek-name">{t.peek.dpiTitle}</div>
+          <div className="peek-status">
+            {dpi === null ? t.peek.dpiUnknown : t.peek.dpiNow(format(dpi))}
+          </div>
+        </div>
+      </div>
+      <div className="peek-chips" role="radiogroup" aria-label={t.peek.dpiTitle}>
+        {DPI_STAGES.map((stage) => (
+          <button
+            key={stage}
+            type="button"
+            role="radio"
+            aria-checked={dpi === stage}
+            aria-label={t.peek.dpiStage(format(stage))}
+            className={dpi === stage ? "on" : ""}
+            onClick={() => choose(stage)}
+          >
+            {format(stage)}
+          </button>
+        ))}
+      </div>
+      {error && (
+        <p className="peek-hint peek-error" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
   );
 }
 

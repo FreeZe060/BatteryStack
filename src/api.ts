@@ -394,6 +394,12 @@ export const onPeekHidden = (cb: () => void): Promise<UnlistenFn> =>
 /** Hauteur du contenu, pour que Rust ajuste la fenêtre. */
 export const fitPeek = (height: number) => invoke<void>("peek_fit", { height });
 
+/** Sensibilité d'une souris Razer, en DPI ; null si on ne peut pas la lire. */
+export const getMouseDpi = (id: string) => invoke<number | null>("mouse_dpi", { id });
+/** Change la sensibilité ; renvoie celle que la souris a vraiment prise. */
+export const setMouseDpi = (id: string, dpi: number) =>
+  invoke<number>("set_mouse_dpi", { id, dpi });
+
 // ---------------------------------------------------------------------------
 // Diagnostic (src-tauri/src/diagnostic/)
 // ---------------------------------------------------------------------------

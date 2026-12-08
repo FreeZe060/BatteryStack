@@ -141,6 +141,8 @@ pub fn run() {
             commands::mic_status,
             commands::mic_set_all,
             commands::mic_set_app,
+            commands::mouse_dpi,
+            commands::set_mouse_dpi,
             commands::set_headset,
             journal::get_journal,
             resale::get_resale,

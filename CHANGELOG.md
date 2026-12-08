@@ -14,6 +14,7 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Sensibilité des souris Razer dans la pop-up de survol : la valeur actuelle est relue dans la souris, et cinq paliers (400 à 6 400 DPI) la changent en un clic.
 - Réglages du casque HyperX dans la pop-up de survol : retour de voix (avec son volume), extinction automatique (jamais, 10, 20, 30 ou 60 min) et annonces vocales. Le casque ne sait pas relire ces réglages : BatteryStack affiche la dernière valeur envoyée, et prévient si le casque est éteint.
 - Chiffres clés dans la pop-up de survol : sous la courbe, trois tuiles parmi l'heure où l'appareil sera vide (ou plein s'il charge), l'autonomie d'une charge, la santé de la batterie et l'usage de la semaine.
 - Emplacement des dongles dans l'écran « Diagnostic » : BatteryStack remonte l'arbre USB de Windows pour chaque dongle et signale un hub chargé (3 autres appareils ou plus, ou une webcam, un disque, une carte son), un disque USB sur le même hub (bruit USB 3 autour de 2,4 GHz) et un port en façade quand le firmware du PC le précise. Chaque dongle est dessiné avec son chemin PC → hub → dongle et ses voisins, et chaque défaut donne un conseil.
